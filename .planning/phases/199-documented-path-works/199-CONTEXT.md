@@ -77,6 +77,13 @@ Each status is read in its own window, so an empty plain list still means a comp
   exact index names cannot create it, so the rerun refuses as it does today; a crash or unknown delete
   outcome between claim and delete leaves the leftover for manual deletion. No new public option or error
   shape.
+- **D-53:** **Five plans**, replacing the count of four in D-51, after the plan check found the last plan too
+  large: `199-05` takes the close and release point 1 steps (the full local mirror, the single PR, the
+  release PR check, the release decision and the post-yes verification) out of `199-04`, which keeps the
+  reindex, promotion, id, findings and release-notes work. It runs after `199-04`. Also accepted: each plan's
+  file count above the checker's limit of 15 (about 31 to 40 files, partly because each plan commits its
+  failing tests first), and a milestone total of about 8 plans, past the FLOW-02 "re-ask beyond 7" line.
+  No scope is added; the single PR and single release are unchanged.
 
 ### Settings step and guides (plan 199-01)
 
