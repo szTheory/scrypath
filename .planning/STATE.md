@@ -136,7 +136,7 @@ Last session: 2026-11-30
 Stopped at: Phase 199 context gathered
 Acting next: the agent plans Phase 199; no maintainer action is needed until release point 1
 Resume file: .planning/phases/199-documented-path-works/199-CONTEXT.md
-Work location: worktree .claude/worktrees/phase-199, branch gsd/phase-199-documented-path-works (local, not pushed); the main checkout's local main is behind origin/main and does not have this phase
+Work location: main checkout, branch gsd/phase-199-documented-path-works (local, not pushed); no new worktrees
 
 ## Operator Next Steps
 

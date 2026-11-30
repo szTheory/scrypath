@@ -141,6 +141,8 @@ For Docker-backed work, use task-scoped resource names or labels and clean up te
 
 ## Worktree continuity
 
+Do not create new git worktrees (maintainer correction, 2026-11-30). Work in the main checkout on the phase or topic branch, including GSD planning and execution (`workflow.use_worktrees` stays `false`, so plans run one at a time). The retained preview worktree named in `.planning/UI-PREVIEW.json` is the one existing exception; do not remove it without asking.
+
 Read [.planning/reference/UI-WORKTREE-LEARNINGS.md](.planning/reference/UI-WORKTREE-LEARNINGS.md) before a worktree handoff or retained-preview work. Dirty edits belong to their checkout: inventory intended source changes and checkpoint them in an owned commit or a scoped patch before branching, then verify their disposition in the destination. Preserve unrelated edits; never transfer an older file wholesale over newer behavior without reconciliation. Use an explicit absolute working directory for edits and commands. After a squash merge, verify the actual merged ref and relevant file-tree parity before calling the preview latest; commit SHA differences alone do not prove missing work.
 
 ## Milestone preparation (standing maintainer instruction, 2026-11-18)

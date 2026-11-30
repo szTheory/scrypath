@@ -235,10 +235,11 @@ Each status is read in its own window, so an empty plain list still means a comp
   `:inserted_at` out of `fields` (wrong order, no error). Siblings get an offline contract: identical
   fences, zero compile diagnostics, filterable and sortable within `fields`, the link.
 - **D-46:** **Three plans** [F-08]: `199-01` documented path (D-07 to D-17, D-38, guide proof, list guard);
-  `199-02` operator truth (D-18 to D-33, D-37); wave 1 in parallel. `199-03` reindex, promotion and close
-  (D-34 to D-36, D-39 to D-42, findings, release notes, the PR), wave 2 because it shares `reconcile.ex`.
-  D-01 and D-02 land with 199-02. Parallel executors use separate index prefixes (or servers) and test
-  partitions. **One PR, one release.** Cut nothing approved above without asking.
+  `199-02` operator truth (D-18 to D-33, D-37); `199-03` reindex, promotion and close (D-34 to D-36,
+  D-39 to D-42, findings, release notes, the PR), after 02 because it shares `reconcile.ex`. D-01 and D-02
+  land with 199-02. **No new git worktrees** (maintainer, 2026-11-30): run the plans one at a time in the main
+  checkout on `gsd/phase-199-documented-path-works`. **One PR, one release.** Cut nothing approved above
+  without asking.
 - **D-47:** PR title `fix: make the documented search path work and report sync state truthfully`; the body
   ends with a `BEGIN_COMMIT_OVERRIDE` block, one adopter-worded line per shipped fix plus a `feat:` line for
   `apply_settings/2`; no `!` or `BREAKING CHANGE` [F-09]. Getting 0.4.0 needs `Release-As: 0.4.0` (the config
@@ -274,6 +275,7 @@ prepared index. The screen no longer allows promoting old data back. Keys need `
 - `[Dn-11]` forwarding `--task-history-limit` in `retry`: findings note.
 - `[E-02]` hand over, delete after swap, "never delete at start": superseded by D-04 and D-39.
 - `[F-07]` run all three guides live; `[F-13]` key the root `compose.yaml`; `[F-09]`/`[F-14]` version 0.3.22.
+- `[F-01]` merging executor worktrees and `[F-08]` parallel worktrees: no new worktrees (D-46).
 - `[G]` Q-list is answered above.
 
 ### Claude's Discretion
