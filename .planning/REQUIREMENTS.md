@@ -15,6 +15,8 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 - [ ] **PATH-04**: In Oban sync mode without a custom inspector, status and failed-work calls read the host's Oban jobs, or report the queue as not observed; they never report an empty observed queue without reading it. A discarded job is returned by `failed_sync_work/2` in a test with no inspector.
 - [ ] **PATH-05**: Status, failed-work and reconcile calls succeed on an index with more than 1,000 tasks and say when the history they show is partial; an empty result never comes from a partial read.
 - [ ] **PATH-06**: The leads from prep notes B and D are each checked and recorded: a second managed reindex, a second promotion after cutover, retry by id ignoring the source, a settings diff naming a task that does not exist, and reindex offered while one is pending. A reproduced one is fixed if small, otherwise handed to the maintainer.
+- [ ] **PATH-07**: Every upsert sends the schema's `document_id` as the Meilisearch primary key, so a second attribute ending in `id` cannot break a first sync or collapse records. The upgrade note says an index keyed on another field rejects writes. (Added 2026-11-30, maintainer approved.)
+- [ ] **PATH-08**: Managed reindex works on a fresh install and a second time: a missing live index is created first, and the next run deletes a leftover prepared index only when it is no newer than the live index. (Added 2026-11-30, maintainer approved, including the deletion.)
 
 ### Fresh-consumer walk (Phase 200)
 
@@ -46,7 +48,7 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 
 | Feature | Reason |
 |---------|--------|
-| Highlight, crop and paging guard | Not built without a grilling session; document the `settings:` passthrough for pagination |
+| Highlight, crop and paging guard | Not built without a grilling session. Found 2026-11-30: unrecognized `settings:` keys are dropped by default, so no guide may claim a pagination passthrough until that is fixed |
 | A public `Scrypath.Testing` module | The guide covers it without new API; revisit with an ADR if the recipe cannot stay short |
 | Agent CLI and any agent-driven write | v1.51, read-only first |
 | ScrypathOps chores (error text bounds, receipt wording, `return_to`, catalog origin check) | Small `chore(ops-ui)` PRs outside the phases; they do not gate the milestone |
@@ -63,6 +65,8 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 | PATH-04 | Phase 199 | Pending |
 | PATH-05 | Phase 199 | Pending |
 | PATH-06 | Phase 199 | Pending |
+| PATH-07 | Phase 199 | Pending |
+| PATH-08 | Phase 199 | Pending |
 | WALK-01 | Phase 200 | Pending |
 | WALK-02 | Phase 200 | Pending |
 | TEST-01 | Phase 201 | Pending |
@@ -74,8 +78,8 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 | FLOW-03 | Phase 199 (standing, every phase) | Pending |
 | FLOW-04 | Phase 199 (standing; performed after Phase 201, before the audit) | Pending |
 
-**Coverage:** 16 of 16 v1 requirements mapped to exactly one phase; no orphans, no duplicates.
+**Coverage:** 18 of 18 v1 requirements mapped to exactly one phase; no orphans, no duplicates.
 
 ---
 *Requirements defined: 2026-11-25*
-*Last updated: 2026-11-25 after the v1.50 roadmap was created*
+*Last updated: 2026-11-30 after the Phase 199 discussion added PATH-07 and PATH-08*

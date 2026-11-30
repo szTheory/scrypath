@@ -35,7 +35,7 @@ Shift verification left by default. Turn recurring user paths, seams, integratio
 **Goal:** A new adopter can follow the published docs against a secured Meilisearch and get working search, honest status and a way to test it.
 
 **Target features:**
-- The documented path works: reproduce, then fix the golden path's filtered and sorted search, `sortable:` settings, unread Oban queues and task history past 1,000 (Phase 199).
+- The documented path works: reproduce, then fix the golden path's filtered and sorted search, `sortable:` settings, unread Oban queues and task history past 1,000 (Phase 199). Approved additions on 2026-11-30: a public `Scrypath.apply_settings/2`, new operator result fields and errors, always sending the primary key, and a managed reindex that works on a fresh install and a second time (it may delete an older leftover prepared index). Release point 1 is therefore expected to be 0.4.0.
 - A blind fresh-consumer walk from the published package and HexDocs, recorded as maintainer-side friction evidence (Phase 200).
 - A "Testing your app" guide with no new public API, plus the walk's documentation fixes; cut line (Phase 201).
 
