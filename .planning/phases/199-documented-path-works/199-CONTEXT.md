@@ -62,6 +62,22 @@ its own explicit yes.
 (through its status), the detailed failed-work result and Mix output. The plain list carries no flag.
 Each status is read in its own window, so an empty plain list still means a complete failed window.
 
+### Planning answers (maintainer, 2026-11-30, after research)
+
+- **D-51:** **Four plans**, replacing the count of three in D-46: `199-01` documented path; `199-02` Oban
+  queue reading; `199-03` long task history; `199-04` reindex, promotion and close. Research estimated that
+  the original operator-truth plan would not fit one executor context
+  ([199-RESEARCH.md](199-RESEARCH.md), "Sizing"). They run one at a time in that order. Scope, the single
+  PR and the single release are unchanged. **Read older plan labels this way:** `199-02` elsewhere in this
+  file means `199-02` or `199-03` by topic (D-37 ships with the queue reader), and `199-03` means `199-04`.
+  D-28 and D-34 now sit in different plans but still ship in the same PR.
+- **D-52:** The concurrent-rebuild guard in D-39 is closed with a temporary claim index, as designed in
+  [199-RESEARCH.md](199-RESEARCH.md), "D-39: closing the check-then-delete race". Accepted consequences,
+  which the upgrade notes must state: a short-lived empty index appears during cleanup; a key limited to
+  exact index names cannot create it, so the rerun refuses as it does today; a crash or unknown delete
+  outcome between claim and delete leaves the leftover for manual deletion. No new public option or error
+  shape.
+
 ### Settings step and guides (plan 199-01)
 
 - **D-07:** `Scrypath.apply_settings(schema_module, opts \\ [])` [A-01]: resolves config like sync and
@@ -234,7 +250,8 @@ Each status is read in its own window, so an empty plain list still means a comp
   settings step removed (400 `invalid_search_filter`), `:status` out of `fields` (zero hits),
   `:inserted_at` out of `fields` (wrong order, no error). Siblings get an offline contract: identical
   fences, zero compile diagnostics, filterable and sortable within `fields`, the link.
-- **D-46:** **Three plans** [F-08]: `199-01` documented path (D-07 to D-17, D-38, guide proof, list guard);
+- **D-46:** **Plan slicing** [F-08] (the count of three is replaced by **D-51**: four plans, with the middle
+  one split): `199-01` documented path (D-07 to D-17, D-38, guide proof, list guard);
   `199-02` operator truth (D-18 to D-33, D-37); `199-03` reindex, promotion and close (D-34 to D-36,
   D-39 to D-42, findings, release notes, the PR), after 02 because it shares `reconcile.ex`. D-01 and D-02
   land with 199-02. **No new git worktrees** (maintainer, 2026-11-30): run the plans one at a time in the main
