@@ -3,8 +3,8 @@ gsd_state_version: "1.0"
 milestone: v1.50
 milestone_name: Adopter-ready
 status: planning
-last_updated: "2026-11-26T01:30:00.000Z"
-last_activity: 2026-11-25
+last_updated: "2026-11-30T15:20:00.000Z"
+last_activity: 2026-11-30
 progress:
   total_phases: 3
   completed_phases: 0
@@ -20,14 +20,14 @@ progress:
 See [PROJECT](PROJECT.md), updated 2026-11-25.
 
 **Core value:** Make search indexing feel native to Ecto and ergonomic for Phoenix teams without hiding the operational realities of keeping search in sync.
-**Current focus:** v1.50 Adopter-ready; Phase 199 (the documented path works) is next.
+**Current focus:** v1.50 Adopter-ready; Phase 199 (the documented path works) is discussed and ready to plan.
 
 ## Current Position
 
 Phase: 199 of 199–201 (Documented path works)
-Plan: Not planned yet (estimate 2 to 3)
-Status: Ready to discuss
-Last activity: 2026-11-25 — v1.50 roadmap created (3 phases, 16 of 16 requirements mapped)
+Plan: Not planned yet (3 expected)
+Status: Ready to plan
+Last activity: 2026-11-30 — Phase 199 context gathered (18 of 18 requirements mapped)
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -36,7 +36,7 @@ Progress: [░░░░░░░░░░] 0%
 **v1.46 plans:** 16 across Phases 186 (3), 187 (11) and 188 (2).
 **v1.47 plans:** 8 done (188.1: 1, 189: 3, 190: 2, 191: 2).
 **v1.48 plans:** 6 done (192: 4, 193: 2).
-**v1.50 plans:** about 5 to 6 estimated (199: 2 to 3, 200: 1, 201: about 2); stop and re-ask beyond 7.
+**v1.50 plans:** about 6 expected (199: 3, 200: 1, 201: about 2); stop and re-ask beyond 7.
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -60,6 +60,7 @@ Progress: [░░░░░░░░░░] 0%
 
 Full decision log lives in PROJECT.md, [V1.46-PREP.md](research/brand-and-catalog/V1.46-PREP.md) and the [v1.47 prep notes](research/v1.47-prep/). Standing decisions:
 
+- v1.50 Phase 199 discuss (2026-11-30, [199-CONTEXT.md](phases/199-documented-path-works/199-CONTEXT.md)): the maintainer approved new operator result fields and errors (the plain failed-work list always errors when the Oban queue was not read), public `Scrypath.apply_settings/2`, deleting a leftover prepared index only when no newer than live, and the added fixes PATH-07 (primary key) and PATH-08 (reindex). Release point 1 is expected to be 0.4.0. Open and not fixed in 199: promoting during a running reindex puts old data live.
 - v1.50 Adopter-ready roadmap (2026-11-25, from the adopted [v1.50 synthesis](research/v1.50-prep/SYNTHESIS.md)): 199 Documented path works (PATH-01 to PATH-06; reproduce first), 200 Fresh-consumer walk (WALK-01, WALK-02), 201 Testing guide (TEST-01 to TEST-03, REL-01); cut line after 201. FLOW-01 to FLOW-04 are mapped to 199 and stand for every phase. REL-01 is one requirement met at two release points, each only on the maintainer's explicit yes: release point 1 after Phase 199 (the walk must use a published Hex package and its HexDocs, so a git or path dependency does not count; if 199 ships nothing the walk uses 0.3.21; a declined release holds Phase 200), and release point 2 inside Phase 201 before the failed walk tasks are rerun. No phase carries a UI hint: no ScrypathOps screen change is planned; a `scrypath_ops/` change still runs `mix verify.ops_ui`.
 - v1.48 Discovery and onboarding (opened 2026-11-21 as recommended; [v1.48 prep notes](research/v1.48-prep/), D is the tie-breaker): 192 docs truth and README, 193 HexDocs regroup plus guards, an entry-point checkpoint (record GitHub traffic referrers and hex.pm downloads; decides 194), optional 194 website content. Cut line after 193. The catalog is v1.49 (renumbered at its opening); the earlier "catalog is v1.48, Phases 192-196" wording in v1.47 notes is superseded. Hex 0.3.20 after Phase 192 needs the maintainer's explicit yes.
 - v1.49 Phase 195 (2026-11-21): storybook mounted dev/test-only and merged (PRs #171, #172). The cold `ops-ui` trigger tripped (620 s on the first main run against the 548 s line) and the maintainer chose to continue; see [GO-NO-GO.md](milestones/v1.49-milestones/v1.49-phases/195-mount-and-prove/GO-NO-GO.md). The plan's measure-then-merge order could not see the main-run cold number, so future gates should measure on the main-run cold sample after merge.
@@ -131,11 +132,12 @@ Four v1.49 verification overrides were chosen by the maintainer on 2026-11-25 (1
 
 ## Session Continuity
 
-Last session: 2026-11-25
-Stopped at: v1.50 roadmap created (Phases 199 to 201)
-Acting next: the agent runs the discuss step for Phase 199; no maintainer action is needed until release point 1
-Resume file: None
+Last session: 2026-11-30
+Stopped at: Phase 199 context gathered
+Acting next: the agent plans Phase 199; no maintainer action is needed until release point 1
+Resume file: .planning/phases/199-documented-path-works/199-CONTEXT.md
+Work location: worktree .claude/worktrees/phase-199, branch gsd/phase-199-documented-path-works (local, not pushed); the main checkout's local main is behind origin/main and does not have this phase
 
 ## Operator Next Steps
 
-- Discuss Phase 199 with /gsd-discuss-phase 199, then plan it with /gsd-plan-phase 199
+- Plan Phase 199 with /gsd-plan-phase 199
