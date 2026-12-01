@@ -8,6 +8,7 @@ defmodule Scrypath.MixTasks.OperatorTasksTest do
   alias Scrypath.Operator.FailedWork
   alias Scrypath.Operator.State
   alias Scrypath.Operator.Status
+  alias Scrypath.TestSupport.Guides
   alias Scrypath.TestSupport.MeilisearchTaskHistory, as: History
 
   defmodule TaskMeilisearchClient do
@@ -19,6 +20,26 @@ defmodule Scrypath.MixTasks.OperatorTasksTest do
     end
 
     def get_index(uid, _config), do: MeilisearchTaskHistory.index(uid)
+
+    def upsert_documents(index, documents, _config) do
+      send(self(), {:backfill_upsert, index, documents})
+      {:ok, %{"taskUid" => 7001, "indexUid" => index, "status" => "enqueued"}}
+    end
+  end
+
+  defmodule BackfillPost do
+    use Ecto.Schema
+
+    use Scrypath, fields: [:title]
+
+    schema "backfill_posts" do
+      field(:title, :string)
+    end
+  end
+
+  # Answers the first page with the rows the test set and every later page with none.
+  defmodule BackfillRepo do
+    def all(_query), do: Process.delete(:backfill_rows) || []
   end
 
   defmodule TaskObanInspector do
@@ -753,6 +774,135 @@ defmodule Scrypath.MixTasks.OperatorTasksTest do
       "error" => %{"message" => "write failed"}
     }
   end
+
+  describe "backfill action" do
+    setup do
+      Process.put(:backfill_rows, [
+        %BackfillPost{id: 1, title: "One"},
+        %BackfillPost{id: 2, title: "Two"}
+      ])
+
+      failed = %{
+        "uid" => 801,
+        "status" => "failed",
+        "type" => "documentAdditionOrUpdate",
+        "indexUid" => "tenant_backfill_post",
+        "error" => %{"message" => "write failed"}
+      }
+
+      Application.put_env(:scrypath, :operator_task_test_meilisearch_tasks, [failed])
+
+      Application.put_env(:scrypath, :operator_task_test_opts,
+        meilisearch_tasks: [failed],
+        oban_inspector: TaskObanInspector,
+        oban_jobs: []
+      )
+
+      :ok
+    end
+
+    test "the guide's backfill command runs" do
+      argv = guide_backfill_argv()
+
+      assert {:ok, output} = run_catching("scrypath.reconcile", argv),
+             "the guide's command #{Enum.join(argv, " ")} did not run: " <>
+               raised_message(run_catching("scrypath.reconcile", argv))
+
+      assert output =~ "Applied action: backfill"
+      assert_received {:backfill_upsert, "tenant_backfill_post", documents}
+      assert Enum.map(documents, & &1.id) == [1, 2]
+    end
+
+    test "a missing --batch-size fails with a plain message" do
+      argv = without_switch(guide_backfill_argv(), "--batch-size")
+
+      assert_raise Mix.Error, ~r/--batch-size/, fn ->
+        Mix.Task.reenable("scrypath.reconcile")
+        Mix.Task.run("scrypath.reconcile", argv)
+      end
+    end
+
+    test "a missing repo fails with a plain message" do
+      argv = without_switch(guide_backfill_argv(), "--repo")
+
+      assert_raise Mix.Error, ~r/--repo/, fn ->
+        Mix.Task.reenable("scrypath.reconcile")
+        Mix.Task.run("scrypath.reconcile", argv)
+      end
+    end
+
+    test "a non-positive --batch-size fails with a plain message" do
+      argv =
+        guide_backfill_argv()
+        |> without_switch("--batch-size")
+        |> Kernel.++(["--batch-size", "0"])
+
+      assert_raise Mix.Error, ~r/positive integer/, fn ->
+        Mix.Task.reenable("scrypath.reconcile")
+        Mix.Task.run("scrypath.reconcile", argv)
+      end
+    end
+
+    # A guard: this passes before the fix too, and keeps a mistyped switch from being ignored.
+    test "an unknown option fails with a plain message" do
+      argv = guide_backfill_argv() ++ ["--bogus-switch", "1"]
+
+      assert_raise Mix.Error, ~r/invalid options/, fn ->
+        Mix.Task.reenable("scrypath.reconcile")
+        Mix.Task.run("scrypath.reconcile", argv)
+      end
+    end
+  end
+
+  # The argv of the guide's backfill line. Only the closed list of renames is applied: the
+  # example schema and repo names become the test's own.
+  defp guide_backfill_argv do
+    line =
+      "guides/operator-mix-tasks.md"
+      |> Guides.fence!("--action backfill", lang: "bash")
+      |> String.split("\n")
+      |> Enum.find(&String.contains?(&1, "--action backfill"))
+
+    line
+    |> String.replace("MyApp.Blog.Post", inspect(BackfillPost))
+    |> String.replace("MyApp.Repo", inspect(BackfillRepo))
+    |> OptionParser.split()
+    |> Enum.drop(2)
+  end
+
+  defp without_switch(argv, switch) do
+    case Enum.find_index(argv, &(&1 == switch)) do
+      nil -> argv
+      index -> argv |> List.delete_at(index + 1) |> List.delete_at(index)
+    end
+  end
+
+  defp run_catching(task, argv) do
+    parent = self()
+
+    output =
+      capture_io(fn ->
+        Mix.Task.reenable(task)
+
+        result =
+          try do
+            Mix.Task.run(task, argv)
+            :ok
+          rescue
+            error -> {:raised, error}
+          end
+
+        send(parent, {:task_result, result})
+      end)
+
+    receive do
+      {:task_result, :ok} -> {:ok, output}
+      {:task_result, {:raised, error}} -> {:raised, error}
+    end
+  end
+
+  defp raised_message({:raised, error}), do: Exception.message(error)
+  defp raised_message(other), do: inspect(other)
 
   defp retryable_job(id) do
     %{
