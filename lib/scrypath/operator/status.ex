@@ -5,6 +5,25 @@ defmodule Scrypath.Operator.Status do
   Status keeps backend-side and queue-side observations distinct so queued or
   retryable work never reads like completed backend visibility.
 
+  ## Backend history
+
+  The backend section reads Meilisearch's task history for the index one status at
+  a time: the newest unfinished tasks, then the newest failed, cancelled and
+  succeeded ones, at most 1,000 of each (`task_history_limit:` changes the
+  number). Cancelled tasks are listed under `failed`.
+
+  - `truncated?` — true when any of those reads left older tasks out. A busy index
+    soon holds more than 1,000 succeeded tasks, so this is normal and does not
+    mean something is wrong.
+  - `truncated_lists` — which of `:pending` and `:failed` hold only the newest
+    tasks, so their length is a lower bound. An empty list that is not named here
+    is a complete answer.
+
+  "Complete" means complete within the tasks Meilisearch still retains. Swapping
+  two indexes moves each task history to the other name. An API key scoped to
+  indexes must include this one; otherwise the call returns
+  `{:error, {:task_history_not_visible, %{index_uid: uid}}}`.
+
   ## Queue observation
 
   In `:oban` mode the queue section is read from the running Oban instance's
@@ -36,7 +55,13 @@ defmodule Scrypath.Operator.Status do
     :schema,
     :mode,
     :index,
-    backend: %{pending: [], failed: [], last_succeeded: nil},
+    backend: %{
+      truncated?: false,
+      truncated_lists: [],
+      pending: [],
+      failed: [],
+      last_succeeded: nil
+    },
     queue: %{
       observed?: false,
       not_observed_reason: nil,
@@ -61,6 +86,8 @@ defmodule Scrypath.Operator.Status do
         }
 
   @type backend_section :: %{
+          optional(:truncated?) => boolean(),
+          optional(:truncated_lists) => [:pending | :failed],
           pending: [State.t()],
           failed: [State.t()],
           last_succeeded: State.t() | nil
@@ -84,41 +111,49 @@ defmodule Scrypath.Operator.Status do
     backend = Config.fetch_backend!(config)
     index = backend.index_name(schema_module, config)
 
-    with {:ok, backend_states} <- backend_states(config, operator_opts, index),
+    with {:ok, history} <- backend_history(config, operator_opts, index),
          {:ok, queue} <- Inspect.read(schema_module, config, operator_opts) do
       {:ok,
        new(
          schema: schema_module,
          mode: Keyword.fetch!(config, :sync_mode),
          index: index,
-         backend: summarize_backend(backend_states),
+         backend: summarize_backend(history),
          queue: summarize_queue(queue)
        )}
     end
   end
 
-  defp backend_states(config, operator_opts, index) do
+  defp backend_history(config, operator_opts, index) do
     case Config.fetch_backend!(config) do
       Scrypath.Meilisearch ->
         config
         |> Keyword.merge(Keyword.take(operator_opts, [:meilisearch_tasks, :task_history_limit]))
-        |> then(&Tasks.list_sync_tasks(index, &1))
-        |> case do
-          {:ok, tasks} -> {:ok, Enum.map(tasks, &State.from_backend_task/1)}
-          {:error, reason} -> {:error, reason}
-        end
+        |> then(&Tasks.read_history(index, &1))
 
       backend ->
         {:error, {:unsupported_operator_backend, backend}}
     end
   end
 
-  defp summarize_backend(states) do
+  defp summarize_backend(%{tasks: tasks, cut_windows: cut_windows}) do
+    states = Enum.map(tasks, &State.from_backend_task/1)
+
     %{
+      truncated?: cut_windows != [],
+      truncated_lists: truncated_lists(cut_windows),
       pending: Enum.filter(states, &(&1.state == :pending)),
       failed: Enum.filter(states, &(&1.state == :failed)),
       last_succeeded: last_completed(states)
     }
+  end
+
+  # The failed list holds cancelled tasks too, so either window cuts it. A cut list stays
+  # named even when it ended up empty, so that an unnamed empty list is a complete answer.
+  defp truncated_lists(cut_windows) do
+    for {list, windows} <- [pending: [:pending], failed: [:failed, :canceled]],
+        Enum.any?(windows, &(&1 in cut_windows)),
+        do: list
   end
 
   # Whether the queue was observed comes from the read itself: a read that found no jobs
