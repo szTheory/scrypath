@@ -289,4 +289,18 @@ Other recorded, unfixed defects are in [199-FINDINGS.md](199-FINDINGS.md).
 
 ## Release decision
 
-Pending. The release pull request is not merged and nothing is published.
+**Publish 0.4.0.** On 2026-12-01, in the main session, the maintainer replied with exactly: "publish".
+
+The question asked two separate things:
+
+| Question | Answer |
+|---|---|
+| Publish 0.4.0, or hold? | **Publish.** |
+| May the retained preview be started, which lets the demo's job pruner delete the 3 old discarded jobs? | **Not answered. Still open.** The web service stays stopped and `npm run ui:review` has not run on the merged code. |
+
+No scope yes was given for any finding, N15 included. This plan fixes none of them.
+
+Confirmed before the merge (17:45 UTC): #201 open; head `5bacb9ebe742ca6f4fb652887ddb46491adb65a6`; title
+`chore(main): release scrypath 0.4.0`; the six required checks pass on that head; `origin/main` still at
+`f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4`, so nothing was merged after #200. The advisory `deep-quality`
+check is the one red.
