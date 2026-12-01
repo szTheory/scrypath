@@ -379,3 +379,43 @@ Build Cache     223       0         25.41GB   16.9GB
 What this does not show: one operating system and Elixir version, SQLite in place of Postgres, one
 Meilisearch version, and only the golden path calls. The walk by a fresh consumer is Phase 200.
 
+## Main after the release merge
+
+All three workflows on `51fbde34` passed.
+
+| Run | Result | Seconds |
+|---|---|---|
+| CI 46707004258 (17:46:13 to 18:08:23 UTC) | **success** | wall 1330 |
+| core (required) | pass | 558 |
+| package (required) | pass | 189 |
+| repository-contracts (required) | pass | 604 |
+| backend (required) | pass | 106 |
+| ecommerce-mounted (required), job 142856001617 | pass | **1307** (bake 394, proof step 864) |
+| ops-ui (path-scoped) | pass | 531 |
+| compatibility (advisory), four cells | pass | 488 to 576 |
+| phoenix-example (advisory) | pass | 128 |
+| deep-quality (advisory) | **fail**, dependency audit only, the same advisory set as on #201 | 249 |
+| Website 46707004095 | build, check and deploy passed | 59 and 66 |
+| Release Please 46707004076 | passed; published 0.4.0; opened no new release pull request | 23 and 292 |
+
+`ecommerce-mounted` passed this time, but only just: the job and its proof step took the same 1307 s and
+864 s as the failed run 46689115805. The verifier itself ran about 806 s here against 863 s there, with a
+limit of 840 s. Measurements and the recommended repair (a larger limit for this job only) are in the
+[CI ledger](../../reference/CI-EFFICIENCY.md), finding 37. No workflow or budget was changed.
+
+## Open after the release
+
+1. **The preview question is unanswered.** May the retained preview's web service be started, which deletes
+   three discarded jobs dated 2026-11-19 (a database dump is saved)? Until then `npm run ui:review` has not
+   run on the merged code, and the milestone-end review has no running preview. The preview checkout and
+   storybook still serve `f43f2491`, behind `main`.
+2. **N15 has no scope yes.** Where ScrypathOps cannot read the Oban queue, promotion stays disabled with no
+   documented way out. The other findings in [199-FINDINGS.md](199-FINDINGS.md) are also unfixed, including
+   the open data hazard of promoting during a running reindex.
+3. **The release verification's HexDocs step cannot fail** (N25).
+4. **The mounted lane's time limit** (CI ledger finding 37) can turn `main` or a pull request red again.
+5. **`deep-quality` stays red**, now also for the `mdex` advisories in ScrypathOps development and test
+   dependencies (CI ledger finding 36).
+6. The hold on merging to `main` ended with the publish. Dependabot pull requests #193 to #199 were not
+   touched.
+
