@@ -23,22 +23,12 @@ defmodule Mix.Tasks.Verify.ReleasePublishTest do
     end
 
     test "a missing version fails", %{base: base} do
-      assert {:error, message} = check("#{base}/scrypath/9.9.9")
+      assert {:error, message} = ReleasePublish.hexdocs_available?("#{base}/scrypath/9.9.9")
       assert message =~ "#{base}/scrypath/9.9.9"
     end
 
     test "a published version passes", %{base: base} do
-      assert :ok = check("#{base}/scrypath/0.4.0")
-    end
-  end
-
-  # Until the check is public the file still compiles, and the tests fail by assertion.
-  defp check(url) do
-    if Code.ensure_loaded?(ReleasePublish) and
-         function_exported?(ReleasePublish, :hexdocs_available?, 1) do
-      apply(ReleasePublish, :hexdocs_available?, [url])
-    else
-      {:no_public_check, url}
+      assert :ok = ReleasePublish.hexdocs_available?("#{base}/scrypath/0.4.0")
     end
   end
 
