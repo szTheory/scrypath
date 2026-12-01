@@ -153,10 +153,10 @@ defmodule Scrypath.Phase99ContractTest do
   end
 
   describe "TRUTH-01 install token and evidence boundary parity" do
-    test "canonical and intake surfaces keep the ~> 0.3 token and reject stale major token snippets" do
-      assert_contains_all(@support_guide, [~S|{:scrypath, "~> 0.3"}|])
-      assert_contains_all(@readme, [~S|{:scrypath, "~> 0.3"}|])
-      assert_contains_all(@intake_guide, [~S|{:scrypath, "~> 0.3"}|])
+    test "canonical and intake surfaces keep the ~> 0.4 token and reject stale major token snippets" do
+      assert_contains_all(@support_guide, [~S|{:scrypath, "~> 0.4"}|])
+      assert_contains_all(@readme, [~S|{:scrypath, "~> 0.4"}|])
+      assert_contains_all(@intake_guide, [~S|{:scrypath, "~> 0.4"}|])
 
       assert_absent_all(@readme, [~S|{:scrypath, "~> 1.0"}|])
       assert_absent_all(@support_guide, [~S|{:scrypath, "~> 1.0"}|])

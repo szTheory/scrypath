@@ -136,7 +136,7 @@ if (!versionMatch) {
 }
 
 const version = versionMatch[1];
-const canonicalInstall = '{:scrypath, "~> 0.3"}';
+const canonicalInstall = '{:scrypath, "~> 0.4"}';
 
 // Resolve every role in both themes before touching the output directory: an unresolved role or a
 // disagreeing Control Edge sentence must stop the build with nothing half-written.

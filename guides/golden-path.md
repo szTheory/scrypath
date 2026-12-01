@@ -17,12 +17,12 @@ Add Scrypath to your app’s `mix.exs`:
 ```elixir
 def deps do
   [
-    {:scrypath, "~> 0.3"}
+    {:scrypath, "~> 0.4"}
   ]
 end
 ```
 
-Run `mix deps.get`. The minor-flexible range matches published **0.3.x** releases; bump the constraint when you intentionally adopt a new minor.
+Run `mix deps.get`. The minor-flexible range matches published **0.4.x** releases; bump the constraint when you intentionally adopt a new minor.
 
 ## Bring up Meilisearch
 

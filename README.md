@@ -42,7 +42,7 @@ Add Scrypath to your dependencies:
 ```elixir
 def deps do
   [
-    {:scrypath, "~> 0.3"}
+    {:scrypath, "~> 0.4"}
   ]
 end
 ```
