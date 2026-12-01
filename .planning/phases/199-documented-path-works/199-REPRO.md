@@ -592,3 +592,29 @@ so they are not D-43 rows. Their failing run is by hand against an extracted cop
 | G15 | `PGPORT=5434 mix verify.ops_ui` | green on `58a551ff25`: dependency boundary 3 tests; ScrypathOps 2 doctests and 848 tests, 0 failures |
 | G17 | `PGPORT=5434 mix verify.ops_ui`, after the D-55 change | green on `822acaeeb4`: dependency boundary 3 tests; ScrypathOps 2 doctests and 855 tests, 0 failures |
 
+
+### Harness-closed contract test (199.1 close-out)
+
+`test/release/guide_harness_contract_test.exs` (untagged, static, no server) reads the guide live test's source and fails when its harness gains anything beyond the closed list (rename `MyApp`, repo and `posts` table, the two environment variables, `index_prefix`). Each helper may call only the functions it calls today, guide text may reach `Code.eval_string`, `Guides.compile!` and the config reader only through a fence plus `Guides.rename`, the config literals and the single `put_in` path are exact, and `Guides.rename` changes only `MyApp` in the fences the run uses.
+
+Planted cases, each applied to the real live test file, run, then restored with `git restore`:
+
+| Plant | Result |
+|---|---|
+| extra `meilisearch_api_key` put into the config | 1 failure (closed-list check) |
+| `String.replace` inserted into the search fence's pipeline | 3 failures (call-site check, closed-list check, matching in-memory plant, which no-ops on the edited file) |
+| extra `Application.put_env` and `Keyword.new()` call in `boot!` | 1 failure (closed-list check) |
+| real harness | 9 tests, 0 failures |
+
+The test file also holds six in-memory plants (API key, extra option, replaced call, extra environment variable, changed repo, changeset), all caught.
+
+Lanes on the committed test:
+
+| Command | Result |
+|---|---|
+| `mix format --check-formatted` | clean |
+| `mix test test/release/guide_harness_contract_test.exs` | 9 tests, 0 failures |
+| `mix test test/release` | 197 tests, 0 failures, 3 excluded |
+| `mix verify.core --exclude integration --exclude docs_contract` | 6 properties, 1522 tests, 1 failure, run twice with the same result. The failure is `NoHumanGatesContractTest` "active verification and UAT artifacts carry no unresolved human-test debt": `199-VERIFICATION.md` still has `status: human_needed`, which is the item this test retires. Changing that status is not part of this change |
+
+Not run: the live test itself and `p199h-meili` (the new test needs no server).

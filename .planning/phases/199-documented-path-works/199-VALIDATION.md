@@ -3,9 +3,9 @@ phase: "199"
 slug: "documented-path-works"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
 # audit-milestone §5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: "2026-11-30"
 ---
 
@@ -48,12 +48,12 @@ guard on current code) is the table in 199-RESEARCH.md and is not duplicated her
 
 | Requirement | Plan area | Primary lanes | Status |
 |-------------|-----------|---------------|--------|
-| PATH-01 | all (red evidence before each fix) | record in `199-REPRO.md` | ⬜ pending |
-| PATH-02, PATH-03 | documented path | core, backend, package, ops-ui | ⬜ pending |
-| PATH-04, PATH-05 | operator truth | core, backend, ops-ui | ⬜ pending |
-| PATH-06 | leads, all areas | core, backend, ops-ui; record in `199-FINDINGS.md` | ⬜ pending |
-| PATH-07, PATH-08 | reindex, promotion, ids | core, backend | ⬜ pending |
-| FLOW-02, FLOW-03 | all | local `git diff` guards | ⬜ pending |
+| PATH-01 | all (red evidence before each fix) | record in `199-REPRO.md` | ✅ green |
+| PATH-02, PATH-03 | documented path | core, backend, package, ops-ui | ✅ green |
+| PATH-04, PATH-05 | operator truth | core, backend, ops-ui | ✅ green |
+| PATH-06 | leads, all areas | core, backend, ops-ui; record in `199-FINDINGS.md` | ✅ green |
+| PATH-07, PATH-08 | reindex, promotion, ids | core, backend | ✅ green |
+| FLOW-02, FLOW-03 | all | local `git diff` guards | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -61,10 +61,10 @@ guard on current code) is the table in 199-RESEARCH.md and is not duplicated her
 
 ## Wave 0 Requirements
 
-- [ ] `test/support/guides.ex` (in the first plan's test-only commit)
-- [ ] The eight new test files the plans create (five in 199-01, two in 199-02, one in 199-04), with three curated-list entries (`guide_path_live_test` and `reindex_live_test` in the Meilisearch smoke list, `inspect_postgres_test` in the Postgres list)
-- [ ] A stateful fake index client for the concurrent-rebuild tests; fake `get_index` and `delete_index` additions
-- [ ] A "requires a keyed server" helper in `test/support/meilisearch_integration.ex`
+- [x] `test/support/guides.ex` (in the first plan's test-only commit)
+- [x] The eight new test files the plans create (five in 199-01, two in 199-02, one in 199-04), with three curated-list entries (`guide_path_live_test` and `reindex_live_test` in the Meilisearch smoke list, `inspect_postgres_test` in the Postgres list)
+- [x] A stateful fake index client for the concurrent-rebuild tests; fake `get_index` and `delete_index` additions
+- [x] A "requires a keyed server" helper in `test/support/meilisearch_integration.ex`
 - Framework install: none
 
 ---
@@ -74,15 +74,33 @@ guard on current code) is the table in 199-RESEARCH.md and is not duplicated her
 All phase behaviors have automated verification. FLOW-01 (no release merge without the maintainer's yes)
 and FLOW-04 (milestone-end review, after Phase 201) are recorded decisions, not phase behaviors.
 
+Limits the automated evidence does not cover (recorded, not claimed):
+
+- The controller and LiveView examples in `getting-started.md` and `phoenix-walkthrough.md` are checked as
+  parsed code; they do not run inside a Phoenix app.
+- No test runs against Oban Pro, MySQL or a Meilisearch version other than 1.15.
+- The changed ScrypathOps screens were not exercised in a live browser, and the `npm run ui:review` route on
+  the retained preview has not run (199-RELEASE.md).
+
 ---
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency within the per-task quick run
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency within the per-task quick run
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Validated:** 2026-12-01, by the execute-phase orchestrator. Hosted CI on the release commit (run 46707004258)
+ran core, backend (six keyed live files and the two Postgres files), package, repository contracts, ops-ui and
+the mounted lane green.
+
+## Validation Audit 2026-12-01
+
+| Metric | Count |
+|---|---|
+| Gaps found | 0 |
+| Resolved | 0 |
+| Escalated | 0 |

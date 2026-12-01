@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.50
 milestone_name: Adopter-ready
-current_phase: 199
-current_phase_name: Documented path works
-status: verifying
-stopped_at: Completed 199-05-PLAN.md
-last_updated: "2026-12-01T18:12:19.119Z"
+current_phase: 200
+current_phase_name: Fresh-consumer walk
+status: planning
+stopped_at: Phase 199 complete, ready to plan Phase 200
+last_updated: "2026-12-01T20:15:56.369Z"
 last_activity: 2026-12-01
-last_activity_desc: Completed 199-05 (0.4.0 published and verified; release point 1)
-state_head: 547418477f0e219c8087740b30c2a22f66c26ead
+last_activity_desc: Phase 199 complete, transitioned to Phase 200
+state_head: dc9cdd0e2dcf8b67276b64e4a8c3fcdf7a4946e2
 progress:
   total_phases: 3
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 5
   completed_plans: 5
-  percent: 100
+  percent: 33
 ---
 
 # Project State
@@ -29,12 +29,12 @@ See [PROJECT](PROJECT.md), updated 2026-11-25.
 
 ## Current Position
 
-Phase: 199 (Documented path works) — EXECUTING
-Plan: 5 of 5
-Status: Phase 199 plans done; ready for phase verification (the phase is not marked complete)
-Last activity: 2026-12-01 — Completed 199-05 (0.4.0 published and verified; release point 1)
+Phase: 200 — Fresh-consumer walk
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-01 — Phase 199 complete, transitioned to Phase 200
 
-Progress: [██████████] 100% of Phase 199's plans; 0 of 3 phases complete
+Progress: [███░░░░░░░] 33%; 1 of 3 phases complete (199 done; 200 and 201 remain)
 
 ## Performance Metrics
 
@@ -158,7 +158,7 @@ Four v1.49 verification overrides were chosen by the maintainer on 2026-11-25 (1
 ## Session Continuity
 
 Last session: 2026-12-01T18:12:19.100Z
-Stopped at: Completed 199-05-PLAN.md
+Stopped at: Phase 199 complete, ready to plan Phase 200
 
 Acting next: verify Phase 199. Waiting on the maintainer: whether the retained preview may be started (it deletes three old discarded jobs), and a scope yes or no for finding N15 in 199-FINDINGS.md
 

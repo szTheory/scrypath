@@ -98,6 +98,25 @@ task" means an operator cannot finish a job on the screen. Ranked by task impact
 | N23 | Older copy seen while reviewing, all predating the phase: "1 Meilisearch tasks failed"; "No reindex in progress.About zero-downtime reindexing" with no space; "Task 991 The backend accepted this swap" with no punctuation. | low | no | `search_health` screen story; captures `test-html/sync_drift.caught_up`, `sync_drift.promotion_accepted` | recorded. Revisit at the milestone-end review |
 | N24 | The component catalog does not serve the sidebar wordmark (`/ops/images/...` answers 404), so screen stories show an empty logo area. The test-rendered captures show the wordmark. | low: review tool only | no | screen story captures; a request to the running catalog | recorded. Revisit with the next catalog change |
 
+## Found in the 199-05 UI-REVIEW.md route on merged main
+
+In-thread critique of the retained preview at `88f9e4c1` (run directory and what was and was not opened are in
+[199-RELEASE.md](199-RELEASE.md), "UI-REVIEW.md route on merged main"); no independent or maintainer approval
+is claimed. The preview's data shows none of the promotion or unread-queue states, so these are older or
+adjacent defects. None is fixed, and none has a scope yes ([D-42](199-CONTEXT.md)). None blocks an operator
+task: the one that does is still N15. Ranked by task impact.
+
+| ID | Defect | Impact | Blocks a task? | Evidence | Disposition and revisit |
+|---|---|---|---|---|---|
+| N26 | The storefront says "Search unavailable. Search could not be completed. Check Search health before treating this as an empty catalog." and links to Search health. In the preview the cause is that the live `ecommerce__product` index does not allow filtering on `tenant_id` (a tenant-filtered search to Meilisearch returns `invalid_search_filter`; the live filterable list is `category_id` only). Search health does not show that cause: it reports the three failed sync jobs, and the Product row's Meilisearch tasks read "Clear". Only Sync and index shows the settings difference, reached through the Control room card "Check sync and settings" or the "Next step" link on Failed sync. | medium: the pointer sends an operator to the wrong screen first | no; a detour (the right screen is two clicks away) | captures `storefront--light--1440--full`, `search-health--light--1440--full`, `sync-drift--light--1440--full` in the run `2026-12-01T19-47-07-250Z`; the direct request to the live index (read-only) | recorded. Smallest repair: point the storefront message at Sync and index, or show the settings difference on Search health. Revisit at the milestone-end review |
+| N27 | The settings-difference message says "Apply the schema's settings through your app's setup or reindex workflow, then Refresh." The Help section it links to ("Check index settings") says the same. Neither names `Scrypath.apply_settings/2`, the public call Phase 199 added for this (D-03) and the one `guides/drift-recovery.md` names. | medium-low: the operator knows what is wrong but not which call fixes it | no | captures `sync-drift--light--1440--full`, `help--light--1440--full`; source `scrypath_ops/lib/scrypath_ops_web/live/sync_drift_live.ex` | recorded. Smallest repair: one sentence in the Help section naming the call. Revisit with the next copy change on that screen |
+| N28 | On a short screen the page scrolls by the sticky header's height and the sidebar stops at the viewport height, leaving a strip below it. The Control room, Sync and index, Search and Manage saved searches full-page images are 964 px tall in a 900 px viewport (959 px in 844 px at 390 wide). Probable cause, not tested: the shell's `min-height: 100vh` sits below the header. | low | no | the 1440, 768 and 390 `--full.png` and `--viewport.png` image sizes of those screens | recorded; predates the phase. Revisit at the milestone-end review |
+| N29 | At 390 px on Search health, a schema header puts the Meilisearch index value beside its label while the schema module value drops to its own line below its label, and the status ("Failed" or "Clear") sits on a third line apart from both. This is also where N22's lone separator dot shows in the live preview (confirmed: it sits alone on its own line in both rows). | low | no | `search-health--dark--390--full.png` | recorded; predates the phase. Revisit at the milestone-end review, with N22 |
+
+On N23: its "No reindex in progress.About zero-downtime reindexing" (no space) does not appear in the live
+preview, where the same sentence has its space. N23 was seen only in test-rendered captures, so that part may
+come from the capture path and not from the screen. Not resolved here.
+
 ## Found during the 199-05 release
 
 Recorded only. None has a scope yes and none is fixed in Phase 199.
