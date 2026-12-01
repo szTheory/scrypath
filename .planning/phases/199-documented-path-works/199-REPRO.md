@@ -400,7 +400,7 @@ row below names one of those numbered failures.
 
 - Base SHA (branch head before the plan): `3f89b38a322f5112a0dc60c603eddd01bd45f3f4`
 - Red SHA (`test(199-04): reindex, primary key and promotion leads fail on current code`): `a3a687ad71457e9434aba5e28f6b3230c7964461`
-- Plain check-then-delete SHA (`refactor(199-04): plain check-then-delete leftover cleanup, race evidence only`): pending
+- Plain check-then-delete SHA (`refactor(199-04): plain check-then-delete leftover cleanup, race evidence only`): `a5a979d4159ffee153ee44b6275a808407fbf99e`
 - Fix SHAs: pending
 
 ### Runs on the unfixed code
@@ -433,6 +433,21 @@ Result: the check exited 0. The root run on the red tree exited 2 with 123 tests
 the ScrypathOps run exited 2 with 22 tests and 4, with no compile error; every one of the six files had a
 located failure and `lib/` was restored. The numbers in the rows are the numbered failures of that run
 (`ops #` for the ScrypathOps run).
+
+### Race check R5 (plain check-then-delete)
+
+The race tests pass on the code as it was, because nothing was deleted then. Their failing run is against the
+committed plain version `a5a979d415`, which deletes an older leftover without a claim:
+
+```bash
+mix test test/scrypath/reindex_test.exs --only describe:"concurrent rebuild guard"
+```
+
+Run on the committed tree `a5a979d415`: exit 2, 2 tests, 2 failures, no compile error. Both calls returned
+`{:ok, %{cutover: true, ...}}` where the refusal `{:error, {:task_failed, task}}` was expected: in the
+stale-read case the run deleted the build another run had created after the first read and cut over, and in
+the held-claim case it deleted the leftover although the claim was taken. Task 2's check swaps only `lib/`
+back to this commit and repeats the same command.
 
 ### Green commands
 
@@ -483,13 +498,15 @@ SCRYPATH_MEILISEARCH_API_KEY=ci-only-throwaway-master-key`, with the toolchain e
 | 04-34 | PATH-06 | `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | known task and cutover enums keep their existing outcomes | behavioral | `3f89b38a32` | `a3a687ad71` | R4 | 2 | ops #2: pin changed on purpose (L2): `cutover: :completed` evaluated to `:eligible` | reproduced | pending | pending |
 | 04-35 | PATH-06 (D-54) | `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | an Oban queue that was not read blocks promotion | behavioral | `3f89b38a32` | `a3a687ad71` | R4 | 2 | ops #1: `evaluate/1` returned `:eligible` with `observed?: false`, reason `:no_running_instance` | reproduced | pending | pending |
 | 04-36 | PATH-06 (D-54) | `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | a queue section that does not say it was read blocks promotion | behavioral | `3f89b38a32` | `a3a687ad71` | R4 | 2 | ops #3: `evaluate/1` returned `:eligible` for a queue section without `observed?` | reproduced | pending | pending |
+| 04-37 | PATH-08 | `test/scrypath/reindex_test.exs` | a run holding an old read never deletes the index another run built meanwhile | behavioral (plain version only) | `3f89b38a32` | `a5a979d415` | R5 | 2 | #1: the call returned `{:ok, %{cutover: true}}`: the other run's new build was deleted and replaced | guard: passes on the base, fails on the plain version, not counted | pending | pending |
+| 04-38 | PATH-08 | `test/scrypath/reindex_test.exs` | a held claim leaves the target untouched and refuses as before | behavioral (plain version only) | `3f89b38a32` | `a5a979d415` | R5 | 2 | #2: the call returned `{:ok, %{cutover: true}}`: the leftover was deleted although its claim was held | guard: passes on the base, fails on the plain version, not counted | pending | pending |
 
 ### Guards and negative controls (pass on the red tree)
 
 | Test file | Test | Label |
 |---|---|---|
-| `test/scrypath/reindex_test.exs` | a run holding an old read never deletes the index another run built meanwhile | guard (race; red only against the plain check-then-delete commit, rows 04-37 and 04-38) |
-| `test/scrypath/reindex_test.exs` | a held claim leaves the target untouched and refuses as before | guard (race; red only against the plain check-then-delete commit) |
+| `test/scrypath/reindex_test.exs` | a run holding an old read never deletes the index another run built meanwhile | guard (race; red only against the plain check-then-delete commit, row 04-37) |
+| `test/scrypath/reindex_test.exs` | a held claim leaves the target untouched and refuses as before | guard (race; red only against the plain check-then-delete commit, row 04-38) |
 | `test/scrypath/reindex_test.exs` | a leftover newer than the live index is refused and kept | guard (refusal) |
 | `test/scrypath/reindex_test.exs` | a leftover with a missing creation time is refused and kept | guard (refusal) |
 | `test/scrypath/reindex_test.exs` | a leftover with an unreadable creation time is refused and kept | guard (refusal) |

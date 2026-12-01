@@ -52,7 +52,14 @@ defmodule Scrypath.Reindex do
              workflow_config
            ),
          :ok <-
-           remove_older_leftover(live_before, live_index, meilisearch, workflow_config),
+           remove_older_leftover(
+             live_before,
+             live_index,
+             meilisearch,
+             schema_module,
+             document_id,
+             workflow_config
+           ),
          {:ok, create_result} <-
            meilisearch.create_index(schema_module, document_id, workflow_config),
          {:ok, _create_result} <- maybe_wait_for_result_task(create_result, workflow_config),
@@ -216,20 +223,103 @@ defmodule Scrypath.Reindex do
 
   # A rebuild leaves the index it replaced under the target name, and the next one has to
   # remove it. Only the default target name is ever removed, only when the live index existed
-  # before this run, and only when the leftover is not newer than it.
-  defp remove_older_leftover({:ok, live}, live_index, meilisearch, config) do
+  # before this run, and only when the leftover is not newer than it. Anything else stays for
+  # the create below to refuse, which is also what keeps two rebuilds apart.
+  defp remove_older_leftover(
+         {:ok, live},
+         live_index,
+         meilisearch,
+         schema_module,
+         document_id,
+         config
+       ) do
     target = Keyword.fetch!(config, :target_index)
 
     with true <- target == "#{live_index}__reindex",
          {:ok, leftover} <- read_index(meilisearch, target, config),
          {:ok, true} <- IndexManagement.not_newer?(leftover, live) do
-      delete_and_wait(target, meilisearch, config)
+      delete_through_claim(leftover, meilisearch, schema_module, document_id, config)
     else
       _keep -> :ok
     end
   end
 
-  defp remove_older_leftover(_live, _live_index, _meilisearch, _config), do: :ok
+  defp remove_older_leftover(
+         _live,
+         _live_index,
+         _meilisearch,
+         _schema_module,
+         _document_id,
+         _config
+       ),
+       do: :ok
+
+  # Two rebuilds may both have read the same leftover, and a delete takes no condition. So the
+  # delete goes through a claim: an empty index named after the leftover and its creation time,
+  # which only one caller can create. The holder reads the target again and deletes it only if
+  # it is still that leftover.
+  defp delete_through_claim(leftover, meilisearch, schema_module, document_id, config) do
+    target = Keyword.fetch!(config, :target_index)
+    %{"createdAt" => created_at} = leftover
+    {:ok, time} = IndexManagement.timestamp(created_at)
+    claim = "#{target}__claim_#{DateTime.to_unix(time, :microsecond)}"
+
+    case create_claim(claim, meilisearch, schema_module, document_id, config) do
+      :ok ->
+        case read_index(meilisearch, target, config) do
+          {:ok, %{"createdAt" => ^created_at}} ->
+            delete_claimed(target, claim, meilisearch, config)
+
+          _replaced_or_unreadable ->
+            release_claim(claim, meilisearch, config)
+        end
+
+      :not_claimed ->
+        :ok
+    end
+  end
+
+  defp create_claim(claim, meilisearch, schema_module, document_id, config) do
+    config = Keyword.put(config, :target_index, claim)
+
+    with {:ok, result} <- meilisearch.create_index(schema_module, document_id, config),
+         {:ok, _result} <- maybe_wait_for_result_task(result, config) do
+      :ok
+    else
+      {:error, _reason} -> :not_claimed
+    end
+  end
+
+  defp delete_claimed(target, claim, meilisearch, config) do
+    case delete_and_wait(target, meilisearch, config) do
+      :ok ->
+        release_claim(claim, meilisearch, config)
+
+      # The delete task finished, so no delete is left to run.
+      {:error, {finished, task}} = error when finished in [:task_failed, :cancelled] ->
+        :ok = release_claim(claim, meilisearch, config)
+        if error_code(task) == "index_not_found", do: :ok, else: error
+
+      # Nothing says whether the delete will still run. The claim stays, so that no later run
+      # deletes this leftover behind a new build.
+      {:error, _reason} = error ->
+        error
+    end
+  end
+
+  # Releasing only removes an empty index, so a failure here never fails the run.
+  defp release_claim(claim, meilisearch, config) do
+    case delete_and_wait(claim, meilisearch, config) do
+      :ok ->
+        :ok
+
+      {:error, reason} ->
+        Logger.warning(
+          "[scrypath] could not delete the claim index #{claim} (#{error_kind(reason)}). " <>
+            "It is empty and can be deleted by hand."
+        )
+    end
+  end
 
   defp delete_and_wait(name, meilisearch, config) do
     with {:ok, response} <- meilisearch.delete_index(name, config),
@@ -241,6 +331,10 @@ defmodule Scrypath.Reindex do
 
   defp error_code(%{raw: %{"error" => %{"code" => code}}}), do: code
   defp error_code(_task), do: nil
+
+  # The tag of an error reason, so a log line never carries a response body.
+  defp error_kind(reason) when is_tuple(reason), do: elem(reason, 0)
+  defp error_kind(reason), do: reason
 
   defp maybe_cutover(schema_module, config, meilisearch) do
     if Keyword.get(config, :cutover?) do
