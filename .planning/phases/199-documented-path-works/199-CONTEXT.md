@@ -88,6 +88,14 @@ Each status is read in its own window, so an empty plain list still means a comp
   per-plan working-context budget. Recorded afterwards under the same exception: the approved extra fix pass
   added copy-rule files, taking `199-04` to 41 listed files.
 
+- **D-54** (maintainer, 2026-11-30, during execution, on finding N2): ScrypathOps blocks promotion when the
+  sync mode uses the Oban queue and the queue was not read. `PromotionEligibility` returns
+  `{:blocked, :oban_queue_not_observed}` and the screen says queued and failed sync jobs are unknown.
+  `:inline` and `:manual` (`not_observed_reason: :sync_mode`) are never blocked by this. A queue section
+  without `observed?: true` otherwise blocks (fail closed, as in D-34). Known failed or pending work keeps
+  its own reason and wins over this one. Accepted cost: where ScrypathOps cannot read the running Oban
+  instance, its promote button stays blocked until it can. Plan `199-04` (Task 1 red, Task 3 fix).
+
 ### Settings step and guides (plan 199-01)
 
 - **D-07:** `Scrypath.apply_settings(schema_module, opts \\ [])` [A-01]: resolves config like sync and
@@ -290,7 +298,8 @@ removed on schemas that declare `sortable:`; `settings.diff` reports drift until
 failed work now read `oban_jobs`, may show new failures, may say "not observed", and the plain failed list
 errors when the queue cannot be read. `task_history_limit` is per status and the old truncation error is
 gone. An index keyed on another field than `document_id` rejects writes. Reindex deletes an older leftover
-prepared index. The screen no longer allows promoting old data back. Keys need `indexes.get` (and
+prepared index. The screen no longer allows promoting old data back, and no longer allows promotion while
+the Oban queue was not read (D-54). Keys need `indexes.get` (and
 `indexes.delete` for reindex).
 
 ### Overruled in the notes (do not follow)

@@ -26,7 +26,7 @@ commands are in [199-REPRO.md](199-REPRO.md). Reproduction runs made during disc
 
 | ID | Defect | Reproduced? | How | Disposition | Why not fixed |
 |---|---|---|---|---|---|
-| N2 | Sync and index calls a prepared index ready for promotion while the Oban queue was not read: `ScrypathOps.PromotionEligibility` takes the empty queue lists as no pending work, and the screen can say "Current checks are clear for this schema and index pair." The same happened before 199-02, when the library called the unread queue observed and empty. | yes | ran: `evaluate/1` on a context whose queue has `observed?: false` returned `:eligible` on `9544c48250` | recorded; question below | Blocking a promotion is new behavior, outside the wording and state fixes of D-33. [D-42](199-CONTEXT.md) needs a scope yes. |
+| N2 | Sync and index calls a prepared index ready for promotion while the Oban queue was not read: `ScrypathOps.PromotionEligibility` takes the empty queue lists as no pending work, and the screen can say "Current checks are clear for this schema and index pair." The same happened before 199-02, when the library called the unread queue observed and empty. | yes | ran: `evaluate/1` on a context whose queue has `observed?: false` returned `:eligible` on `9544c48250` | accepted for 199-04 (D-54) | Blocking a promotion is new behavior, outside the wording and state fixes of D-33. [D-42](199-CONTEXT.md) needs a scope yes. |
 | N3 | An unread queue goes unmentioned beside other results. On Failed sync, a schema with failed Meilisearch tasks lists them and counts them with no note that jobs were not read; only a schema with no rows says so. Sync and index shows its unread-queue sentence only when it has no other sync activity to list. | not run | read: a schema with rows loads as `{:ok, rows}`, so no panel or note renders for it | recorded | D-33 scopes the Failed sync change to the no-rows case; a note beside rows needs the view to carry per-schema queue state. Revisit at the milestone-end review. |
 
 ### N2: for the maintainer
@@ -38,6 +38,7 @@ commands are in [199-REPRO.md](199-REPRO.md). Reproduction runs made during disc
 - Recommendation: 199-04 already edits promotion eligibility; have it block with an "Oban queue was not read"
   reason when the sync mode uses the queue and it was not read.
 - Question: add that block to 199-04? (yes or no)
+- Answer (maintainer, 2026-11-30): yes. Recorded as D-54; the fix is in 199-04.
 - Until then: check in the host app that no sync jobs are waiting or failed before promoting.
 
 ## Found while executing 199-03
