@@ -130,20 +130,31 @@ defmodule Scrypath.Operator.FailedWork do
 
   @spec list(module(), keyword(), keyword()) :: {:ok, [t()]} | {:error, term()}
   def list(schema_module, config, operator_opts) do
-    with {:ok, %{backend_tasks: backend_tasks, queue_jobs: queue_jobs}} <-
+    with {:ok, %{rows: rows}} <- fetch(schema_module, config, operator_opts) do
+      {:ok, rows}
+    end
+  end
+
+  @doc false
+  # The rows together with what the queue read observed.
+  @spec fetch(module(), keyword(), keyword()) ::
+          {:ok, %{rows: [t()], queue: map()}} | {:error, term()}
+  def fetch(schema_module, config, operator_opts) do
+    with {:ok, %{backend_tasks: backend_tasks, queue: queue}} <-
            Retrieval.fetch(schema_module, config, operator_opts) do
       rows =
         backend_tasks
         |> Enum.filter(&(&1.state == :failed))
         |> Enum.map(&build_backend_row(schema_module, config, &1))
         |> Kernel.++(
-          queue_jobs
+          queue.jobs
           |> Enum.filter(&Translation.queue_failed?/1)
           |> Enum.map(&build_queue_row(schema_module, config, &1))
         )
 
       Enum.each(rows, &Telemetry.emit/1)
-      {:ok, rows}
+
+      {:ok, %{rows: rows, queue: Map.delete(queue, :jobs)}}
     end
   end
 

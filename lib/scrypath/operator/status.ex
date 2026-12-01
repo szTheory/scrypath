@@ -4,6 +4,24 @@ defmodule Scrypath.Operator.Status do
 
   Status keeps backend-side and queue-side observations distinct so queued or
   retryable work never reads like completed backend visibility.
+
+  ## Queue observation
+
+  In `:oban` mode the queue section is read from the running Oban instance's
+  `oban_jobs` table (the Basic and Lite engines). Empty queue lists mean "no such
+  jobs found at read time" only when `observed?` is true.
+
+  - `observed?` — whether the queue was read.
+  - `not_observed_reason` — why it was not: `:sync_mode` (`:inline` and `:manual`
+    do not use the queue), `:oban_not_available`, `:no_running_instance` or
+    `:unsupported_engine`; `nil` when it was read.
+  - `truncated?` — true when part of the queue history was left out.
+  - `truncated_lists` — which of `:pending`, `:retrying` and `:failed` hold only the
+    newest jobs. It can be empty while `truncated?` is true: the last success was
+    then looked for only among the newest jobs.
+
+  A read that was tried and failed returns
+  `{:error, {:oban_queue_read_failed, %{exception: module, code: atom}}}`.
   """
 
   alias Scrypath.Config
@@ -17,11 +35,23 @@ defmodule Scrypath.Operator.Status do
     :mode,
     :index,
     backend: %{pending: [], failed: [], last_succeeded: nil},
-    queue: %{observed?: false, pending: [], retrying: [], failed: [], last_succeeded: nil}
+    queue: %{
+      observed?: false,
+      not_observed_reason: nil,
+      truncated?: false,
+      truncated_lists: [],
+      pending: [],
+      retrying: [],
+      failed: [],
+      last_succeeded: nil
+    }
   ]
 
   @type section :: %{
           optional(:observed?) => boolean(),
+          optional(:not_observed_reason) => atom() | nil,
+          optional(:truncated?) => boolean(),
+          optional(:truncated_lists) => [:pending | :retrying | :failed],
           pending: [State.t()],
           retrying: [State.t()],
           failed: [State.t()],
@@ -53,14 +83,14 @@ defmodule Scrypath.Operator.Status do
     index = backend.index_name(schema_module, config)
 
     with {:ok, backend_states} <- backend_states(config, operator_opts, index),
-         {:ok, queue_states} <- queue_states(schema_module, config, operator_opts) do
+         {:ok, queue} <- Inspect.read(schema_module, config, operator_opts) do
       {:ok,
        new(
          schema: schema_module,
          mode: Keyword.fetch!(config, :sync_mode),
          index: index,
          backend: summarize_backend(backend_states),
-         queue: summarize_queue(queue_states, Keyword.fetch!(config, :sync_mode))
+         queue: summarize_queue(queue)
        )}
     end
   end
@@ -81,22 +111,6 @@ defmodule Scrypath.Operator.Status do
     end
   end
 
-  defp queue_states(schema_module, config, operator_opts) do
-    case Keyword.fetch!(config, :sync_mode) do
-      :oban ->
-        config
-        |> Keyword.merge(Keyword.take(operator_opts, [:oban_jobs, :oban_inspector]))
-        |> then(&Inspect.list_jobs(schema_module, &1))
-        |> case do
-          {:ok, jobs} -> {:ok, Enum.map(jobs, &State.from_queue_job/1)}
-          {:error, reason} -> {:error, reason}
-        end
-
-      _other ->
-        {:ok, []}
-    end
-  end
-
   defp summarize_backend(states) do
     %{
       pending: Enum.filter(states, &(&1.state == :pending)),
@@ -105,20 +119,21 @@ defmodule Scrypath.Operator.Status do
     }
   end
 
-  defp summarize_queue(states, :oban) do
+  # Whether the queue was observed comes from the read itself: a read that found no jobs
+  # is an observation, a queue that was not read is not.
+  defp summarize_queue(read) do
+    states = Enum.map(read.jobs, &State.from_queue_job/1)
+
     %{
-      # A successful inspection is still an observation when there are no jobs.
-      # Queue use is determined by sync mode, not by whether history is populated.
-      observed?: true,
+      observed?: read.observed?,
+      not_observed_reason: read.not_observed_reason,
+      truncated?: read.truncated?,
+      truncated_lists: read.truncated_lists,
       pending: Enum.filter(states, &(&1.state == :queued)),
       retrying: Enum.filter(states, &(&1.state == :retrying)),
       failed: Enum.filter(states, &(&1.state == :failed)),
       last_succeeded: last_completed(states)
     }
-  end
-
-  defp summarize_queue(_states, _mode) do
-    %{observed?: false, pending: [], retrying: [], failed: [], last_succeeded: nil}
   end
 
   defp last_completed(states) do
