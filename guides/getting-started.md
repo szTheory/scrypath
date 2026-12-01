@@ -21,14 +21,15 @@ defmodule MyApp.Blog.Post do
   use Ecto.Schema
 
   use Scrypath,
-    fields: [:title, :body],
+    fields: [:title, :body, :status, :inserted_at],
     filterable: [:status],
-    sortable: [:inserted_at]
+    sortable: [:inserted_at],
+    settings: %{searchable_attributes: ["title", "body"]}
 
   schema "posts" do
     field :title, :string
     field :body, :string
-    field :status, Ecto.Enum, values: [:draft, :published]
+    field :status, :string
     timestamps()
   end
 end
@@ -60,10 +61,18 @@ defmodule MyApp.Content do
       {:ok, post}
     end
   end
+
+  defp update_post(post, attrs) do
+    post
+    |> Ecto.Changeset.cast(attrs, [:title, :body, :status])
+    |> Repo.update()
+  end
 end
 ```
 
 That keeps reads, writes, sync decisions, and failure handling in one application boundary instead of spreading them across controllers or LiveView callbacks.
+
+Filtering and sorting need index settings. [Apply index settings](golden-path.md#apply-index-settings) before the first search.
 
 ## Keep Web Modules Thin
 
@@ -78,7 +87,8 @@ defmodule MyAppWeb.PostController do
   def index(conn, params) do
     {:ok, result} =
       Content.search_posts(Map.get(params, "q", ""),
-        filter: [status: "published"]
+        filter: [status: "published"],
+        sort: [desc: :inserted_at]
       )
 
     render(conn, :index, posts: result.records, search: result)
@@ -92,8 +102,14 @@ defmodule MyAppWeb.PostLive do
 
   alias MyApp.Content
 
-  def handle_params(%{"q" => query}, _uri, socket) do
-    {:ok, result} = Content.search_posts(query, preload: [:author])
+  def handle_params(params, _uri, socket) do
+    query = Map.get(params, "q", "")
+
+    {:ok, result} =
+      Content.search_posts(query,
+        filter: [status: "published"],
+        sort: [desc: :inserted_at]
+      )
 
     {:noreply, assign(socket, posts: result.records, search: result, query: query)}
   end

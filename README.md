@@ -62,9 +62,10 @@ defmodule MyApp.Blog.Post do
   use Ecto.Schema
 
   use Scrypath,
-    fields: [:title, :body],
+    fields: [:title, :body, :status, :inserted_at],
     filterable: [:status],
-    sortable: [:inserted_at]
+    sortable: [:inserted_at],
+    settings: %{searchable_attributes: ["title", "body"]}
 
   schema "posts" do
     field :title, :string
@@ -83,8 +84,11 @@ import Config
 config :scrypath, :defaults,
   backend: Scrypath.Meilisearch,
   meilisearch_url: System.get_env("SCRYPATH_MEILISEARCH_URL") || "http://127.0.0.1:7700",
+  meilisearch_api_key: System.get_env("SCRYPATH_MEILISEARCH_API_KEY"),
   repo: MyApp.Repo
 ```
+
+Filtering and sorting also need index settings: follow [apply index settings](https://hexdocs.pm/scrypath/golden-path.html#apply-index-settings) before your first filtered search.
 
 After a successful repo write, sync the record:
 

@@ -109,9 +109,9 @@ result.cutover
 
 **Diagnosis** — Settings drift is a **rebuild-class** problem: changing `searchableAttributes`, ranking rules, or synonym maps often requires reindex rather than a row-level backfill; this overlaps with relevance tuning, not facet UI state alone.
 
-**Action** — Read back settings with your existing settings-read path, compare to the schema module’s declared settings, then run `Scrypath.reindex/2` on `YOUR_SCHEMA` when verify-applied or operator policy says the live index is no longer authoritative. Keep `skip_settings_verification?` off in steady state so post-apply checks can fire.
+**Action** — Read back settings with your existing settings-read path and compare them to the schema module’s declared settings. To apply the declared settings to the live index, call `Scrypath.apply_settings/2` on `YOUR_SCHEMA`; it waits until Meilisearch has finished the settings task and does not sync any document. Run `Scrypath.reindex/2` instead when the documents have to be rebuilt too, or when verify-applied or operator policy says the live index is no longer authoritative. Keep `skip_settings_verification?` off in steady state so post-apply checks can fire.
 
-**Verify** — After reindex completes, run representative searches and, if you use it, your verify-applied step from the relevance guide. `mix scrypath.status` should show no stuck settings tasks.
+**Verify** — After the apply or reindex completes, run representative searches and, if you use it, your verify-applied step from the relevance guide. `mix scrypath.status` should show no stuck settings tasks.
 
 ## Index contract drift (fields, filterable, sortable, faceting, settings families)
 
