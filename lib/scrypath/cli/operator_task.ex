@@ -104,10 +104,23 @@ defmodule Scrypath.CLI.OperatorTask do
     end
   end
 
+  # An id is unique only within its source: a Meilisearch task and an Oban job can share
+  # one. Among the rows with the id, the retryable one is the one a retry can act on.
   def find_failed_work!(failed_work, id) do
-    case Enum.find(failed_work, &(to_string(&1.id) == to_string(id))) do
-      nil -> Mix.raise("no failed work found for id #{id}")
-      work -> work
+    matches = Enum.filter(failed_work, &(to_string(&1.id) == to_string(id)))
+
+    case Enum.filter(matches, & &1.retryable?) do
+      [work] ->
+        work
+
+      [] ->
+        List.first(matches) || Mix.raise("no failed work found for id #{id}")
+
+      several ->
+        Mix.raise(
+          "failed work id #{id} is retryable from more than one source: " <>
+            "#{Enum.map_join(several, ", ", & &1.source)}; nothing was retried"
+        )
     end
   end
 

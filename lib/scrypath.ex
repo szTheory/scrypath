@@ -562,6 +562,18 @@ defmodule Scrypath do
   @doc """
   Returns failed or retrying sync work rows for a schema.
 
+  The rows are the newest failed Meilisearch tasks for the schema's index and, in
+  `:oban` mode, the schema's retrying, cancelled and discarded jobs read from
+  `oban_jobs` through the running Oban instance. An empty list means none were
+  found at read time. A long history is cut to the newest rows.
+
+  In `:oban` mode the plain list is returned only when the queue was read.
+  Otherwise the call returns `{:error, {:oban_queue_not_observed, reason}}`, even
+  if Meilisearch has failed tasks; `reason` is `:no_running_instance`,
+  `:unsupported_engine` or `:oban_not_available`. A queue read that was tried and
+  failed returns `{:error, {:oban_queue_read_failed, info}}`. `:inline` and
+  `:manual` mode never read the queue and are not affected.
+
   ## Reason class rollups
 
   Pass **`reason_class_counts: true`** in operator options (alongside runtime
@@ -569,6 +581,10 @@ defmodule Scrypath do
   with **`entries`** (the row list) and **`counts`** — a
   **`%Scrypath.Operator.ReasonClassCounts{}`** with dense per-class frequencies.
   The default remains **`{:ok, [FailedWork.t()]}`** when this option is omitted.
+
+  Use this form when you need the Meilisearch rows although the queue was not
+  read, or need to know whether a list was cut: its **`queue`** map carries
+  `observed?`, `not_observed_reason`, `truncated?` and `truncated_lists`.
   """
   @spec failed_sync_work(module(), keyword()) ::
           {:ok, [Scrypath.Operator.FailedWork.t()]}

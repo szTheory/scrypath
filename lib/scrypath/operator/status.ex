@@ -9,7 +9,9 @@ defmodule Scrypath.Operator.Status do
 
   In `:oban` mode the queue section is read from the running Oban instance's
   `oban_jobs` table (the Basic and Lite engines). Empty queue lists mean "no such
-  jobs found at read time" only when `observed?` is true.
+  jobs found at read time" only when `observed?` is true. Each state is read
+  newest first by id, at most 500 jobs; `last_succeeded` is the newest completed
+  job by id among the newest 100,000 jobs.
 
   - `observed?` — whether the queue was read.
   - `not_observed_reason` — why it was not: `:sync_mode` (`:inline` and `:manual`
