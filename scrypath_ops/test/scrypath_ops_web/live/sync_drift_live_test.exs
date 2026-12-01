@@ -18,6 +18,7 @@ defmodule ScrypathOpsWeb.SyncDriftLiveTest do
   alias ScrypathOps.Test.CopyStubs.SyncDrift, as: SyncDriftStubs
   alias ScrypathOps.Test.CopyStubs.SyncDrift.Client, as: SyncDriftClient
   alias ScrypathOps.Test.CopyStubs.SyncDrift.ObanInspector, as: SyncDriftObanInspector
+  alias ScrypathOps.Test.CopyStubs.UnreadQueue, as: UnreadQueueStubs
 
   @recovery_sections "section[aria-labelledby='document-freshness'], section[aria-labelledby='ordinary-recovery']"
   @recovery_status_section "section[aria-labelledby='ordinary-recovery']"
@@ -29,6 +30,49 @@ defmodule ScrypathOpsWeb.SyncDriftLiveTest do
     on_exit(fn -> SyncDriftStubs.restore_env(previous) end)
 
     :ok
+  end
+
+  describe "an Oban queue that was not read" do
+    defmodule UnreadableQueueInspector do
+      def list_jobs(_schema_module, _config),
+        do: Application.fetch_env!(:scrypath_ops, :sync_drift_queue_error)
+    end
+
+    setup do
+      UnreadQueueStubs.put_env!()
+      on_exit(fn -> Application.delete_env(:scrypath_ops, :sync_drift_queue_error) end)
+    end
+
+    test "the sync check says waiting and failed jobs are unknown", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/ops/sync-and-index")
+      html = render_async(lv)
+
+      assert has_element?(
+               lv,
+               "#sync-pipeline-status",
+               "The Oban queue was not read, so waiting and failed jobs are unknown."
+             )
+
+      refute html =~ "This sync mode has no queue to check."
+      refute html =~ "Caught up."
+    end
+
+    test "each Oban queue error renders as a failed sync check", %{conn: conn} do
+      Application.put_env(:scrypath_ops, :oban_inspector, UnreadableQueueInspector)
+
+      for reason <- [
+            {:oban_queue_read_failed, %{exception: RuntimeError, code: nil}},
+            {:oban_queue_not_observed, :no_running_instance}
+          ] do
+        Application.put_env(:scrypath_ops, :sync_drift_queue_error, {:error, reason})
+
+        {:ok, lv, _html} = live(conn, ~p"/ops/sync-and-index")
+        render_async(lv)
+
+        assert has_element?(lv, "#sync-pipeline-error[role='alert']", "Couldn't check sync")
+        assert has_element?(lv, "#sync-pipeline-error pre", inspect(elem(reason, 0)))
+      end
+    end
   end
 
   test "rendered schema form changes the selected target", %{conn: conn} do
