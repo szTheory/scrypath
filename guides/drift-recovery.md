@@ -135,7 +135,7 @@ result.cutover
 
 - the live index exists;
 - the leftover is no newer than the live index, which is how it reads after a cutover (it holds the previous data);
-- the run uses the default target name, so no `target_index:`;
+- the target has the default name, `<live>__reindex`; an index with any other name that you pass as `target_index:` is never removed;
 - the API key can create, read and delete indexes whose names start with the live index name (`indexes.create`, `indexes.get` and `indexes.delete` on a pattern such as `<live>*`).
 
 While it removes the leftover, a short-lived empty index named `<live>__reindex__claim_<number>` appears. Only one run can create it, so two runs cannot delete each other's build.
