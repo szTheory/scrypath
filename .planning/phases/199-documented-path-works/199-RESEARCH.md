@@ -759,16 +759,24 @@ run_request(
 | A5 | Captured diagnostics do not trip `--warnings-as-errors` | pitfall 13 | Guide test needs a subprocess |
 | A6 | Task-size estimates below | Sizing | Executor runs out of context mid-task |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Claim index acceptance.** It meets the letter of D-39. It also adds a temporary index, deletes it, and asks keys
+All three were settled on 2026-11-30; nothing here is open.
+
+1. **Claim index acceptance.** RESOLVED by CONTEXT D-52 (maintainer): the claim index is accepted, with its three
+   consequences stated in the upgrade notes; no new public option or error shape. Planned in 199-04 Task 2.
+   Original note: it meets the letter of D-39. It also adds a temporary index, deletes it, and asks keys
    to cover its name, which is a change in server behavior and risk. Recommendation: proceed, put the three
    consequences in the plan summary and the upgrade notes, and mention it to the maintainer once before 199-03; do
    not ask again if no objection to scope is raised by the planner or checker. If the planner judges the extra delete
    to be new destructive behavior, ask one yes/no question; the "no" branch is the CONTEXT stop.
-2. **Plan size** (below). Splitting needs a yes because D-46 locks three plans.
-3. **`apply_settings/2` on another backend.** D-07 is silent and D-01 allows only three new error reasons. Reuse the
-   existing `{:unsupported_operator_backend, backend}`; do not invent one.
+2. **Plan size** (below). RESOLVED by CONTEXT D-51 (four plans) as amended by D-53 (five plans, the file counts above
+   the checker limit and a milestone total of about 8 plans accepted). Original note: splitting needs a yes because
+   D-46 locks three plans.
+3. **`apply_settings/2` on another backend.** RESOLVED under CONTEXT D-01 and D-07: D-01 allows only three new error
+   reasons, so the existing `{:unsupported_operator_backend, backend}` is reused (assumption A3); planned in 199-01
+   Task 1. Original note: D-07 is silent and D-01 allows only three new error reasons. Reuse the existing
+   `{:unsupported_operator_backend, backend}`; do not invent one.
 
 ## Sizing
 
@@ -904,7 +912,7 @@ recording a SHA.
 ### Wave 0 gaps
 
 - [ ] `test/support/guides.ex` (199-01 red commit)
-- [ ] the six new test files above, with two curated-list entries
+- [ ] the eight new test files the plans create (five in 199-01, two in 199-02, one in 199-04; the table above predates the plan split), with three curated-list entries
 - [ ] stateful fake index client for D-39; fake `get_index` / `delete_index` additions
 - [ ] a "requires a keyed server" helper in `test/support/meilisearch_integration.ex`
 - Framework install: none

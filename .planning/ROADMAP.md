@@ -32,9 +32,9 @@ v1.48 Discovery and onboarding is archived ([audit](milestones/v1.48-MILESTONE-A
 
 ## Phases
 
-**Phase numbering continues from v1.49 (the first v1.50 phase is 199).** Plan cap is 5 per phase; the milestone stops and re-asks beyond 7 plans. Cut line after Phase 201: nothing further is built in v1.50 without the maintainer asking.
+**Phase numbering continues from v1.49 (the first v1.50 phase is 199).** Plan cap is 5 per phase; the milestone stops and re-asks beyond 7 plans (on 2026-11-30 the maintainer accepted about 8 for Phase 199's fifth plan, D-53). Cut line after Phase 201: nothing further is built in v1.50 without the maintainer asking.
 
-- [ ] **Phase 199: Documented path works** - reproduce first, then make the golden path's filtered and sorted search, `sortable:` settings, the Oban queue read and task history past 1,000 work against a keyed Meilisearch, plus the approved primary-key and reindex fixes (3 plans)
+- [ ] **Phase 199: Documented path works** - reproduce first, then make the golden path's filtered and sorted search, `sortable:` settings, the Oban queue read and task history past 1,000 work against a keyed Meilisearch, plus the approved primary-key and reindex fixes (5 plans)
 - [ ] **Phase 200: Fresh-consumer walk** - a blind walk from the published package and HexDocs only, graded by a separate script, recorded unedited as maintainer-side friction evidence (1 plan; needs release point 1)
 - [ ] **Phase 201: Testing guide** - "Testing your app" with no new public API, the walk's documentation fixes, release point 2 and a rerun of failed walk tasks; **cut line** (about 2 plans)
 
@@ -70,7 +70,26 @@ REL-01 is one requirement, mapped to Phase 201, met at two release points. Each 
   6. On a fresh keyed index, a schema with a second attribute ending in `id` syncs its first record, and a schema with a non-`id` `document_id` keeps two records as two documents; the upgrade note says an index keyed on another field rejects writes.
   7. A first managed reindex with no live index succeeds, a second reindex after it succeeds, a prepared index newer than live is not deleted and not offered for promotion over newer data, and a planted newer leftover is refused.
 **Decisions**: [199-CONTEXT.md](phases/199-documented-path-works/199-CONTEXT.md). Scope additions PATH-07, PATH-08 and the public `Scrypath.apply_settings/2` were approved by the maintainer on 2026-11-30.
-**Plans**: TBD (3 expected, cap 5). Ends at release point 1: the run stops for the maintainer's yes before Phase 200.
+**Plans**: 5 plans (cap 5; five per the maintainer's planning answer D-53, which replaced the four of D-51; run one at a time). Ends at release point 1: the run stops for the maintainer's yes before Phase 200.
+
+Plans:
+**Wave 1**
+- [ ] 199-01-PLAN.md — documented path: `Scrypath.apply_settings/2`, declared `sortable:` sent and set-aware drift, guides and README run as written, guide proof and list guard
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 199-02-PLAN.md — Oban queue reading: default reader or "not observed", new fields and errors, retry by id, Mix output, screen wording
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 199-03-PLAN.md — long task history: per-status windows, partial flags, hidden-history error, fixtures and screens
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 199-04-PLAN.md — reindex and promotion: primary key, first and repeat reindex with the claim, promotion by index age, findings, upgrade notes and release notes draft
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 199-05-PLAN.md — close and release point 1: full local mirror, rendered review of changed screens, the single PR, release PR at 0.4.0 and the release decision
+
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- Services: the plan starts the task-scoped p199-meili container and the p199 Postgres itself before its first keyed or Postgres run, and removes both at its end (docker ps -a --filter name=p199 -q prints nothing)
 
 ### Phase 200: Fresh-consumer walk
 
@@ -101,7 +120,7 @@ REL-01 is one requirement, mapped to Phase 201, met at two release points. Each 
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 199. Documented path works | 0/TBD | Not started | - |
+| 199. Documented path works | 0/5 | Planned | - |
 | 200. Fresh-consumer walk | 0/TBD | Not started | - |
 | 201. Testing guide | 0/TBD | Not started | - |
 

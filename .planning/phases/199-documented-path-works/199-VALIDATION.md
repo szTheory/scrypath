@@ -62,7 +62,7 @@ guard on current code) is the table in 199-RESEARCH.md and is not duplicated her
 ## Wave 0 Requirements
 
 - [ ] `test/support/guides.ex` (in the first plan's test-only commit)
-- [ ] The six new test files named in 199-RESEARCH.md, with two curated-list entries
+- [ ] The eight new test files the plans create (five in 199-01, two in 199-02, one in 199-04), with three curated-list entries (`guide_path_live_test` and `reindex_live_test` in the Meilisearch smoke list, `inspect_postgres_test` in the Postgres list)
 - [ ] A stateful fake index client for the concurrent-rebuild tests; fake `get_index` and `delete_index` additions
 - [ ] A "requires a keyed server" helper in `test/support/meilisearch_integration.ex`
 - Framework install: none

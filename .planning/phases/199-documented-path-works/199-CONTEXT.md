@@ -83,7 +83,10 @@ Each status is read in its own window, so an empty plain list still means a comp
   reindex, promotion, id, findings and release-notes work. It runs after `199-04`. Also accepted: each plan's
   file count above the checker's limit of 15 (about 31 to 40 files, partly because each plan commits its
   failing tests first), and a milestone total of about 8 plans, past the FLOW-02 "re-ask beyond 7" line.
-  No scope is added; the single PR and single release are unchanged.
+  No scope is added; the single PR and single release are unchanged. Also accepted (maintainer,
+  2026-11-30, at the plan-check round limit): `199-01` to `199-04` estimated at about 1.4 to 1.5 times the
+  per-plan working-context budget. Recorded afterwards under the same exception: the approved extra fix pass
+  added copy-rule files, taking `199-04` to 41 listed files.
 
 ### Settings step and guides (plan 199-01)
 
