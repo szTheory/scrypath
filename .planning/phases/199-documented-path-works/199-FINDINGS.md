@@ -40,6 +40,7 @@ commands are in [199-REPRO.md](199-REPRO.md). Reproduction runs made during disc
   reason when the sync mode uses the queue and it was not read.
 - Question: add that block to 199-04? (yes or no)
 - Answer (maintainer, 2026-11-30): yes. Recorded as D-54; fixed in 199-04.
+- Narrowed (maintainer, 2026-12-01): an unsupported Oban engine warns instead of blocking. Recorded as D-55.
 - Screen copy: "Check that ScrypathOps can read the Oban queue; pending and failed sync jobs are unknown." The
   plan's wording said "queued and failed"; the copy rule and glossary reserve "queued" for one update and say
   "pending" for a count over a schema.
@@ -64,7 +65,7 @@ commands are in [199-REPRO.md](199-REPRO.md). Reproduction runs made during disc
 
 | ID | Defect | Reproduced? | How | Disposition | Why not fixed |
 |---|---|---|---|---|---|
-| N6 | A key whose index list is limited (a `<live>*` pattern or exact names) cannot read an index swap task: Meilisearch accepts the swap and answers `task_not_found` for it. `reindex/2` with cutover then returns `{:error, {:http_error, 404, ...}}` although the swap ran. ScrypathOps promotion reads the same task. | yes | ran against Meilisearch 1.15.2: a pattern key and an exact-name key got HTTP 404 for their own swap task and a key with `["*"]` got 200; a `reindex/2` under a `<live>*` key holding every reindex action returned the 404 while the indexes showed the cutover done. The ScrypathOps effect was read, not run | recorded; drift recovery and the release notes say to use a key whose index list is `*` | Not introduced here: the wait on the swap task is unchanged. Confirming a swap another way is new behavior, so [D-42](199-CONTEXT.md) needs a scope yes. Revisit before release point 1, or on an adopter report. |
+| N6 | A key whose index list is limited (a `<live>*` pattern or exact names) cannot read an index swap task: Meilisearch accepts the swap and answers `task_not_found` for it. `reindex/2` with cutover then returns `{:error, {:http_error, 404, ...}}` although the swap ran. ScrypathOps promotion reads the same task. | yes | ran against Meilisearch 1.15.2: a pattern key and an exact-name key got HTTP 404 for their own swap task and a key with `["*"]` got 200; a `reindex/2` under a `<live>*` key holding every reindex action returned the 404 while the indexes showed the cutover done. The ScrypathOps effect was read, not run | recorded; drift recovery and the release notes say to use a key whose index list is `*` | Not introduced here: the wait on the swap task is unchanged. Maintainer (D-56, 2026-12-01): ship 0.4.0 documented, no code fix. Revisit on an adopter report, or with the next change to reindex or promotion. |
 | N7 | `req_options: [params: ...]` makes every task history read raise `FunctionClauseError`, so status, failed work and reconcile crash for such a config. | yes | ran: `Client.tasks/2` with a keyword list of params raised on the 199-04 head; the function is unchanged by this plan | recorded | Unlisted and not introduced here: needs a scope yes. The document write changed in 199-04 joins the params itself and does not raise. Meilisearch rejects unknown query parameters (HTTP 400 on a write), so params only make sense behind a proxy that removes them. Revisit on an adopter report. |
 | N8 | A rebuild that is refused still adds a failed creation task to the target's history. Since D-35 it counts against the index that holds the name, so a running or prepared build can read `:failed` and ScrypathOps then refuses to promote it. | no | reasoned from the code; two concurrent creates were probed during research | recorded | The failing create is the guard between two rebuilds, and the same task blocked promotion before this phase. Revisit with a build-complete marker or on a report of a blocked promotion. |
 | N9 | Fresh install with `cutover?: false`: the target is built first; if an application write then creates the live index, the target reads as not newer. Reconcile reports it cut over, ScrypathOps blocks it, and the next rebuild may delete it, even while it is still building. | no | reasoned from D-39 and D-41 | recorded | Inside the approved age rule. A fix needs a build-complete marker. Revisit with that marker or on an adopter report. |
@@ -87,6 +88,8 @@ commands are in [199-REPRO.md](199-REPRO.md). Reproduction runs made during disc
 | D-52 | The claim index and its three consequences | 2026-11-30, yes |
 | D-53 | Five plans and the limit exceptions | 2026-11-30, yes |
 | D-54 | Block promotion while the Oban queue is unread (during execution) | 2026-11-30, yes |
+| D-55 | On an unsupported Oban engine, promotion stays available with a warning | 2026-12-01, yes |
+| D-56 | Ship 0.4.0 with the index-limited key defect (N6) documented, no code fix | 2026-12-01, yes |
 
 ## Deferred ideas (not fixed in Phase 199)
 
