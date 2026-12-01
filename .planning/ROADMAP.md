@@ -106,10 +106,14 @@ Plans:
   5. Code for queued-swap detection, a failed-reindex guard and the fresh-install empty-live-index case is not part of this phase; each stays a recorded finding with a revisit trigger (v2: SWAP-01, PROMO-01).
   6. 0.4.1 is published only with the maintainer's explicit yes and passes the release verification; until then the release pull request stays open.
 **Decisions**: [199.1-CONTEXT.md](phases/199.1-correct-the-0-4-0-promotion-advice-and-fix-the-crashing-reco/199.1-CONTEXT.md)
-**Plans**: 0 plans (about 1; cap 5)
+**Plans**: 0/2 plans executed (cap 5; two, run one at a time). Ends at the 0.4.1 release decision: the run stops for the maintainer's yes before Phase 200.
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 199.1 to break down)
+**Wave 1**
+- [ ] 199.1-01-PLAN.md — `--batch-size` and the backfill option filter (red first), the HexDocs release check, the `reindex/2` doc, the promotion advice in guides, Help and the Sync and index screen, with contract tests
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 199.1-02-PLAN.md — close and release: full local mirror, rendered review, the single `fix:` PR, the 0.4.1 release PR with upgrade notes, the release decision, post-yes verification
 
 ### Phase 200: Fresh-consumer walk
 

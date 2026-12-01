@@ -5,15 +5,15 @@ milestone_name: Adopter-ready
 current_phase: 199.1
 current_phase_name: Correct the 0.4.0 promotion advice and fix the crashing reconcile backfill command
 status: planning
-stopped_at: Phase 199 complete; Phase 199.1 inserted, ready to plan
+stopped_at: Phase 199.1 planned (2 plans in 2 waves)
 last_updated: "2026-12-01T21:41:30.676Z"
 last_activity: 2026-12-01
-last_activity_desc: Phase 199 complete; Phase 199.1 inserted for release 0.4.1
+last_activity_desc: Phase 199.1 planned (2 plans in 2 waves)
 state_head: 14500b6c5d84c97e6ff80d6ee1d0558253f335d2
 progress:
   total_phases: 4
   completed_phases: 1
-  total_plans: 5
+  total_plans: 7
   completed_plans: 5
 ---
 
@@ -29,9 +29,9 @@ See [PROJECT](PROJECT.md), updated 2026-11-25.
 ## Current Position
 
 Phase: 199.1 — Correct the 0.4.0 promotion advice and fix the crashing reconcile backfill command (inserted)
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-01 — Phase 199 complete; Phase 199.1 inserted for release 0.4.1
+Plan: 0 of 2 executed
+Status: Ready to execute
+Last activity: 2026-12-01 — Phase 199.1 planned (2 plans in 2 waves)
 
 Progress: [███░░░░░░░] 1 of 4 phases complete (199 done; 199.1, 200 and 201 remain)
 
