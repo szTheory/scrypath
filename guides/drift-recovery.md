@@ -163,7 +163,7 @@ The behavior below needs Scrypath 0.4.0 or later.
 - **A key limited to exact index names** cannot create the claim index, so the rerun refuses as before and you delete the leftover by hand.
 - **A crash or an unknown delete outcome** between the claim and the delete leaves the leftover for manual deletion. See [Stuck reindex mid-cutover](#stuck-reindex-mid-cutover).
 - **Reconcile reads index ages.** A prepared index that is not newer than the live one reports `cutover: :completed`. Reconcile never recommends a reindex.
-- **ScrypathOps no longer promotes old data back.** It blocks a prepared index that is not newer than the live one, and, with `sync_mode: :oban`, blocks promotion while the Oban queue was not read.
+- **ScrypathOps no longer promotes old data back.** It blocks a prepared index that is not newer than the live one, and, with `sync_mode: :oban`, blocks promotion while the Oban queue was not read. On an Oban engine other than `Oban.Engines.Basic` or `Oban.Engines.Lite`, promotion stays available and the screen says the queue was not checked: pending and failed sync jobs are unknown, so check your Oban jobs before you promote.
 - **API keys need more actions.** Reconcile needs `indexes.get`. Reindex needs `indexes.get` and, to remove a leftover, `indexes.delete`; reindex with cutover and promotion need `indexes.swap`. Meilisearch 1.15 does not show a swap task to a key that is limited to specific indexes: the swap runs, but waiting for it fails with `task_not_found`. Run reindex with cutover and promotion with a key whose index list is `*`.
 - **Test doubles.** A module you pass as `meilisearch_client:` needs `get_index/2` for reconcile and reindex, and `delete_index/2` for reindex.
 

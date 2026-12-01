@@ -109,7 +109,9 @@ The `Reindex` lines describe the prepared index, `<index>__reindex` unless you p
 
 Recommended actions are retries and a backfill. A reindex is never recommended; while the prepared index has queued work, no backfill is recommended either. Run `Scrypath.reindex/2` from your application when the index settings or document shape changed.
 
-ScrypathOps blocks promoting a prepared index that is not newer than the live one. With `sync_mode: :oban` it also blocks promotion while the Oban queue was not read, because queued and failed sync jobs are then unknown. `:inline` and `:manual` mode are not affected.
+ScrypathOps blocks promoting a prepared index that is not newer than the live one. With `sync_mode: :oban` it also blocks promotion while the Oban queue was not read, because pending and failed sync jobs are then unknown. `:inline` and `:manual` mode are not affected.
+
+One unread queue does not block: an Oban engine that Scrypath does not read, meaning any engine other than `Oban.Engines.Basic` or `Oban.Engines.Lite`, such as Dolphin (MySQL) or an Oban Pro engine. Promotion stays available there, and the screen says the queue was not checked. Pending and failed sync jobs are unknown, so check your Oban jobs before you promote. The other blocks still apply. ScrypathOps learns the engine from the running Oban instance, so where it runs without that instance, promotion stays blocked.
 
 An API key for reconcile needs `tasks.get` and `indexes.get`, and it must cover `<index>__reindex` as well as the schema's index: a key limited to exact index names needs both names.
 

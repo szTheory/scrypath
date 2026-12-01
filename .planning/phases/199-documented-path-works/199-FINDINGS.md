@@ -27,7 +27,7 @@ commands are in [199-REPRO.md](199-REPRO.md). Reproduction runs made during disc
 
 | ID | Defect | Reproduced? | How | Disposition | Why not fixed |
 |---|---|---|---|---|---|
-| N2 | Sync and index calls a prepared index ready for promotion while the Oban queue was not read: `ScrypathOps.PromotionEligibility` takes the empty queue lists as no pending work, and the screen can say "Current checks are clear for this schema and index pair." The same happened before 199-02, when the library called the unread queue observed and empty. | yes | ran: `evaluate/1` on a context whose queue has `observed?: false` returned `:eligible` on `9544c48250` | fixed in 199-04 (D-54): `{:blocked, :oban_queue_not_observed}`; red `a3a687ad71`, rows 04-35 and 04-36 | Fixed. See "What the block stops" below. |
+| N2 | Sync and index calls a prepared index ready for promotion while the Oban queue was not read: `ScrypathOps.PromotionEligibility` takes the empty queue lists as no pending work, and the screen can say "Current checks are clear for this schema and index pair." The same happened before 199-02, when the library called the unread queue observed and empty. | yes | ran: `evaluate/1` on a context whose queue has `observed?: false` returned `:eligible` on `9544c48250` | fixed in 199-04 (D-54): `{:blocked, :oban_queue_not_observed}`; red `a3a687ad71`, rows 04-35 and 04-36. Narrowed for an unsupported Oban engine (D-55): red `080aa16fa5`, fix `343ab47d74`, rows 04-39 to 04-43 | Fixed. See "What the block stops" below. |
 | N3 | An unread queue goes unmentioned beside other results. On Failed sync, a schema with failed Meilisearch tasks lists them and counts them with no note that jobs were not read; only a schema with no rows says so. Sync and index shows its unread-queue sentence only when it has no other sync activity to list. | not run | read: a schema with rows loads as `{:ok, rows}`, so no panel or note renders for it | recorded | D-33 scopes the Failed sync change to the no-rows case; a note beside rows needs the view to carry per-schema queue state. Revisit at the milestone-end review. |
 
 ### N2: for the maintainer
@@ -44,15 +44,18 @@ commands are in [199-REPRO.md](199-REPRO.md). Reproduction runs made during disc
 - Screen copy: "Check that ScrypathOps can read the Oban queue; pending and failed sync jobs are unknown." The
   plan's wording said "queued and failed"; the copy rule and glossary reserve "queued" for one update and say
   "pending" for a count over a schema.
-- What the block stops (accepted cost of D-54, now concrete): with `sync_mode: :oban`, ScrypathOps cannot
-  promote while the queue is unread, which is permanent on an engine Scrypath reports as unsupported (anything
-  but `Oban.Engines.Basic` or `Oban.Engines.Lite`, so Oban Pro's engine and MySQL) and on a node that runs
-  ScrypathOps without a running Oban instance of the configured name. The one way to unblock such a setup is
-  the `:oban_inspector` option, which ScrypathOps passes through and which counts as observed. No guide
-  documents that option. Not tried against Oban Pro or MySQL. The demo app configures an inspector, so it is not
-  blocked.
-- Revisit trigger: an adopter on one of those setups reports a blocked promote button, or Scrypath adds
-  another engine to the ones it reads.
+- What the block stops (accepted cost of D-54, narrowed by D-55): with `sync_mode: :oban`, ScrypathOps cannot
+  promote while the queue is unread because there is no running Oban instance of the configured name on the
+  ScrypathOps node, or no Oban package. The one way to unblock such a setup is the `:oban_inspector` option,
+  which ScrypathOps passes through and which counts as observed. No guide documents that option. The demo app
+  configures an inspector, so it is not blocked.
+- What it no longer stops (D-55): on an engine Scrypath reports as unsupported (anything but
+  `Oban.Engines.Basic` or `Oban.Engines.Lite`, so Oban Pro's engine and MySQL) promotion stays available, and
+  Sync and index says the queue was not checked. The other blocks still apply, including pending and failed
+  Meilisearch tasks. Pending and failed queue jobs are not seen there, so they do not block. Tested with a
+  stand-in `Oban` module that reports `Oban.Engines.Dolphin`; not tried against Oban Pro or MySQL.
+- Revisit trigger: an adopter reports a blocked promote button, or missing or old data after a promotion on an
+  unsupported engine, or Scrypath adds another engine to the ones it reads.
 
 ## Found while executing 199-03
 

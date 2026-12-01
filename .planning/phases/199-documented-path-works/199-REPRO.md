@@ -451,6 +451,25 @@ stale-read case the run deleted the build another run had created after the firs
 the held-claim case it deleted the leftover although the claim was taken. Task 2's check swaps only `lib/`
 back to this commit and repeats the same command.
 
+### Red check R6 (D-55, added after the plan summary)
+
+D-55 narrows D-54, so rows 04-39 to 04-43 show behavior that was as designed until that decision. Red commit
+`test(199-04): promotion on an unsupported Oban engine fails on current code`, `080aa16fa5`, on base
+`f96c957726`. Run on the committed tree, from the repository root, with Postgres on 5434:
+
+```bash
+export ASDF_ELIXIR_VERSION=1.19.0-otp-28 ASDF_ERLANG_VERSION=28.5
+(cd scrypath_ops && PGPORT=5434 mix test test/scrypath_ops/promotion_eligibility_test.exs \
+  test/scrypath_ops_web/live/sync_drift_live_test.exs)
+```
+
+Result: exit 2, 88 tests, 5 failures, each an assertion failure, no compile error. The numbers in the rows are
+the numbered failures of that run. `git merge-base --is-ancestor 080aa16fa5 343ab47d74` exits 0. The
+`:unsupported_engine` reason in the screen tests comes from Scrypath's own queue reader with a stand-in `Oban`
+module that reports `Oban.Engines.Dolphin`; no Oban Pro engine or MySQL server was run. The red commit also
+took `:unsupported_engine` out of the list in the row 04-35 test, on purpose. The copy rules surface
+`sync_drift.promotion_queue_not_checked` was registered in the fix commit and has no red run.
+
 ### Green commands
 
 `KEYED` is `SCRYPATH_INTEGRATION=1 SCRYPATH_MEILISEARCH_URL=http://127.0.0.1:7700
@@ -462,6 +481,7 @@ SCRYPATH_MEILISEARCH_API_KEY=ci-only-throwaway-master-key`, with the toolchain e
 | G11b | `mix test test/scrypath/reindex_test.exs:975 test/scrypath/reindex_test.exs:983 test/scrypath/reindex_test.exs:993` | green on `ac02c81036`: 3 tests, 0 failures |
 | G12 | `mix test test/scrypath/reindex_test.exs test/scrypath/meilisearch_test.exs`, and `KEYED mix test test/scrypath/reindex_live_test.exs --only describe:"repeat reindex"` | green on `cdc9e2e76b`: 63 tests, 0 failures; the live describe ran on `6a4ff0883f` (one clause change in the age rule after it): 2 tests, 0 failures, and no index was left on the server. Race check R5 exited 0 against the same committed tree |
 | G13 | `mix test test/scrypath/operator test/scrypath/mix_tasks`, the five ScrypathOps files of the Task 3 check with `PGPORT=5434`, and `KEYED mix test --include integration test/scrypath/reindex_live_test.exs` | green on the tree committed as `46b8dfed66`: 113 tests, 129 tests and 8 live tests, 0 failures; the whole ScrypathOps suite (2 doctests, 848 tests) and the keyed `live_operator_verification_test.exs` (7 tests) also passed on it |
+| G16 | `PGPORT=5434 mix test` in `scrypath_ops` on the promotion eligibility, sync drift, shell contract, a11y contract and copy rules files | green on the tree committed as `343ab47d74`: 136 tests, 0 failures |
 
 ### Red rows
 
@@ -505,6 +525,11 @@ SCRYPATH_MEILISEARCH_API_KEY=ci-only-throwaway-master-key`, with the toolchain e
 | 04-36 | PATH-06 (D-54) | `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | a queue section that does not say it was read blocks promotion | behavioral | `3f89b38a32` | `a3a687ad71` | R4 | 2 | ops #3: `evaluate/1` returned `:eligible` for a queue section without `observed?` | reproduced | `46b8dfed66` | G13 |
 | 04-37 | PATH-08 | `test/scrypath/reindex_test.exs` | a run holding an old read never deletes the index another run built meanwhile | behavioral (plain version only) | `3f89b38a32` | `a5a979d415` | R5 | 2 | #1: the call returned `{:ok, %{cutover: true}}`: the other run's new build was deleted and replaced | guard: passes on the base, fails on the plain version, not counted | `cdc9e2e76b` | G12 |
 | 04-38 | PATH-08 | `test/scrypath/reindex_test.exs` | a held claim leaves the target untouched and refuses as before | behavioral (plain version only) | `3f89b38a32` | `a5a979d415` | R5 | 2 | #2: the call returned `{:ok, %{cutover: true}}`: the leftover was deleted although its claim was held | guard: passes on the base, fails on the plain version, not counted | `cdc9e2e76b` | G12 |
+| 04-39 | PATH-06 (D-55) | `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | a queue not read because the Oban engine is not supported leaves promotion available | behavioral | `f96c957726` | `080aa16fa5` | R6 | 2 | #2: `left: :eligible`, `right: {:blocked, :oban_queue_not_observed}` | reproduced | `343ab47d74` | G16 |
+| 04-40 | PATH-06 (D-55) | `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | the checks after the queue still block on an unsupported Oban engine | behavioral | `f96c957726` | `080aa16fa5` | R6 | 2 | #1: `left: {:blocked, :reconcile_not_current}`, `right: {:blocked, :oban_queue_not_observed}` | reproduced | `343ab47d74` | G16 |
+| 04-41 | PATH-06 (D-55) | `scrypath_ops/test/scrypath_ops_web/live/sync_drift_live_test.exs` | the screen says the queue was not checked and never calls the checks clear | absent feature | `f96c957726` | `080aa16fa5` | R6 | 2 | #3: no `#index-promotion [data-status-kind='warning']` with "Promotion available, queue not checked" | absent, not counted | `343ab47d74` | G16 |
+| 04-42 | PATH-06 (D-55) | `scrypath_ops/test/scrypath_ops_web/live/sync_drift_live_test.exs` | the operator can confirm the promotion and the swap is sent | behavioral | `f96c957726` | `080aa16fa5` | R6 | 2 | #5: no `button#promote-target-index:not([disabled])` | reproduced | `343ab47d74` | G16 |
+| 04-43 | PATH-06 (D-55) | `scrypath_ops/test/scrypath_ops_web/live/sync_drift_live_test.exs` | a settings difference still blocks with its own reason | behavioral | `f96c957726` | `080aa16fa5` | R6 | 2 | #4: no "Resolve contract differences first." under `#index-promotion`: the unread queue answered first | reproduced | `343ab47d74` | G16 |
 
 ### Guards and negative controls (pass on the red tree)
 
@@ -528,6 +553,10 @@ SCRYPATH_MEILISEARCH_API_KEY=ci-only-throwaway-master-key`, with the toolchain e
 | `test/scrypath/operator/reconcile_test.exs` | no index is read when the prepared index has no task history | guard |
 | `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | a sync mode that does not use the queue stays promotable | negative control (D-54) |
 | `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | known failed work keeps its own reason when the queue was not read | guard (D-54) |
+| `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | an Oban queue that was not read blocks promotion | guard (D-55, on its red commit `080aa16fa5`): `:no_running_instance`, `:oban_not_available`, an unrecognized reason and no reason stay blocked |
+| `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | a queue section that does not say it was read blocks promotion | guard (D-55, on `080aa16fa5`) |
+| `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | guard: known pending, failed and not-newer work still blocks on an unsupported engine | guard (D-55, on `080aa16fa5`) |
+| `scrypath_ops/test/scrypath_ops_web/live/sync_drift_live_test.exs` | guard: known failed work still blocks, and the notice and flash say why | guard (D-55, on `080aa16fa5`) |
 | `test/scrypath/live_operator_verification_test.exs` | reconcile_sync/2 reports target-index visibility without mutating the live index by default | guard; its setup now creates the live index first, because a report without one is unobserved |
 
 ### Live cases added after the red commit

@@ -331,3 +331,39 @@ tasks give their expected counts; every 04- row of `199-REPRO.md` has a red and 
 ---
 *Phase: 199-documented-path-works*
 *Completed: 2026-12-01*
+
+## Addendum: D-55
+
+Added on 2026-12-01, after the sections above, on the maintainer's decision D-55. Where they say promotion
+stays blocked on an unsupported Oban engine, this replaces them. The frontmatter counts cover the first run
+of the plan only.
+
+**Changed.** When the queue was not read because the engine is not supported
+(`not_observed_reason: :unsupported_engine`), ScrypathOps promotion stays available. The promotion notice is a
+warning, "Promotion available, queue not checked", with "Scrypath doesn't read this Oban engine, so pending
+and failed sync jobs are unknown. Check your Oban jobs before you promote." The other blocks still apply, and
+every other unread reason except `:sync_mode` still blocks. Help, both guides, the release notes draft,
+finding N2 and `.planning/PROJECT.md` say the same. `evaluate/1` returns the same shapes as before.
+
+**Commits.** `080aa16fa5` (failing tests), `343ab47d74` (fix), then the docs commit holding this addendum.
+Rows 04-39 to 04-43 and check R6 in [199-REPRO.md](199-REPRO.md): 88 tests, 5 assertion failures on the red
+tree.
+
+**Not proven.** No Oban Pro engine and no MySQL server was tried: the screen tests use a stand-in `Oban`
+module that reports `Oban.Engines.Dolphin`. The new notice and help text were checked in rendered HTML only,
+not in a browser. Nothing was pushed.
+
+**For the milestone-end review.**
+
+| Where | Change |
+|---|---|
+| Sync and index, promotion notice on an unsupported engine | New warning state (title and text above); the promote button is enabled |
+| Help, Zero-downtime reindexing | New paragraph on the unread-queue block and its exception; "while sync work is pending or failed" became "while the checks find sync work pending or failed" |
+
+**Open, not changed here.**
+
+- The confirmation dialog does not repeat the warning. The notice stays on the page behind it.
+- Help still says promotion stays blocked while the reindex is still running (finding N13, the open hazard).
+- The changelog upgrade notes and drift recovery open with "no longer promotes old data back". That covers the
+  index age rule only; promoting during a running reindex is still not blocked, and neither text says so.
+

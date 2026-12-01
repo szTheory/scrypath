@@ -30,7 +30,7 @@ fix(reindex): remove an older leftover prepared index so that a managed reindex 
 fix(operator): report reconcile cutover by index age and count only tasks of the current prepared index
 fix(operator): stop recommending a reindex from reconcile
 fix(ops): stop offering to promote a prepared index that is not newer than the live index
-fix(ops): block promotion while the Oban queue was not read
+fix(ops): block promotion while the Oban queue was not read, and warn instead on an unsupported Oban engine
 fix(ops): say when the queue or the task history could not be read
 Release-As: 0.4.0
 END_COMMIT_OVERRIDE
@@ -73,7 +73,8 @@ Read these before upgrading.
 **ScrypathOps (source checkout, not in the Hex package)**
 
 * The screen no longer allows promoting old data back: a prepared index that is not newer than the live one is blocked.
-* With `sync_mode: :oban`, promotion is blocked while the Oban queue was not read. On an Oban engine other than Basic or Lite, or where ScrypathOps runs without that Oban instance, it stays blocked.
+* With `sync_mode: :oban`, promotion is blocked while the Oban queue was not read, for example where ScrypathOps runs without that Oban instance.
+* On an Oban engine other than Basic or Lite, promotion stays available and the screen says the queue was not checked. Pending and failed sync jobs are unknown there, so check your Oban jobs before you promote. The other promotion blocks still apply.
 
 **Tests**
 
