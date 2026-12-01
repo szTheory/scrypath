@@ -4,6 +4,78 @@ All notable changes to this project will be documented in this file.
 
 Release Please manages versioned entries after this baseline.
 
+## [0.4.0](https://github.com/szTheory/scrypath/compare/scrypath-v0.3.21...scrypath-v0.4.0) (2026-12-01)
+
+
+### Upgrade notes
+
+Read these before upgrading.
+
+**Settings**
+
+* **Declared `sortable:` fields are now sent to Meilisearch** at the next `Scrypath.apply_settings/2` or `Scrypath.reindex/2`. Upgrading the package alone changes nothing on the server, and `mix scrypath.settings.diff` reports drift until then.
+* **On a schema that declares `sortable:`, sortable attributes you set by hand are removed** at that apply. Add the ones you need to `sortable:` first. A schema without `sortable:` is left alone. See [Relevance tuning](guides/relevance-tuning.md#upgrading-from-0321-or-earlier).
+
+**Writes and reindex**
+
+* **Every document write sends the schema's `document_id` as primary key.** An index that is keyed on another field now rejects writes with `index_primary_key_already_exists` and has to be rebuilt.
+* **Promoting during a running reindex is still not blocked.** It can leave older data live, even though `Scrypath.reindex/2` returns success. Promote only after your reindex call has returned.
+* **A first managed reindex creates the live index** when there is none. Searches return nothing until the swap.
+* **Reindex deletes an older leftover prepared index** (`<live>__reindex`) at the start of the next run, when it is no newer than the live index. After a cutover that index holds the previous data: copy it first if you keep it as a rollback copy. A deleted index cannot be recovered.
+* **A short-lived empty claim index appears** during that cleanup.
+* **A key limited to exact index names cannot create the claim index**, so the rerun refuses as before and you delete the leftover by hand.
+* **A crash or an unknown delete outcome between the claim and the delete leaves the leftover** for manual deletion, together with the claim index. A key without `indexes.delete` gets an HTTP 403 on that rerun and leaves a claim index too. See [Drift recovery](guides/drift-recovery.md#upgrading-from-0321-or-earlier).
+
+**Status, failed work and reconcile**
+
+* **In `:oban` mode status and failed work now read `oban_jobs`** through the running Oban instance. You may see failures you did not see before.
+* **The queue can be reported as not observed**, with a reason. The plain `Scrypath.failed_sync_work/2` call then returns `{:error, {:oban_queue_not_observed, reason}}`, even if Meilisearch has failed tasks; use `reason_class_counts: true` to keep those rows. A queue read that fails is an error. See [Sync modes and visibility](guides/sync-modes-and-visibility.md#what-status-and-failed-work-read).
+* **`task_history_limit` is now per status**, and `{:error, {:task_history_truncated, _}}` no longer exists. A long history succeeds and is flagged as partial.
+* **A task history the key cannot see is an error**, `{:error, {:task_history_not_visible, %{index_uid: uid}}}`, instead of an empty list.
+* **Reconcile compares index creation times.** A prepared index that is not newer than the live one reports `cutover: :completed`; a missing or unreadable index reports it as not observed. Reconcile never recommends a reindex.
+* **Retry by id** acts on the one retryable row with that id, and retries nothing when two rows with the id are retryable.
+
+**API keys**
+
+* Reconcile needs `indexes.get`. A key limited to exact index names also needs `<index>__reindex` for reconcile.
+* Reindex needs `indexes.get`, and `indexes.delete` to remove a leftover. Reindex with cutover and promotion need `indexes.swap`.
+* Run reindex with cutover, and promotion, with a key whose index list is `*`. Meilisearch 1.15 does not show a swap task to a key limited to specific indexes: the swap runs, but waiting for it fails with `task_not_found`.
+
+**ScrypathOps (source checkout, not in the Hex package)**
+
+* The screen blocks a prepared index that is not newer than the live one, so that index age rule no longer lets it promote old data back. It does not block promotion during a running reindex (see above).
+* With `sync_mode: :oban`, promotion is blocked while the Oban queue was not read, for example where ScrypathOps runs without that Oban instance.
+* On an Oban engine other than Basic or Lite, promotion stays available and the screen says the queue was not checked. Pending and failed sync jobs are unknown there, so check your Oban jobs before you promote. The other promotion blocks still apply.
+
+**Tests**
+
+* A module you pass as `meilisearch_client:` needs `get_index/2` for reconcile and reindex, and `delete_index/2` for reindex.
+
+
+### Features
+
+* **settings:** add Scrypath.apply_settings/2 to create the index if needed, apply its settings and wait ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+
+
+### Bug Fixes
+
+* **docs:** make the golden path work against a keyed Meilisearch, with filtered and newest-first search ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **operator:** read the Oban queue in oban mode, or say that it was not observed ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **operator:** report a task history the API key cannot see as an error instead of an empty one ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **operator:** report reconcile cutover by index age and count only tasks of the current prepared index ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **operator:** retry the retryable row when a Meilisearch task and an Oban job share an id ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **operator:** stop recommending a reindex from reconcile ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **operator:** succeed past 1,000 tasks by reading each status separately, and flag a partial history ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **ops:** block promotion while the Oban queue was not read, and warn instead on an unsupported Oban engine ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **ops:** say when the queue or the task history could not be read ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **ops:** stop offering to promote a prepared index that is not newer than the live index ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **reindex:** create the live index on a first managed reindex ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **reindex:** remove an older leftover prepared index so that a managed reindex works a second time ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **settings:** compare unordered settings as sets and atoms as strings, so atom ranking rules no longer fail a managed reindex ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **settings:** name commands that exist in the settings drift message ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **settings:** send the fields declared in sortable to Meilisearch ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **sync:** send the schema document id as the primary key on every document write ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+
 ## [0.3.21](https://github.com/szTheory/scrypath/compare/scrypath-v0.3.20...scrypath-v0.3.21) (2026-11-26)
 
 

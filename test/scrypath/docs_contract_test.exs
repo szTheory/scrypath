@@ -390,8 +390,8 @@ defmodule Scrypath.DocsContractTest do
   test "phase 100 TRUTH-01/TRUTH-02 evergreen guard keeps install and release tokens stable" do
     intake = @guides["guides/outside-adopter-intake.md"]
 
-    assert_contains_all(@readme, [~S|{:scrypath, "~> 0.3"}|])
-    assert_contains_all(intake, [~S|{:scrypath, "~> 0.3"}|])
+    assert_contains_all(@readme, [~S|{:scrypath, "~> 0.4"}|])
+    assert_contains_all(intake, [~S|{:scrypath, "~> 0.4"}|])
     refute String.contains?(intake, ~S|{:scrypath, "~> 1.0"}|)
 
     assert_contains_all(String.downcase(@support_guide), [
@@ -486,7 +486,7 @@ defmodule Scrypath.DocsContractTest do
   test "README opens with installation before the quick path" do
     assert String.contains?(@readme, "Scrypath, the Ecto-native search indexing library")
     assert ordered?(@readme, "## Installation", "## Quick Path")
-    assert @readme =~ ~S|{:scrypath, "~> 0.3"}|
+    assert @readme =~ ~S|{:scrypath, "~> 0.4"}|
     refute @readme =~ ~S|{:req, "~> 0.5"}|
     refute @readme =~ ~S|{:scrypath, path: "../scrypath"}|
 

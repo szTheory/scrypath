@@ -14,7 +14,7 @@ This guide is the single current support and readiness authority for Scrypath. U
 Use this release-backed Hex dependency snippet for adopter installs:
 
 ```elixir
-{:scrypath, "~> 0.3"}
+{:scrypath, "~> 0.4"}
 ```
 
 Release-backed guidance is the default adopter path.
