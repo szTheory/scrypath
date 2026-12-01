@@ -10,7 +10,7 @@ commands are in [199-REPRO.md](199-REPRO.md). Reproduction runs made during disc
 |---|---|---|---|---|---|
 | L1 | A second managed reindex fails with `index_already_exists` | in discussion ([E-02](../../research/199-discuss/E-leads.md), [G](../../research/199-discuss/G-adversarial-review.md)) | ran | planned in 199-04 | none yet |
 | L2 | The screen offers to promote an index that holds older data | in discussion (E-03, G) | ran | planned in 199-04 | none yet |
-| L3 | Retry by id picks the first row and ignores its source | in discussion (E-04) | ran | planned in 199-02 | none yet |
+| L3 | Retry by id picks the first row and ignores its source | yes, in 199-02 | ran | fixed in 199-02 | `test/scrypath/mix_tasks/operator_tasks_test.exs`: red `9fcb5b0354`, fix `4e86f1ab5a` |
 | L4 | The settings drift message names `mix scrypath.reindex`, which does not exist | yes, in 199-01 | ran | fixed in 199-01 | `test/release/mix_task_reference_contract_test.exs`: red `e1d824696f`, fix `ba57746d21` |
 | L5 | Reconcile offers reindex while a reindex is pending | in discussion (E-06) | ran | planned in 199-04 | none yet |
 | U1 | Upserts send no primary key, so a first sync can fail or two records can collapse into one | in discussion (E-07, G) | ran | planned in 199-04 | none yet |
@@ -21,6 +21,24 @@ commands are in [199-REPRO.md](199-REPRO.md). Reproduction runs made during disc
 | ID | Defect | Reproduced? | How | Disposition | Why not fixed |
 |---|---|---|---|---|---|
 | N1 | The "`release eval` example" in `guides/relevance-tuning.md` starts the whole host application (`Application.ensure_all_started(:my_app)`), which also starts its queue consumers. The golden path now says not to do that. | not run | read | recorded | Unlisted defect: [D-42](199-CONTEXT.md) requires a scope yes before fixing. Revisit with the Phase 201 documentation fixes. |
+
+## Found while executing 199-02
+
+| ID | Defect | Reproduced? | How | Disposition | Why not fixed |
+|---|---|---|---|---|---|
+| N2 | Sync and index calls a prepared index ready for promotion while the Oban queue was not read: `ScrypathOps.PromotionEligibility` takes the empty queue lists as no pending work, and the screen can say "Current checks are clear for this schema and index pair." The same happened before 199-02, when the library called the unread queue observed and empty. | yes | ran: `evaluate/1` on a context whose queue has `observed?: false` returned `:eligible` on `9544c48250` | recorded; question below | Blocking a promotion is new behavior, outside the wording and state fixes of D-33. [D-42](199-CONTEXT.md) needs a scope yes. |
+| N3 | An unread queue goes unmentioned beside other results. On Failed sync, a schema with failed Meilisearch tasks lists them and counts them with no note that jobs were not read; only a schema with no rows says so. Sync and index shows its unread-queue sentence only when it has no other sync activity to list. | not run | read: a schema with rows loads as `{:ok, rows}`, so no panel or note renders for it | recorded | D-33 scopes the Failed sync change to the no-rows case; a note beside rows needs the view to carry per-schema queue state. Revisit at the milestone-end review. |
+
+### N2: for the maintainer
+
+- What the operator sees: promotion offered as ready while nothing is known about queued or failed jobs, for
+  example where ScrypathOps runs without a running Oban instance of the configured name.
+- Severity: queued upsert and delete jobs name the live index, so they should still apply after a swap
+  (reasoned from the job args, not run). The wrong part is the claim that the checks are clear.
+- Recommendation: 199-04 already edits promotion eligibility; have it block with an "Oban queue was not read"
+  reason when the sync mode uses the queue and it was not read.
+- Question: add that block to 199-04? (yes or no)
+- Until then: check in the host app that no sync jobs are waiting or failed before promoting.
 
 ## Deferred ideas (not fixed in Phase 199)
 
@@ -50,3 +68,11 @@ schema, the config and one link.
   the configuration loaded and `:scrypath` not started. That proves the command shape, not a built release.
   Revisit in Phase 200.
 - **Server version.** The live proofs ran against Meilisearch 1.15 only. Revisit on a version bump.
+- **Oban queue read, what was not run (199-02).** Dolphin (MySQL) and Oban Pro engines are reported as not
+  observed and were not tried against a server. Tests ran on Oban 2.24.2, not the 2.21 floor. The
+  `:oban_not_available` reason has no runtime test; `mix verify.no_optional_deps` only proves the code
+  compiles without Oban. The timeout code is proven with a server-cancelled Postgres statement and a spent
+  total budget; the 2 second per-query client timeout was not provoked. Large tables were not timed here (the
+  [discuss note](../../research/199-discuss/C-oban-queue-observation.md) timed a prototype on Postgres). A job
+  that moves back from `retryable` to `available` between two state reads can be missed once. Revisit on an
+  adopter report or an Oban major version.

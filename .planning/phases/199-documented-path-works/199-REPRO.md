@@ -146,7 +146,15 @@ with no error.
 - Red SHA (`test(199-02): unread Oban queue and retry lookup fail on current code`): `9fcb5b0354bf815d3877a58b5b24d8cff3007f38`
 - Fix SHAs: `01268160a4` (the reader, wired through status and failed work), `4e86f1ab5a` (bounds, errors,
   safe fields, the plain-list rule and retry by id), `65ea637b76` (Mix output, Mix task callers and guides).
-  `git merge-base --is-ancestor 9fcb5b0354 <fix>` exits 0 for each.
+  `git merge-base --is-ancestor 9fcb5b0354 <fix>` exits 0 for each. The screen fix is `9544c48250`; its rows
+  are under "Screen rows".
+- One mistake in the red commit: it also reworded two `mix verify.postgres` messages that an existing test
+  (`test/mix/tasks/verify_postgres_test.exs`) pins. R2 does not run that file. The full core lane on
+  `9544c48250` failed on it (1448 tests, 1 failure), and `b8b7f47a33` restored the messages.
+
+Last code head of the plan: `b8b7f47a33`. On it, `mix verify.core --exclude integration --exclude
+docs_contract` (1448 tests, 0 failures), the keyed `mix verify.backend` with Postgres (the Oban file: 5
+tests) and `PGPORT=5434 mix verify.ops_ui` (2 doctests and 831 tests) passed.
 
 ### Red check R2
 
@@ -270,18 +278,18 @@ PGPORT=5434 mix test test/scrypath_ops_web/live/posture_live_test.exs \
 Result on `4abfc00428`: exit 2, 179 tests, 8 failures, no compile error.
 
 G8 is S1 plus `test/scrypath_ops/fixtures_round_trip_test.exs`, `test/scrypath_ops/fixtures_check_test.exs`
-and `test/scrypath_ops_web/copy_rules_contract_test.exs`: pending.
+and `test/scrypath_ops_web/copy_rules_contract_test.exs`: green on `9544c48250`, 265 tests, 0 failures.
 
 | ID | Requirement | Test file | Test | Kind | Base SHA | Red SHA | Command | Exit | Trimmed failing assertion | Verdict | Fix SHA | Green command |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 02-S1 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/control_room_live_test.exs` | the verdict does not say no failed sync jobs were found | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | no `No failed Meilisearch tasks found` verdict: the control room still said no sync failures were found | shown, not counted | pending | pending |
-| 02-S2 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/posture_live_test.exs` | the row says Not observed, never Queue not used, and jobs are not called clear | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | the page said `Queue not used` for a queue that was not read | shown, not counted | pending | pending |
-| 02-S3 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/posture_live_test.exs` | evidence retained from a check that did not read the queue says Not observed | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | conditions `["Not checked"]` only: the retained queue evidence read `Queue not used` | shown, not counted | pending | pending |
-| 02-S4 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/posture_live_test.exs` | each Oban queue error renders its own sentence | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | only the generic sentence about an unreadable source | shown, not counted | pending | pending |
-| 02-S5 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/failed_sync_live_test.exs` | each Oban queue error renders as a load error | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | the not-observed error had no sentence of its own | shown, not counted | pending | pending |
-| 02-S6 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/failed_sync_live_test.exs` | failed Meilisearch tasks stay listed, and a schema with none says the queue was not read | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | a schema with an unread queue and no rows showed no panel at all | shown, not counted | pending | pending |
-| 02-S7 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/failed_sync_live_test.exs` | with no rows it is a partial result, never an empty success | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | the page showed an empty success with the queue unread | shown, not counted | pending | pending |
-| 02-S8 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/sync_drift_live_test.exs` | the sync check says waiting and failed jobs are unknown | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | the page said `This sync mode has no queue to check.` | shown, not counted | pending | pending |
+| 02-S1 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/control_room_live_test.exs` | the verdict does not say no failed sync jobs were found | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | no `No failed Meilisearch tasks found` verdict: the control room still said no sync failures were found | shown, not counted | `9544c48250` | G8 |
+| 02-S2 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/posture_live_test.exs` | the row says Not observed, never Queue not used, and jobs are not called clear | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | the page said `Queue not used` for a queue that was not read | shown, not counted | `9544c48250` | G8 |
+| 02-S3 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/posture_live_test.exs` | evidence retained from a check that did not read the queue says Not observed | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | conditions `["Not checked"]` only: the retained queue evidence read `Queue not used` | shown, not counted | `9544c48250` | G8 |
+| 02-S4 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/posture_live_test.exs` | each Oban queue error renders its own sentence | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | only the generic sentence about an unreadable source | shown, not counted | `9544c48250` | G8 |
+| 02-S5 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/failed_sync_live_test.exs` | each Oban queue error renders as a load error | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | the not-observed error had no sentence of its own | shown, not counted | `9544c48250` | G8 |
+| 02-S6 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/failed_sync_live_test.exs` | failed Meilisearch tasks stay listed, and a schema with none says the queue was not read | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | a schema with an unread queue and no rows showed no panel at all | shown, not counted | `9544c48250` | G8 |
+| 02-S7 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/failed_sync_live_test.exs` | with no rows it is a partial result, never an empty success | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | the page showed an empty success with the queue unread | shown, not counted | `9544c48250` | G8 |
+| 02-S8 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/sync_drift_live_test.exs` | the sync check says waiting and failed jobs are unknown | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | the page said `This sync mode has no queue to check.` | shown, not counted | `9544c48250` | G8 |
 
 Guards that already pass on `4abfc00428` (the screens rendered these without crashing): the control room and
 Sync and index cases that render each new error, and `inline mode with no rows is still an empty success` on
