@@ -161,8 +161,11 @@ defmodule ScrypathOpsWeb.HelpLive do
             A zero-downtime reindex builds a complete copy of the index, called the prepared index, while searches keep using the live one. When the prepared index is ready, promotion asks Meilisearch to swap the two, so searches move to the new index in one step.
           </p>
           <p>
-            Sync and index shows promotion only after it finds a prepared index for the selected schema. Promotion stays blocked while sync work is pending or failed, while the reindex is still running, or while the settings differ from the schema. It always asks for confirmation.
+            Sync and index shows promotion only after it finds a prepared index for the selected schema. Promotion stays blocked while the checks find sync work pending or failed, while the reindex is still running, or while the settings differ from the schema. It always asks for confirmation.
             Promote only after your reindex call has returned.
+          </p>
+          <p>
+            With background sync, promotion also stays blocked when the Oban queue was not read. The exception is an Oban engine Scrypath doesn't read: promotion stays available there, the screen says the queue was not checked, and pending and failed sync jobs are unknown.
           </p>
           <p>
             Reindexing starts from your application, not from this screen. See the developer documentation for the full procedure.

@@ -1497,12 +1497,30 @@ defmodule ScrypathOpsWeb.SyncDriftLive do
   defp upcase_first(<<first::utf8, rest::binary>>), do: String.upcase(<<first::utf8>>) <> rest
   defp upcase_first(other), do: other
 
+  # What the promotion notice reports. An eligible promotion whose queue was never read is a
+  # state of its own: nothing it says may call the checks clear.
+  defp promotion_notice_state(:eligible, report) do
+    if PromotionEligibility.queue_not_checked?(report),
+      do: :eligible_queue_not_checked,
+      else: :eligible
+  end
+
+  defp promotion_notice_state(eligibility, _report), do: eligibility
+
   defp promotion_eligibility_title(:eligible), do: "Ready for promotion"
+
+  defp promotion_eligibility_title(:eligible_queue_not_checked),
+    do: "Promotion available, queue not checked"
+
   defp promotion_eligibility_title({:blocked, _}), do: "Promotion unavailable"
   defp promotion_eligibility_title(_), do: "Promotion unavailable"
 
   defp promotion_eligibility_copy(:eligible),
     do: "Current checks are clear for this schema and index pair."
+
+  defp promotion_eligibility_copy(:eligible_queue_not_checked),
+    do:
+      "Scrypath doesn't read this Oban engine, so pending and failed sync jobs are unknown. Check your Oban jobs before you promote."
 
   # The notice's title already says "Promotion unavailable", so its body is the next step alone.
   defp promotion_eligibility_copy({:blocked, reason}),
@@ -1875,6 +1893,10 @@ defmodule ScrypathOpsWeb.SyncDriftLive do
         if(assigns.reconcile_result, do: sync_activity(assigns.reconcile_result))
       )
       |> assign(:show_promotion?, promotion_visible?(assigns))
+      |> assign(
+        :promotion_notice,
+        promotion_notice_state(assigns.promotion_eligibility, assigns.reconcile_result)
+      )
       |> assign(:settings_checking?, settings_checking?(assigns))
       |> assign(:now, ScrypathOps.Clock.utc_now())
       |> assign(:recovery_view, recovery_view(assigns))
@@ -2172,11 +2194,11 @@ defmodule ScrypathOpsWeb.SyncDriftLive do
             </.ops_help_link>
           </p>
           <.ops_status
-            kind={if @promotion_eligibility == :eligible, do: :success, else: :warning}
-            title={promotion_eligibility_title(@promotion_eligibility)}
+            kind={if @promotion_notice == :eligible, do: :success, else: :warning}
+            title={promotion_eligibility_title(@promotion_notice)}
             neutral
           >
-            {promotion_eligibility_copy(@promotion_eligibility)}
+            {promotion_eligibility_copy(@promotion_notice)}
           </.ops_status>
           <.ops_button
             id="promote-target-index"

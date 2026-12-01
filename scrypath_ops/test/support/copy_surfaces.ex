@@ -48,6 +48,7 @@ defmodule ScrypathOps.Test.CopySurfaces do
     "sync_drift.promotion_blocked_queue" => "Promotion unavailable",
     "sync_drift.promotion_blocked_queue_unread" =>
       "Check that ScrypathOps can read the Oban queue",
+    "sync_drift.promotion_queue_not_checked" => "Promotion available, queue not checked",
     "sync_drift.queue_pending" => "Sync work is pending",
     "sync_drift.reconcile_error_retained" => ~s(id="sync-pipeline-error"),
     "sync_drift.recovery_queued" => "Refresh recovery status",
@@ -250,6 +251,22 @@ defmodule ScrypathOps.Test.CopySurfaces do
       UnreadQueueStubs.put_env!()
       {:ok, lv, _html} = live(conn, "/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
       render_async(lv)
+    end)
+  end
+
+  # /ops/sync-and-index with a prepared index and an Oban engine Scrypath does not read: promotion
+  # stays available, with a warning that the queue was not checked.
+  def render("sync_drift.promotion_queue_not_checked", %{conn: conn}) do
+    SyncDriftStubs.with_stubs(fn ->
+      Agent.update(SyncDriftStubs.state_name(), &Map.put(&1, :ready, true))
+      UnreadQueueStubs.put_unsupported_engine!()
+
+      try do
+        {:ok, lv, _html} = live(conn, "/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+        render_async(lv)
+      after
+        UnreadQueueStubs.remove_unsupported_engine()
+      end
     end)
   end
 

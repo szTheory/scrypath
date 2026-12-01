@@ -68,7 +68,8 @@
         "sync_drift.unread_oban_queue",
         "help.default",
         "sync_drift.promotion_blocked_not_newer",
-        "sync_drift.promotion_blocked_queue_unread"
+        "sync_drift.promotion_blocked_queue_unread",
+        "sync_drift.promotion_queue_not_checked"
       ]
     },
     {
@@ -111,7 +112,8 @@
         "sync_drift.unread_oban_queue",
         "help.default",
         "sync_drift.promotion_blocked_not_newer",
-        "sync_drift.promotion_blocked_queue_unread"
+        "sync_drift.promotion_blocked_queue_unread",
+        "sync_drift.promotion_queue_not_checked"
       ]
     },
     {
@@ -144,7 +146,8 @@
         "sync_drift.unread_oban_queue",
         "help.default",
         "sync_drift.promotion_blocked_not_newer",
-        "sync_drift.promotion_blocked_queue_unread"
+        "sync_drift.promotion_blocked_queue_unread",
+        "sync_drift.promotion_queue_not_checked"
       ]
     },
     {
@@ -266,7 +269,8 @@
         "failed_sync.unread_queue",
         "posture.history_not_visible",
         "sync_drift.unread_oban_queue",
-        "sync_drift.promotion_blocked_queue_unread"
+        "sync_drift.promotion_blocked_queue_unread",
+        "sync_drift.promotion_queue_not_checked"
       ]
     },
     {
@@ -308,7 +312,8 @@
         "sync_drift.unread_oban_queue",
         "help.default",
         "sync_drift.promotion_blocked_not_newer",
-        "sync_drift.promotion_blocked_queue_unread"
+        "sync_drift.promotion_blocked_queue_unread",
+        "sync_drift.promotion_queue_not_checked"
       ]
     },
     {
