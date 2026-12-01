@@ -96,6 +96,17 @@ Each status is read in its own window, so an empty plain list still means a comp
   its own reason and wins over this one. Accepted cost: where ScrypathOps cannot read the running Oban
   instance, its promote button stays blocked until it can. Plan `199-04` (Task 1 red, Task 3 fix).
 
+- **D-55** (maintainer, 2026-12-01, narrows D-54): when the queue was not read because the Oban engine is not
+  supported (`not_observed_reason: :unsupported_engine`, which includes Oban Pro's engine and MySQL),
+  promotion stays available and the screen says the queue was not checked; it never says the checks are clear.
+  Pending and failed work known from other checks still blocks. Every other unread reason except `:sync_mode`
+  still blocks as in D-54. Reason: only Basic and Lite engines are read (D-20), so D-54 alone would have
+  removed the promote button for those apps for good. Added to `199-04` after its summary.
+- **D-56** (maintainer, 2026-12-01, finding N6): ship 0.4.0 without a code fix for index-limited API keys that
+  cannot read a swap task. The guides and release notes tell adopters to use a key whose index list is `*` for
+  reindex with cutover and for promotion. Revisit on an adopter report, or with the next change to reindex or
+  promotion.
+
 ### Settings step and guides (plan 199-01)
 
 - **D-07:** `Scrypath.apply_settings(schema_module, opts \\ [])` [A-01]: resolves config like sync and
@@ -299,7 +310,7 @@ failed work now read `oban_jobs`, may show new failures, may say "not observed",
 errors when the queue cannot be read. `task_history_limit` is per status and the old truncation error is
 gone. An index keyed on another field than `document_id` rejects writes. Reindex deletes an older leftover
 prepared index. The screen no longer allows promoting old data back, and no longer allows promotion while
-the Oban queue was not read (D-54). Keys need `indexes.get` (and
+the Oban queue was not read (D-54), except on an unsupported Oban engine, where it warns (D-55). Keys need `indexes.get` (and
 `indexes.delete` for reindex).
 
 ### Overruled in the notes (do not follow)
