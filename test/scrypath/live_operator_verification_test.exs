@@ -602,9 +602,18 @@ defmodule Scrypath.LiveOperatorVerificationTest do
 
       argv = guide_backfill_argv(prefix)
 
-      assert {:ok, output} = run_reconcile(argv),
-             "the guide's command #{Enum.join(argv, " ")} did not run: " <>
-               raised_message(run_reconcile(argv))
+      result = run_reconcile(argv)
+
+      output =
+        case result do
+          {:ok, output} ->
+            output
+
+          other ->
+            flunk(
+              "the guide's command #{Enum.join(argv, " ")} did not run: " <> raised_message(other)
+            )
+        end
 
       assert output =~ "Applied action: backfill"
 

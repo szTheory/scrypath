@@ -804,9 +804,18 @@ defmodule Scrypath.MixTasks.OperatorTasksTest do
     test "the guide's backfill command runs" do
       argv = guide_backfill_argv()
 
-      assert {:ok, output} = run_catching("scrypath.reconcile", argv),
-             "the guide's command #{Enum.join(argv, " ")} did not run: " <>
-               raised_message(run_catching("scrypath.reconcile", argv))
+      result = run_catching("scrypath.reconcile", argv)
+
+      output =
+        case result do
+          {:ok, output} ->
+            output
+
+          other ->
+            flunk(
+              "the guide's command #{Enum.join(argv, " ")} did not run: " <> raised_message(other)
+            )
+        end
 
       assert output =~ "Applied action: backfill"
       assert_received {:backfill_upsert, "tenant_backfill_post", documents}
