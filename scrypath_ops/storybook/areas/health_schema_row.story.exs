@@ -30,9 +30,10 @@ defmodule ScrypathOps.Catalog.Stories.Areas.HealthSchemaRow do
            "Wikily, a first delete failed on the backend: the row says Failed and links to its failed sync work."},
           {:shopadelic_settings_aligned_clear, :shopadelic_settings_aligned, "Shopadelic",
            "Shopadelic, settings aligned: both sources were observed and are empty, so the row says Clear."},
-          {:logistify_history_over_limit_f1_not_checked, :logistify_history_over_limit_f1,
-           "Logistify",
-           "Logistify, task history over the limit: the row says Not checked and records no successful observation."}
+          {:logistify_long_history_partial, :logistify_long_history, "Logistify",
+           "Logistify, more than 1,000 succeeded tasks: the history is read in part, which is normal, so the row says Clear with no warning."},
+          {:logistify_unreadable_backend_not_checked, :logistify_unreadable_backend, "Logistify",
+           "Logistify, search backend unreachable: the row says Not checked and records no successful observation."}
         ] do
       scenario = ScrypathFixtures.Scenarios.get!(scenario_id, now)
       summary = posture(scenario, now)

@@ -61,6 +61,23 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
     end
   end
 
+  defmodule HiddenHistoryClient do
+    def tasks(filters, _config),
+      do: {:error, {:task_history_not_visible, %{index_uid: hd(filters[:index_uids])}}}
+  end
+
+  test "a task history the key cannot see reads as an incomplete check", %{conn: conn} do
+    ControlRoomStubs.put_healthy_posture!()
+    Application.put_env(:scrypath_ops, :meilisearch_client, HiddenHistoryClient)
+
+    {:ok, lv, html} = live(conn, ~p"/ops")
+    assert html =~ "Search health could not be fully checked"
+    refute html =~ "No sync failures found"
+
+    lv |> element("#control-room-refresh") |> render_click()
+    assert has_element?(lv, "[data-testid='control-room-refresh-issue']", "OpsPostA")
+  end
+
   test "the /ops root is an orientation point with a quiet guide and shared refresh", %{
     conn: conn
   } do

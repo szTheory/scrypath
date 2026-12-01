@@ -7,10 +7,11 @@ defmodule ScrypathFixtures.FakeMeilisearchClient do
   `:meilisearch_tasks` option: a list of raw task maps, or an `{:error, reason}` tuple that is
   passed straight back.
 
-  It answers like the server does: filtered by `:index_uids` and `:types`, newest first by uid,
-  cut to `:limit`, with `from` and `next` set. A task with a `nil` `indexUid` (an `indexSwap`)
-  never matches an `:index_uids` filter, exactly as the recorded v1.15 server leaves swaps out of
-  filtered lists.
+  It answers like the server does: filtered by `:index_uids`, `:types` and `:statuses` (a
+  comma-separated string, spelled `canceled` as the server spells it), newest first by uid, cut to
+  `:limit`, with `total` counting every match and `from` and `next` set. A task with a `nil`
+  `indexUid` (an `indexSwap`) never matches an `:index_uids` filter, exactly as the recorded v1.15
+  server leaves swaps out of filtered lists.
   """
 
   @doc "Returns one page of tasks in the shape of `GET /tasks`."
@@ -23,6 +24,7 @@ defmodule ScrypathFixtures.FakeMeilisearchClient do
       tasks when is_list(tasks) ->
         uids = Keyword.get(filters, :index_uids)
         types = Keyword.get(filters, :types)
+        statuses = statuses(Keyword.get(filters, :statuses))
         limit = Keyword.get(filters, :limit, 20)
         from = Keyword.get(filters, :from)
 
@@ -30,6 +32,7 @@ defmodule ScrypathFixtures.FakeMeilisearchClient do
           tasks
           |> Enum.filter(&(is_nil(uids) or &1["indexUid"] in uids))
           |> Enum.filter(&(is_nil(types) or &1["type"] in types))
+          |> Enum.filter(&(is_nil(statuses) or &1["status"] in statuses))
           |> Enum.sort_by(& &1["uid"], :desc)
 
         window = if from, do: Enum.filter(matching, &(&1["uid"] <= from)), else: matching
@@ -56,6 +59,12 @@ defmodule ScrypathFixtures.FakeMeilisearchClient do
           {:ok, map()} | {:error, {:http_error, 404, map()}}
   def get_settings(index, config) when is_binary(index) and is_list(config) do
     ScrypathFixtures.AppliedSettings.fetch(Keyword.get(config, :meilisearch_url), index)
+  end
+
+  defp statuses(nil), do: nil
+
+  defp statuses(filter) do
+    filter |> List.wrap() |> Enum.flat_map(&String.split(to_string(&1), ","))
   end
 
   defp uid_of(nil), do: nil

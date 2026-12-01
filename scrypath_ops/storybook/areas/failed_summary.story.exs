@@ -31,9 +31,9 @@ defmodule ScrypathOps.Catalog.Stories.Areas.FailedSummary do
           {:shopadelic_settings_aligned_nothing_failed, :shopadelic_settings_aligned,
            "Shopadelic", [],
            "Shopadelic, settings aligned: nothing failed, so the verdict says so and points to Sync and index."},
-          {:logistify_history_over_limit_f1_load_error, :logistify_history_over_limit_f1,
-           "Logistify", [],
-           "Logistify, task history over the limit: the schema could not be checked, so its failures are not listed."}
+          {:logistify_unreadable_backend_load_error, :logistify_unreadable_backend, "Logistify",
+           [],
+           "Logistify, search backend unreachable: the schema could not be checked, so its failures are not listed."}
         ] do
       scenario = ScrypathFixtures.Scenarios.get!(scenario_id, now)
 

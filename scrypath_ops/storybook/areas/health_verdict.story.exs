@@ -28,8 +28,8 @@ defmodule ScrypathOps.Catalog.Stories.Areas.HealthVerdict do
            "Wikily, no schemas configured: the verdict area shows the setup empty state."},
           {:wikily_missing_backend, "Wikily", "render only",
            "Wikily, backend missing: the verdict area shows the runtime-not-configured empty state."},
-          {:logistify_history_over_limit_f1, "Logistify", "render only",
-           "Logistify, task history over the limit: the check could not finish, so the verdict says so."}
+          {:logistify_unreadable_backend, "Logistify", "render only",
+           "Logistify, search backend unreachable: the check could not finish, so the verdict says so."}
         ] do
       scenario = ScrypathFixtures.Scenarios.get!(id, now)
 

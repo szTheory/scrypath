@@ -521,8 +521,8 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   defp fetch_error_copy({:invalid_task_payload, _details}),
     do: "The search backend returned an invalid task response."
 
-  defp fetch_error_copy({:task_history_truncated, _details}),
-    do: "Search task history exceeded its configured limit."
+  defp fetch_error_copy({:task_history_not_visible, _details}),
+    do: "This key cannot read the index's task history."
 
   defp fetch_error_copy({:unsupported_operator_backend, _backend}),
     do: "The configured search backend is not supported."

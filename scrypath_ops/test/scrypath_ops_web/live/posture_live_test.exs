@@ -491,6 +491,68 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
     end
   end
 
+  describe "a task history the key cannot see" do
+    test "each row says Not checked and why, and nothing is called clear", %{conn: conn} do
+      PostureStubs.hide_task_history!()
+
+      {:ok, lv, _html} = live(conn, ~p"/ops/health")
+      html = render_async(lv)
+
+      for short_name <- ["Test.OpsPostA", "Test.OpsPostB"] do
+        row = row_html(lv, short_name)
+
+        assert "Not checked" in condition_words(row)
+        refute row =~ ~s(data-sync-status="clear")
+
+        assert has_element?(
+                 lv,
+                 "[id='posture-ScrypathOps.#{short_name}'] [data-testid='posture-row-error']",
+                 "Search health could not be checked: This key cannot read the index's task history."
+               )
+      end
+
+      assert html =~ "Search health could not be fully checked"
+      refute html =~ "No sync failures found"
+    end
+  end
+
+  describe "a task history read in part" do
+    # Partial history is normal on a busy index, so the screen shows it as it shows a history
+    # read in full: no warning word, no extra text, no other styling.
+    test "the row renders exactly as it does for a history read in full" do
+      scenario =
+        ScrypathFixtures.Scenarios.get!(
+          :logistify_long_history,
+          ScrypathFixtures.preview_epoch()
+        )
+
+      [schema] = scenario.allowlist
+      {:ok, partial} = Scrypath.sync_status(schema, scenario.scrypath_opts)
+      assert partial.backend.truncated?
+
+      row_for = fn status ->
+        summary = Posture.build([{schema, {:ok, status}}], scenario.now, nil)
+
+        render_component(&SearchHealth.health_schema_row/1,
+          row: hd(summary.rows),
+          summary: summary,
+          mount_path: "/ops",
+          now: scenario.now
+        )
+      end
+
+      html = row_for.(partial)
+
+      assert html == row_for.(put_in(partial.backend.truncated?, false))
+      assert row_header_status(html) == "clear"
+      assert condition_words(html) == []
+
+      # Control: the comparison can fail. A failed task changes the row.
+      failed = put_in(partial.backend.failed, [partial.backend.last_succeeded])
+      refute html == row_for.(failed)
+    end
+  end
+
   describe "ranking (E-05)" do
     test "failed, retrying, pending, unverified, clear, then module name" do
       rows = [
@@ -1041,7 +1103,8 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
           :shopadelic_failed_journey,
           :shopadelic_settings_aligned,
           :wikily_first_delete_failed,
-          :logistify_history_over_limit_f1,
+          :logistify_long_history,
+          :logistify_unreadable_backend,
           :wikily_unconfigured
         ] do
       test "#{scenario_id}: each mounted row and the whole page equal the component output", %{

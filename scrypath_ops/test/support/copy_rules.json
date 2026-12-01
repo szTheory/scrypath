@@ -61,6 +61,7 @@
         "control_room.default",
         "control_room.unread_oban_queue",
         "failed_sync.unread_queue",
+        "posture.history_not_visible",
         "posture.shopadelic_degraded",
         "posture.unread_oban_queue",
         "sync_drift.default",
@@ -103,6 +104,7 @@
         "control_room.unread_oban_queue",
         "failed_sync.unread_queue",
         "posture.failed_row_retained",
+        "posture.history_not_visible",
         "sync_drift.unread_oban_queue"
       ]
     },
@@ -131,6 +133,7 @@
         "posture.shopadelic_degraded",
         "control_room.unread_oban_queue",
         "failed_sync.unread_queue",
+        "posture.history_not_visible",
         "posture.unread_oban_queue",
         "sync_drift.unread_oban_queue"
       ]
@@ -252,6 +255,7 @@
         "control_room.refresh_no_prior",
         "control_room.unread_oban_queue",
         "failed_sync.unread_queue",
+        "posture.history_not_visible",
         "sync_drift.unread_oban_queue"
       ]
     },
@@ -284,6 +288,7 @@
         "control_room.unread_oban_queue",
         "failed_sync.scoped_load_error",
         "failed_sync.unread_queue",
+        "posture.history_not_visible",
         "posture.default",
         "posture.shopadelic_degraded",
         "posture.unread_oban_queue",

@@ -37,6 +37,7 @@ defmodule ScrypathOps.Test.CopySurfaces do
     "failed_sync.unread_queue" => "The Oban queue was not read, so failed jobs are unknown.",
     "posture.default" => "Meilisearch document tasks",
     "posture.failed_row_retained" => "source-local evidence is retained from check",
+    "posture.history_not_visible" => "This key cannot read the index",
     "posture.shopadelic_degraded" => "Sync jobs and Meilisearch tasks failed",
     "posture.unread_oban_queue" => "Queue observations unavailable",
     "sync_drift.caught_up" => "Caught up.",
@@ -178,11 +179,21 @@ defmodule ScrypathOps.Test.CopySurfaces do
     end)
   end
 
-  # /ops/failed-sync when the schema's task history is over its limit: the check could not finish, so
+  # /ops/failed-sync when the search backend cannot be reached: the check could not finish, so
   # the page says that instead of listing failed work.
   def render("failed_sync.scoped_load_error", %{conn: conn}) do
-    with_scenario(:logistify_history_over_limit_f1, fn ->
+    with_scenario(:logistify_unreadable_backend, fn ->
       {:ok, lv, _html} = live(conn, "/ops/failed-sync")
+      render_async(lv)
+    end)
+  end
+
+  # /ops/health when the API key cannot see any schema's task history: each row says it was not
+  # checked and why, never that there is nothing there.
+  def render("posture.history_not_visible", %{conn: conn}) do
+    PostureStubs.with_stubs(fn ->
+      PostureStubs.hide_task_history!()
+      {:ok, lv, _html} = live(conn, "/ops/health")
       render_async(lv)
     end)
   end

@@ -155,6 +155,26 @@ defmodule ScrypathOpsWeb.FailedSyncLiveTest do
     end
   end
 
+  test "a task history the key cannot see renders as a load error, not an empty success",
+       %{conn: conn} do
+    Application.put_env(
+      :scrypath_ops,
+      :meilisearch_tasks,
+      {:error, {:task_history_not_visible, %{index_uid: "failed_sync_ops_post_a"}}}
+    )
+
+    {:ok, view, html} = live(conn, ~p"/ops/failed-sync")
+
+    assert has_element?(
+             view,
+             "[data-testid='failed-sync-load-error']",
+             "task_history_not_visible"
+           )
+
+    refute has_element?(view, "[data-testid='failed-sync-summary']")
+    refute html =~ "No failed or retrying sync work"
+  end
+
   test "all schemas load by default with a schema label on every row", %{conn: conn} do
     Application.put_env(:scrypath_ops, :oban_jobs, [
       upsert_job(501, OpsPostA, error: "** (Ecto.CastError) cannot cast"),
@@ -1184,7 +1204,7 @@ defmodule ScrypathOpsWeb.FailedSyncLiveTest do
           {:shopadelic_failed_journey, "?cause=transport", :ready},
           {:shopadelic_failed_journey, "?cause=backend_rejected", :ready},
           {:shopadelic_settings_aligned, "", :ready},
-          {:logistify_history_over_limit_f1, "", :ready},
+          {:logistify_unreadable_backend, "", :ready},
           {:wikily_first_delete_failed, "", :ready},
           {:wikily_unconfigured, "", :no_schemas},
           {:wikily_missing_backend, "", :missing_backend},

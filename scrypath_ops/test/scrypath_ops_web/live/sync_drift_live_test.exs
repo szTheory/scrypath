@@ -75,6 +75,26 @@ defmodule ScrypathOpsWeb.SyncDriftLiveTest do
     end
   end
 
+  defmodule HiddenHistoryClient do
+    alias ScrypathOps.Test.CopyStubs.SyncDrift.Client
+
+    defdelegate get_settings(index, config), to: Client
+
+    def tasks(filters, _config),
+      do: {:error, {:task_history_not_visible, %{index_uid: hd(filters[:index_uids])}}}
+  end
+
+  test "a task history the key cannot see renders as a failed sync check", %{conn: conn} do
+    Application.put_env(:scrypath_ops, :meilisearch_client, HiddenHistoryClient)
+
+    {:ok, lv, _html} = live(conn, ~p"/ops/sync-and-index")
+    html = render_async(lv)
+
+    assert has_element?(lv, "#sync-pipeline-error[role='alert']", "Couldn't check sync")
+    assert has_element?(lv, "#sync-pipeline-error pre", "task_history_not_visible")
+    refute html =~ "Caught up."
+  end
+
   test "rendered schema form changes the selected target", %{conn: conn} do
     {:ok, lv, _html} = live(conn, ~p"/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
 
