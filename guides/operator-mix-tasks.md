@@ -103,11 +103,20 @@ By default it is report-first. It prints drift signals, failed-work count, a **`
 
 The `Reindex` lines describe the prepared index, `<index>__reindex` unless you pass `--target-index`:
 
-- `Reindex cutover: completed` means it is not newer than the live index. It holds the previous data, or it was never newer than what is live, so promoting it would put older data back. `not_started` means it is newer.
+- `Reindex cutover: completed` means it is not newer than the live index. It holds the previous data, or it was never newer than what is live, so promoting it would put older data back. `not_started` means it is newer. On a fresh install the prepared index can read as not newer although it is the only built copy, because a plain `apply_settings/2` or `reindex/2` created the live index after it.
 - `Reindex task state:` covers the tasks queued since that index was created. Older history under the same name does not count.
 - When either index cannot be read, the report shows the prepared index as not observed: the state reads `pending` while a task is queued and `idle` otherwise.
 
 Recommended actions are retries and a backfill. A reindex is never recommended; while the prepared index has queued work, no backfill is recommended either. Run `Scrypath.reindex/2` from your application when the index settings or document shape changed.
+
+Before you promote a prepared index, by hand or in ScrypathOps:
+
+- Promote only an index prepared by a `cutover?: false` run that returned `{:ok, _}`. ScrypathOps cannot tell a complete prepared index from a partial or empty one.
+- Do not promote while a swap may still be queued: after a reindex that timed out on the swap, after a promotion whose wait expired, or while a second operator may be promoting.
+- After a run that returned an error, delete `<live>__reindex` before the next attempt.
+- On a fresh install, a plain `Scrypath.apply_settings/2` or `Scrypath.reindex/2` after a `cutover?: false` run creates a live index newer than the prepared one, and the next run can delete the prepared index.
+
+See [Before you promote a prepared index](drift-recovery.md#before-you-promote-a-prepared-index).
 
 ScrypathOps blocks promoting a prepared index that is not newer than the live one. With `sync_mode: :oban` it also blocks promotion while the Oban queue was not read, because pending and failed sync jobs are then unknown. `:inline` and `:manual` mode are not affected.
 
