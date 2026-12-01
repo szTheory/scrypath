@@ -13,7 +13,7 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 - [x] **PATH-02**: The golden path's filtered and sorted search, and the same pattern in `getting-started.md` and `phoenix-walkthrough.md`, works as written against a real keyed Meilisearch: filtered and sorted attributes are in the projected fields and the guide has a settings step that waits for the task.
 - [x] **PATH-03**: Declared `sortable:` attributes reach Meilisearch, and drift and reindex verification compare sortable attributes and stop words as sets. The upgrade note says the setting applies at the next settings apply or reindex, and explicit `settings:` values are kept.
 - [x] **PATH-04**: In Oban sync mode without a custom inspector, status and failed-work calls read the host's Oban jobs, or report the queue as not observed; they never report an empty observed queue without reading it. A discarded job is returned by `failed_sync_work/2` in a test with no inspector.
-- [ ] **PATH-05**: Status, failed-work and reconcile calls succeed on an index with more than 1,000 tasks and say when the history they show is partial; an empty result never comes from a partial read.
+- [x] **PATH-05**: Status, failed-work and reconcile calls succeed on an index with more than 1,000 tasks and say when the history they show is partial; an empty result never comes from a partial read.
 - [ ] **PATH-06**: The leads from prep notes B and D are each checked and recorded: a second managed reindex, a second promotion after cutover, retry by id ignoring the source, a settings diff naming a task that does not exist, and reindex offered while one is pending. A reproduced one is fixed if small, otherwise handed to the maintainer.
 - [ ] **PATH-07**: Every upsert sends the schema's `document_id` as the Meilisearch primary key, so a second attribute ending in `id` cannot break a first sync or collapse records. The upgrade note says an index keyed on another field rejects writes. (Added 2026-11-30, maintainer approved.)
 - [ ] **PATH-08**: Managed reindex works on a fresh install and a second time: a missing live index is created first, and the next run deletes a leftover prepared index only when it is no newer than the live index. (Added 2026-11-30, maintainer approved, including the deletion.)
@@ -63,7 +63,7 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 | PATH-02 | Phase 199 | Complete |
 | PATH-03 | Phase 199 | Complete |
 | PATH-04 | Phase 199 | Complete |
-| PATH-05 | Phase 199 | Pending |
+| PATH-05 | Phase 199 | Complete |
 | PATH-06 | Phase 199 | Pending |
 | PATH-07 | Phase 199 | Pending |
 | PATH-08 | Phase 199 | Pending |
