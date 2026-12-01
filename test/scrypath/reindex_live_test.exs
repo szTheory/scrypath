@@ -89,6 +89,34 @@ defmodule Scrypath.ReindexLiveTest do
                ["first", "second"]
     end
 
+    test "a keyless empty index accepts the first write and takes the document id as its key", %{
+      config: config,
+      prefix: prefix
+    } do
+      index = "#{prefix}_tenant_post"
+      MeilisearchIntegration.create_index!(index, nil)
+      assert MeilisearchIntegration.fetch_index!(index)["primaryKey"] == nil
+
+      sync_inline!(TenantPost, %TenantPost{id: 1, title: "First", tenant_id: 7}, config)
+
+      assert MeilisearchIntegration.fetch_index!(index)["primaryKey"] == "id"
+      assert [%{"id" => 1}] = hits(TenantPost, config)
+    end
+
+    test "a schema keyed by slug keeps both documents when the later record syncs first", %{
+      config: config,
+      prefix: prefix
+    } do
+      for {id, slug} <- [{2, "second"}, {1, "first"}] do
+        sync_inline!(SlugPost, %SlugPost{id: id, slug: slug, title: slug, tenant_id: 7}, config)
+      end
+
+      assert MeilisearchIntegration.fetch_index!("#{prefix}_slug_post")["primaryKey"] == "slug"
+
+      assert SlugPost |> hits(config) |> Enum.map(& &1["slug"]) |> Enum.sort() ==
+               ["first", "second"]
+    end
+
     test "a first managed reindex with no live index returns cutover: true", %{
       config: config,
       live: live
