@@ -3,9 +3,9 @@ defmodule ScrypathFixtures.FakeMeilisearchClient do
   A stand-in for Scrypath's Meilisearch client that serves a scenario's task maps. The data is
   fictional and for development and tests only.
 
-  Scrypath calls `tasks/2` through the `:meilisearch_client` option. The task list comes from the
-  `:meilisearch_tasks` option: a list of raw task maps, or an `{:error, reason}` tuple that is
-  passed straight back.
+  Scrypath calls `tasks/2`, `get_index/2` and `get_settings/2` through the `:meilisearch_client`
+  option. The task list comes from the `:meilisearch_tasks` option: a list of raw task maps, or
+  an `{:error, reason}` tuple that is passed straight back.
 
   It answers like the server does: filtered by `:index_uids`, `:types` and `:statuses` (a
   comma-separated string, spelled `canceled` as the server spells it), newest first by uid, cut to
@@ -47,6 +47,18 @@ defmodule ScrypathFixtures.FakeMeilisearchClient do
            "next" => uid_of(List.first(rest))
          }}
     end
+  end
+
+  @doc """
+  Returns an index as `GET /indexes/{uid}` does, cut to its uid and `createdAt`. Every index
+  exists, and a prepared index (`__reindex`) is newer than its live index, so a scenario's
+  prepared index has not been cut over. The answer is data, not state.
+  """
+  @spec get_index(String.t(), keyword()) :: {:ok, map()}
+  def get_index(index, _config) when is_binary(index) do
+    day = if String.ends_with?(index, "__reindex"), do: "02", else: "01"
+
+    {:ok, %{"uid" => index, "createdAt" => "2026-01-#{day}T00:00:00.000000000Z"}}
   end
 
   @doc """

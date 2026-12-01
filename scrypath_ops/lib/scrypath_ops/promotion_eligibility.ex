@@ -55,8 +55,16 @@ defmodule ScrypathOps.PromotionEligibility do
       cutover_pending?(context) ->
         {:blocked, :cutover_pending}
 
+      # Ahead of failed work: after a swap the old index carries the old failures with it.
+      prepared_index_not_newer?(context) ->
+        {:blocked, :prepared_index_not_newer}
+
       failed_work?(context) ->
         {:blocked, :failed_work}
+
+      # After pending and failed work, so that known work keeps its own reason.
+      not queue_observed?(context) ->
+        {:blocked, :oban_queue_not_observed}
 
       not cutover_observed?(context) ->
         {:blocked, :reconcile_not_current}
@@ -142,6 +150,16 @@ defmodule ScrypathOps.PromotionEligibility do
 
   defp cutover_pending?(context),
     do: Map.get(field(context, :reconcile, :reindex), :cutover) == :pending
+
+  defp prepared_index_not_newer?(context),
+    do: field(field(context, :reconcile, :reindex), :cutover) == :completed
+
+  # Empty queue lists mean something only when the queue was read. A sync mode that does not
+  # use the queue has nothing to read.
+  defp queue_observed?(context) do
+    queue = field(field(context, :reconcile, :status), :queue)
+    field(queue, :observed?) == true or field(queue, :not_observed_reason) == :sync_mode
+  end
 
   defp failed_work?(context) do
     reconcile = Map.get(context, :reconcile)

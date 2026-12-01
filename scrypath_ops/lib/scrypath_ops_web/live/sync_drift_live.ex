@@ -1475,7 +1475,15 @@ defmodule ScrypathOpsWeb.SyncDriftLive do
   defp promotion_reason(:queue_work_pending), do: "wait for pending sync work to finish"
   defp promotion_reason(:reindex_pending), do: "wait for reindex work to finish"
   defp promotion_reason(:cutover_pending), do: "wait for the current cutover to finish"
+
+  defp promotion_reason(:prepared_index_not_newer),
+    do: "prepare a new index first; this one is not newer than the live index"
+
   defp promotion_reason(:failed_work), do: "resolve failed sync work first"
+
+  defp promotion_reason(:oban_queue_not_observed),
+    do: "check that ScrypathOps can read the Oban queue; pending and failed sync jobs are unknown"
+
   defp promotion_reason(:contract_mismatch), do: "resolve contract differences first"
   defp promotion_reason(_), do: "refresh current checks"
 
@@ -1833,6 +1841,9 @@ defmodule ScrypathOpsWeb.SyncDriftLive do
 
   defp reindex_progress_copy(%{reindex: %{cutover: :pending}}),
     do: "A swap of these indexes is in progress."
+
+  defp reindex_progress_copy(%{reindex: %{cutover: :completed}}),
+    do: "This index holds the previous data. Promoting it would put that data back."
 
   defp reindex_progress_copy(%{reindex: %{task_state: :failed}}),
     do: "The last reindex task for the prepared index failed."

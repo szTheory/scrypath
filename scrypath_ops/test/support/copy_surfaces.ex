@@ -35,6 +35,7 @@ defmodule ScrypathOps.Test.CopySurfaces do
     "failed_sync.delete_confirmation" => "Confirm delete sync work",
     "failed_sync.scoped_load_error" => "Failed sync work could not load",
     "failed_sync.unread_queue" => "The Oban queue was not read, so failed jobs are unknown.",
+    "help.default" => "Zero-downtime reindexing",
     "posture.default" => "Meilisearch document tasks",
     "posture.failed_row_retained" => "source-local evidence is retained from check",
     "posture.history_not_visible" => "This key cannot read the index",
@@ -43,7 +44,10 @@ defmodule ScrypathOps.Test.CopySurfaces do
     "sync_drift.caught_up" => "Caught up.",
     "sync_drift.default" => ~s(aria-label="Related search views"),
     "sync_drift.promotion_accepted" => ~s(id="promotion-status-result"),
+    "sync_drift.promotion_blocked_not_newer" => "This index holds the previous data.",
     "sync_drift.promotion_blocked_queue" => "Promotion unavailable",
+    "sync_drift.promotion_blocked_queue_unread" =>
+      "Check that ScrypathOps can read the Oban queue",
     "sync_drift.queue_pending" => "Sync work is pending",
     "sync_drift.reconcile_error_retained" => ~s(id="sync-pipeline-error"),
     "sync_drift.recovery_queued" => "Refresh recovery status",
@@ -220,6 +224,32 @@ defmodule ScrypathOps.Test.CopySurfaces do
       {:ok, lv, _html} = live(conn, "/ops/phase173/health?scenario=refresh-failure")
       lv |> element("#search-health-refresh") |> render_click()
       lv |> element("[id='posture-ScrypathOps.Phase173FixtureSchema']") |> render()
+    end)
+  end
+
+  # /ops/help as it loads.
+  def render("help.default", %{conn: conn}) do
+    {:ok, _lv, html} = live(conn, "/ops/help")
+    html
+  end
+
+  # /ops/sync-and-index with a prepared index that is not newer than the live one, which is how
+  # the two read after a swap.
+  def render("sync_drift.promotion_blocked_not_newer", %{conn: conn}) do
+    SyncDriftStubs.with_stubs(fn ->
+      Agent.update(SyncDriftStubs.state_name(), &Map.merge(&1, %{ready: true, cut_over: true}))
+      {:ok, lv, _html} = live(conn, "/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+      render_async(lv)
+    end)
+  end
+
+  # /ops/sync-and-index with a prepared index and an Oban queue that could not be read.
+  def render("sync_drift.promotion_blocked_queue_unread", %{conn: conn}) do
+    SyncDriftStubs.with_stubs(fn ->
+      Agent.update(SyncDriftStubs.state_name(), &Map.put(&1, :ready, true))
+      UnreadQueueStubs.put_env!()
+      {:ok, lv, _html} = live(conn, "/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+      render_async(lv)
     end)
   end
 

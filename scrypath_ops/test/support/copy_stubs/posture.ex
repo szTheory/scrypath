@@ -15,6 +15,12 @@ defmodule ScrypathOps.Test.CopyStubs.Posture do
 
     @state :posture_live_test_state
 
+    # Every index exists, and a prepared one is newer than its live index.
+    def get_index(index, _config) do
+      day = if String.ends_with?(index, "__reindex"), do: "02", else: "01"
+      {:ok, %{"uid" => index, "createdAt" => "2026-01-#{day}T00:00:00Z"}}
+    end
+
     def tasks(filters, config) do
       Agent.update(@state, fn state ->
         Map.update!(state, :tasks_calls, &(&1 + 1))

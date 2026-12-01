@@ -29,7 +29,7 @@
       "required": [],
       "allowed_in": [],
       "source_scope": ["scrypath_ops/lib/**"],
-      "surfaces": ["sync_drift.settings_missing_field"]
+      "surfaces": ["sync_drift.settings_missing_field", "help.default"]
     },
     {
       "id": "searchable-settings-row",
@@ -65,7 +65,10 @@
         "posture.shopadelic_degraded",
         "posture.unread_oban_queue",
         "sync_drift.default",
-        "sync_drift.unread_oban_queue"
+        "sync_drift.unread_oban_queue",
+        "help.default",
+        "sync_drift.promotion_blocked_not_newer",
+        "sync_drift.promotion_blocked_queue_unread"
       ]
     },
     {
@@ -105,7 +108,10 @@
         "failed_sync.unread_queue",
         "posture.failed_row_retained",
         "posture.history_not_visible",
-        "sync_drift.unread_oban_queue"
+        "sync_drift.unread_oban_queue",
+        "help.default",
+        "sync_drift.promotion_blocked_not_newer",
+        "sync_drift.promotion_blocked_queue_unread"
       ]
     },
     {
@@ -135,7 +141,10 @@
         "failed_sync.unread_queue",
         "posture.history_not_visible",
         "posture.unread_oban_queue",
-        "sync_drift.unread_oban_queue"
+        "sync_drift.unread_oban_queue",
+        "help.default",
+        "sync_drift.promotion_blocked_not_newer",
+        "sync_drift.promotion_blocked_queue_unread"
       ]
     },
     {
@@ -256,7 +265,8 @@
         "control_room.unread_oban_queue",
         "failed_sync.unread_queue",
         "posture.history_not_visible",
-        "sync_drift.unread_oban_queue"
+        "sync_drift.unread_oban_queue",
+        "sync_drift.promotion_blocked_queue_unread"
       ]
     },
     {
@@ -295,7 +305,10 @@
         "sync_drift.caught_up",
         "sync_drift.recovery_unavailable",
         "sync_drift.recovery_verified",
-        "sync_drift.unread_oban_queue"
+        "sync_drift.unread_oban_queue",
+        "help.default",
+        "sync_drift.promotion_blocked_not_newer",
+        "sync_drift.promotion_blocked_queue_unread"
       ]
     },
     {

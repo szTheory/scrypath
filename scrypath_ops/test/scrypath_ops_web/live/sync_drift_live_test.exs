@@ -348,6 +348,76 @@ defmodule ScrypathOpsWeb.SyncDriftLiveTest do
            )
   end
 
+  describe "promotion of an index that is not newer than the live one" do
+    setup do
+      Agent.update(:sync_drift_live_test_state, &Map.merge(&1, %{ready: true, cut_over: true}))
+    end
+
+    test "the screen blocks it and says the index holds the previous data", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+      render_async(lv)
+
+      assert has_element?(lv, "#index-promotion", "Promotion unavailable")
+
+      assert has_element?(
+               lv,
+               "#index-promotion",
+               "Prepare a new index first; this one is not newer than the live index."
+             )
+
+      assert has_element?(
+               lv,
+               "#index-promotion",
+               "This index holds the previous data. Promoting it would put that data back."
+             )
+
+      assert has_element?(lv, "button#promote-target-index[disabled]")
+    end
+
+    test "a promotion event for it is refused with the same reason and no swap", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+      render_async(lv)
+
+      html = render_click(lv, "confirm_swap_live", %{})
+
+      assert html =~
+               "Index promotion blocked: prepare a new index first; this one is not newer than the live index."
+
+      refute has_element?(lv, "#confirm-index-promotion")
+      refute Agent.get(:sync_drift_live_test_state, & &1.swap_called)
+    end
+  end
+
+  test "a prepared index that is newer than live carries no previous-data sentence", %{conn: conn} do
+    Agent.update(:sync_drift_live_test_state, &Map.put(&1, :ready, true))
+    {:ok, lv, _html} = live(conn, ~p"/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+    html = render_async(lv)
+
+    assert has_element?(lv, "#index-promotion")
+    refute html =~ "This index holds the previous data."
+    refute html =~ "this one is not newer than the live index"
+  end
+
+  describe "promotion while the Oban queue was not read" do
+    setup do
+      Agent.update(:sync_drift_live_test_state, &Map.put(&1, :ready, true))
+      UnreadQueueStubs.put_env!()
+    end
+
+    test "the screen blocks it and says queued sync work is unknown", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+      render_async(lv)
+
+      assert has_element?(
+               lv,
+               "#index-promotion",
+               "Check that ScrypathOps can read the Oban queue; pending and failed sync jobs are unknown."
+             )
+
+      assert has_element?(lv, "button#promote-target-index[disabled]")
+    end
+  end
+
   describe "E-07 and E-08 promotion dialog" do
     test "the page keeps Promote target index as an outline button and holds no Plum button", %{
       conn: conn
@@ -1517,7 +1587,7 @@ defmodule ScrypathOpsWeb.SyncDriftLiveTest do
 
   # COPY-04: the promotion notice body is the next step, as one sentence. Only the flash was
   # pinned before (for four reasons); this pins the body for every `promotion_reason/1` clause
-  # (16 named reasons and the fallback) and for the eligible and unchecked states.
+  # (18 named reasons and the fallback) and for the eligible and unchecked states.
   @promotion_notice_sentences [
     {:schema_not_allowed, "Select an available schema."},
     {:unsupported_backend, "Meilisearch is unavailable."},
@@ -1533,7 +1603,11 @@ defmodule ScrypathOpsWeb.SyncDriftLiveTest do
     {:queue_work_pending, "Wait for pending sync work to finish."},
     {:reindex_pending, "Wait for reindex work to finish."},
     {:cutover_pending, "Wait for the current cutover to finish."},
+    {:prepared_index_not_newer,
+     "Prepare a new index first; this one is not newer than the live index."},
     {:failed_work, "Resolve failed sync work first."},
+    {:oban_queue_not_observed,
+     "Check that ScrypathOps can read the Oban queue; pending and failed sync jobs are unknown."},
     {:contract_mismatch, "Resolve contract differences first."},
     {:a_reason_no_clause_names, "Refresh current checks."}
   ]
@@ -1547,7 +1621,7 @@ defmodule ScrypathOpsWeb.SyncDriftLiveTest do
     render_async(lv)
     base = :sys.get_state(lv.pid).socket.assigns
 
-    assert length(@promotion_notice_sentences) == 17
+    assert length(@promotion_notice_sentences) == 19
 
     for {reason, sentence} <- @promotion_notice_sentences do
       seen = promotion_notice(base, {:blocked, reason})

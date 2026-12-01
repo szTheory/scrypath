@@ -162,6 +162,7 @@ defmodule ScrypathOpsWeb.HelpLive do
           </p>
           <p>
             Sync and index shows promotion only after it finds a prepared index for the selected schema. Promotion stays blocked while sync work is pending or failed, while the reindex is still running, or while the settings differ from the schema. It always asks for confirmation.
+            Promote only after your reindex call has returned.
           </p>
           <p>
             Reindexing starts from your application, not from this screen. See the developer documentation for the full procedure.

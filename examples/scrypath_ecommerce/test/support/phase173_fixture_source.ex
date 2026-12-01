@@ -85,6 +85,12 @@ defmodule ScrypathEcommerce.Phase173FixtureSource do
     Keyword.put(scrypath_opts, :meilisearch_tasks, {:error, :phase173_backend_unavailable})
   end
 
+  # Every index exists, and a prepared one is newer than its live index.
+  def get_index(index, _config) do
+    day = if String.ends_with?(index, "__reindex"), do: "02", else: "01"
+    {:ok, %{"uid" => index, "createdAt" => "2026-01-#{day}T00:00:00Z"}}
+  end
+
   def tasks(filters, config) do
     case Keyword.get(config, :meilisearch_tasks, []) do
       {:error, _reason} = error ->

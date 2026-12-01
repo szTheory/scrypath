@@ -20,6 +20,7 @@ defmodule Scrypath.Operator.Reconcile do
   """
 
   alias Scrypath.Config
+  alias Scrypath.Meilisearch.IndexManagement
   alias Scrypath.Meilisearch.Tasks
   alias Scrypath.Operator.FailedWork
   alias Scrypath.Operator.IndexContractDrift
@@ -34,6 +35,20 @@ defmodule Scrypath.Operator.Reconcile do
     This struct reports the live index, the observed target index, whether
     rebuild task history is visible, the current task state, and cutover
     posture where the backend exposes it.
+
+      * `observed?` — true when the target has task history and both the target
+        and the live index could be read, with the time each was created. A
+        missing index, a failed read or a missing time leaves it false, and
+        `cutover` is then `:not_started`.
+      * `task_state` — the tasks queued since the index that now holds the target
+        name was created; older history under the same name does not count. When
+        `observed?` is false it is `:pending` if a task is still queued and
+        `:idle` otherwise.
+      * `cutover` — `:completed` when the target index is not newer than the live
+        one: it holds the previous data, or it was never newer than what is live.
+        `:not_started` when it is newer. Promoting a `:completed` target would put
+        older data back.
+      * `last_task` — the newest task under the target name.
     """
 
     @enforce_keys [:live_index, :target_index, :observed?]
@@ -140,43 +155,83 @@ defmodule Scrypath.Operator.Reconcile do
 
         case Tasks.list_index_tasks(target_index, target_config) do
           {:ok, tasks} ->
-            {:ok, summarize_reindex(tasks, live_index, target_index)}
+            {:ok, summarize_reindex(tasks, config, live_index, target_index)}
 
           {:error, reason} ->
             {:error, reason}
         end
 
       _other ->
-        {:ok,
-         %ReindexVisibility{
-           live_index: live_index,
-           target_index: target_index,
-           observed?: false,
-           task_state: :idle,
-           cutover: :not_started,
-           last_task: nil
-         }}
+        {:ok, unobserved(live_index, target_index, :idle)}
     end
   end
 
-  defp summarize_reindex(tasks, live_index, target_index) do
-    last_task =
-      tasks
-      |> Enum.sort_by(& &1.id, :desc)
-      |> List.first()
-
+  defp unobserved(live_index, target_index, task_state) do
     %ReindexVisibility{
       live_index: live_index,
       target_index: target_index,
-      observed?: tasks != [],
-      task_state: reindex_task_state(tasks),
-      cutover: reindex_cutover_state(tasks),
-      last_task:
-        if last_task do
-          %{id: last_task.id, state: last_task.state, type: Map.get(last_task.metadata, :type)}
-        end
+      observed?: false,
+      task_state: task_state,
+      cutover: :not_started,
+      last_task: nil
     }
   end
+
+  # With no task history there is nothing to place in time, so no index is read.
+  defp summarize_reindex([], _config, live_index, target_index),
+    do: unobserved(live_index, target_index, :idle)
+
+  defp summarize_reindex(tasks, config, live_index, target_index) do
+    case index_ages(config, live_index, target_index) do
+      {:ok, created_at, not_newer?} ->
+        last_task = Enum.max_by(tasks, & &1.id)
+
+        %ReindexVisibility{
+          live_index: live_index,
+          target_index: target_index,
+          observed?: true,
+          task_state: tasks |> Enum.filter(&since?(&1, created_at)) |> reindex_task_state(),
+          cutover: reindex_cutover_state(tasks, not_newer?),
+          last_task: %{
+            id: last_task.id,
+            state: last_task.state,
+            type: Map.get(last_task.metadata, :type)
+          }
+        }
+
+      :unknown ->
+        pending? = reindex_task_state(tasks) == :pending
+
+        unobserved(live_index, target_index, if(pending?, do: :pending, else: :idle))
+    end
+  end
+
+  # When the prepared index was created, and whether it is no newer than the live one. A
+  # missing or unreadable index, or a time that cannot be read, leaves both unknown.
+  defp index_ages(config, live_index, target_index) do
+    with {:ok, live} <- Scrypath.Meilisearch.get_index(live_index, config),
+         {:ok, target} <- Scrypath.Meilisearch.get_index(target_index, config),
+         {:ok, not_newer?} <- IndexManagement.not_newer?(target, live),
+         {:ok, created_at} <- IndexManagement.timestamp(target["createdAt"]) do
+      {:ok, created_at, not_newer?}
+    else
+      _unknown -> :unknown
+    end
+  end
+
+  # Task history stays under a name when its index is deleted, and moves with a swap. Only the
+  # tasks queued since the index that now holds the name was created describe it. A task whose
+  # time cannot be read counts.
+  defp since?(task, created_at) do
+    case IndexManagement.timestamp(enqueued_at(task.raw)) do
+      {:ok, enqueued_at} -> DateTime.compare(enqueued_at, created_at) != :lt
+      :unknown -> true
+    end
+  end
+
+  defp enqueued_at(%{"enqueuedAt" => enqueued_at}), do: enqueued_at
+  defp enqueued_at(%{enqueuedAt: enqueued_at}), do: enqueued_at
+  defp enqueued_at(_raw), do: nil
 
   defp reindex_task_state(tasks) do
     cond do
@@ -189,18 +244,19 @@ defmodule Scrypath.Operator.Reconcile do
     end
   end
 
-  defp reindex_cutover_state(tasks) do
+  # A swap moves each index's creation time with its documents, so a prepared index that is
+  # not newer than the live one has been cut over. Meilisearch leaves swap tasks out of a
+  # history read by index; one that does show up unfinished still reads as pending.
+  defp reindex_cutover_state(tasks, not_newer?) do
     cond do
-      Enum.any?(tasks, &(Map.get(&1.metadata, :type) == "indexSwap" and &1.state == :succeeded)) ->
-        :completed
-
-      Enum.any?(tasks, &(Map.get(&1.metadata, :type) == "indexSwap")) ->
-        :pending
-
-      true ->
-        :not_started
+      Enum.any?(tasks, &unfinished_swap?/1) -> :pending
+      not_newer? -> :completed
+      true -> :not_started
     end
   end
+
+  defp unfinished_swap?(task),
+    do: Map.get(task.metadata, :type) == "indexSwap" and task.state != :succeeded
 
   defp drift_signals(status, failed_work, reindex) do
     []
@@ -221,17 +277,12 @@ defmodule Scrypath.Operator.Reconcile do
       |> Enum.map(&FailedWork.recovery_action/1)
       |> Enum.reject(&is_nil/1)
 
+    # A rebuild is never recommended: while one is running, or its cutover is pending, there
+    # is nothing to repair, and afterwards failed work is repaired in the live index.
     repair_action =
       cond do
-        reindex.cutover in [:pending, :completed] or reindex.task_state == :pending ->
-          RecoveryAction.new(
-            kind: :reindex,
-            schema: schema_module,
-            backend: Config.fetch_backend!(config),
-            mode: Keyword.fetch!(config, :sync_mode),
-            operation: :unknown,
-            index: reindex.target_index
-          )
+        reindex.task_state == :pending or reindex.cutover == :pending ->
+          nil
 
         failed_work != [] ->
           RecoveryAction.new(
