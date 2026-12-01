@@ -139,3 +139,101 @@ their edit changed the guide. On the red tree the guide has no settings step and
 `:inserted_at` in `fields:`, so they fail on that assertion and reproduce nothing. After the fix they prove
 the live effect of each plant: HTTP 400 `invalid_search_filter`, zero hits with no error, and a wrong order
 with no error.
+
+## 199-02
+
+- Base SHA (branch head before the plan): `f50cf9b59dab3219469ab970e4fff43f88c69c75`
+- Red SHA (`test(199-02): unread Oban queue and retry lookup fail on current code`): pending
+- Fix SHAs: pending.
+
+### Runs on the unfixed code
+
+U2 is the five test files run from the repository root on the base head plus these test changes, before the
+red commit, with the task-scoped Postgres on `127.0.0.1:5434`: exit 2, 87 tests, 47 failures, no compile
+error and no warning.
+
+```bash
+export ASDF_ELIXIR_VERSION=1.19.0-otp-28 ASDF_ERLANG_VERSION=28.5
+SCRYPATH_POSTGRES_URL=postgres://postgres:postgres@127.0.0.1:5434 mix test \
+  test/scrypath/oban/inspect_test.exs test/scrypath/oban/inspect_postgres_test.exs \
+  test/scrypath/operator/failed_work_test.exs test/scrypath/operator/status_test.exs \
+  test/scrypath/mix_tasks/operator_tasks_test.exs
+```
+
+Two test mistakes were found and corrected before the red commit, while the tests were checked against a
+working-tree prototype: a result matched on `job:` where the retry returns `task:`, and a telemetry event
+name that never fired. U2 is the run of the corrected files on unfixed `lib/`.
+
+### Green commands
+
+| ID | Command | Result |
+|---|---|---|
+| G4 | `mix test test/scrypath/oban/inspect_test.exs --only describe:"default reader"` | pending |
+| G5 | `mix test test/scrypath/oban test/scrypath/operator test/scrypath/mix_tasks/operator_tasks_test.exs` | pending |
+| G6 | `mix test test/scrypath/mix_tasks/operator_tasks_test.exs test/scrypath/docs_contract_test.exs test/release` | pending |
+| G7 | `SCRYPATH_POSTGRES_URL=postgres://postgres:postgres@127.0.0.1:5434 mix test --include postgres test/scrypath/oban/inspect_postgres_test.exs` | pending |
+
+### Red rows
+
+| ID | Requirement | Test file | Test | Kind | Base SHA | Red SHA | Command | Exit | Trimmed failing assertion | Verdict | Fix SHA | Green command |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 02-01 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | a discarded upsert job is returned by failed_sync_work/2 and counted by sync_status/2 | behavioral | `f50cf9b59d` | pending | U2 | 2 | `failed_sync_work/2` returned `{:ok, []}` for a discarded job enqueued by Scrypath | reproduced | pending | pending |
+| 02-02 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | with no running instance the status says the queue was not observed | behavioral | `f50cf9b59d` | pending | U2 | 2 | `queue.observed?` true with empty lists and no running instance | reproduced | pending | pending |
+| 02-03 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | reconcile_sync/2 stays ok and carries the not-observed queue | behavioral | `f50cf9b59d` | pending | U2 | 2 | reconcile reported an observed queue with no running instance | reproduced | pending | pending |
+| 02-04 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | returns this schema's upsert and delete jobs for the current index only | behavioral | `f50cf9b59d` | pending | U2 | 2 | ids `[]`, expected the matching upsert and delete jobs `[1, 2]` | reproduced | pending | pending |
+| 02-05 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | returns related-worker jobs by owner schema, whatever index they carry | behavioral | `f50cf9b59d` | pending | U2 | 2 | ids `[]`, expected both related jobs of the owner schema `[1, 2]` | reproduced | pending | pending |
+| 02-06 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | reports pending, retrying, failed and last succeeded jobs and ignores suspended ones | behavioral | `f50cf9b59d` | pending | U2 | 2 | pending ids `[]`, expected `[1, 2, 3]` | reproduced | pending | pending |
+| 02-07 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | keeps the newest 500 of a longer failed list and says it was cut | behavioral | `f50cf9b59d` | pending | U2 | 2 | 0 failed jobs reported with 501 discarded rows in the table | reproduced | pending | pending |
+| 02-08 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | an instance on an engine other than Basic or Lite is not observed | behavioral | `f50cf9b59d` | pending | U2 | 2 | a Dolphin instance reported as an observed, empty queue | reproduced | pending | pending |
+| 02-09 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | an instance in inline testing mode counts as observed | behavioral | `f50cf9b59d` | pending | U2 | 2 | failed ids `[]` with a discarded job in the table | reproduced | pending | pending |
+| 02-10 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | a nil oban_inspector and a nil oban_jobs fall through to the table | behavioral | `f50cf9b59d` | pending | U2 | 2 | `Protocol.UndefinedError`: `oban_jobs: nil` was enumerated | reproduced | pending | pending |
+| 02-11 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | a longer pending list is cut and named | behavioral | `f50cf9b59d` | pending | U2 | 2 | 0 pending jobs reported with 501 available rows | reproduced | pending | pending |
+| 02-12 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | the last success is read inside the newest 100,000 ids | behavioral | `f50cf9b59d` | pending | U2 | 2 | `last_succeeded` nil with a completed job inside the window | reproduced | pending | pending |
+| 02-13 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | reads one state at a time, never suspended, and counts a job that moves once | behavioral | `f50cf9b59d` | pending | U2 | 2 | retrying ids `[]`: no state was read | reproduced | pending | pending |
+| 02-14 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | a retry built from the safe args enqueues the same ids | absent feature | `f50cf9b59d` | pending | U2 | 2 | no row to retry (`{:ok, []}`); the retry rule is observable only once rows are read | absent, not counted | pending | pending |
+| 02-15 | PATH-04 | `test/scrypath/oban/inspect_postgres_test.exs` | returns a discarded upsert job from the prefixed table | behavioral | `f50cf9b59d` | pending | U2 | 2 | `{:ok, []}` with the job in `jobs.oban_jobs` | reproduced | pending | pending |
+| 02-16 | PATH-04 | `test/scrypath/oban/inspect_postgres_test.exs` | reads pending, retrying and completed jobs on Postgres | behavioral | `f50cf9b59d` | pending | U2 | 2 | pending ids `[]`, expected the available job | reproduced | pending | pending |
+| 02-17 | PATH-04 | `test/scrypath/operator/status_test.exs` | a hand-built status carries the queue read keys with defaults | absent feature | `f50cf9b59d` | pending | U2 | 2 | the queue section has no `not_observed_reason`, `truncated?` or `truncated_lists` | absent, not counted | pending | pending |
+| 02-18 | PATH-04 | `test/scrypath/operator/status_test.exs` | inline and manual status say the queue was not observed because of the sync mode | absent feature | `f50cf9b59d` | pending | U2 | 2 | no `not_observed_reason: :sync_mode` key | absent, not counted | pending | pending |
+| 02-19 | PATH-04 | `test/scrypath/operator/status_test.exs` | an inspector's queue answer is observed, gives no reason and is not marked cut | absent feature | `f50cf9b59d` | pending | U2 | 2 | no reason or truncation keys on an inspector's answer | absent, not counted | pending | pending |
+| 02-20 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | errors when no instance is running, even though Meilisearch has a failed task | behavioral | `f50cf9b59d` | pending | U2 | 2 | `{:ok, [meilisearch row]}` with the queue unread | reproduced | pending | pending |
+| 02-21 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | errors with the reason for an unsupported engine | behavioral | `f50cf9b59d` | pending | U2 | 2 | `{:ok, []}` for a Dolphin instance | reproduced | pending | pending |
+| 02-22 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | the detailed call keeps the Meilisearch rows and says the queue was not read | absent feature | `f50cf9b59d` | pending | U2 | 2 | `%FailedSyncWorkInspection{}` has no `queue` map | absent, not counted | pending | pending |
+| 02-23 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | the detailed call over a read queue says so and names a cut list | behavioral | `f50cf9b59d` | pending | U2 | 2 | 0 entries with 501 discarded rows | reproduced | pending | pending |
+| 02-24 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | a success older than the newest 100,000 ids is not read and the history says partial | absent feature | `f50cf9b59d` | pending | U2 | 2 | no `truncated?` key to say the history is partial | absent, not counted | pending | pending |
+| 02-25 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | an exhausted time budget returns the timeout error | absent feature | `f50cf9b59d` | pending | U2 | 2 | `{:ok, status}`: there is no read budget | absent, not counted | pending | pending |
+| 02-26 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | a stopped repo is a read error that carries no exception message | behavioral | `f50cf9b59d` | pending | U2 | 2 | `{:ok, status}` with an observed empty queue while the repo is not running | reproduced | pending | pending |
+| 02-27 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | a missing oban_jobs table is a read error | behavioral | `f50cf9b59d` | pending | U2 | 2 | `{:ok, status}` with an observed empty queue and no `oban_jobs` table | reproduced | pending | pending |
+| 02-28 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | an exit while reading is a read error | behavioral | `f50cf9b59d` | pending | U2 | 2 | `{:ok, status}` while the repo exits on every query | reproduced | pending | pending |
+| 02-29 | PATH-04 | `test/scrypath/oban/inspect_test.exs` | returns only the safe args keys and the first line of the last error | absent feature | `f50cf9b59d` | pending | U2 | 2 | no row (`{:ok, []}`); the field rules are observable only once rows are read | absent, not counted | pending | pending |
+| 02-30 | PATH-04 | `test/scrypath/oban/inspect_postgres_test.exs` | a missing table is a read error carrying the Postgres code | behavioral | `f50cf9b59d` | pending | U2 | 2 | `{:ok, status}` with the prefixed table dropped | reproduced | pending | pending |
+| 02-31 | PATH-04 | `test/scrypath/oban/inspect_postgres_test.exs` | a cancelled statement is reported as a timeout | absent feature | `f50cf9b59d` | pending | U2 | 2 | `{:ok, status}`: nothing was queried, so no timeout exists to report | absent, not counted | pending | pending |
+| 02-32 | PATH-04 | `test/scrypath/operator/failed_work_test.exs` | a hand-built inspection defaults to an observed, complete queue | absent feature | `f50cf9b59d` | pending | U2 | 2 | `%FailedSyncWorkInspection{}` has no `queue` key | absent, not counted | pending | pending |
+| 02-33 | PATH-04 | `test/scrypath/operator/failed_work_test.exs` | manual mode says the queue was not observed because of the sync mode | absent feature | `f50cf9b59d` | pending | U2 | 2 | no `queue` map on the detailed result | absent, not counted | pending | pending |
+| 02-34 | PATH-04 | `test/scrypath/operator/failed_work_test.exs` | an inspector's rows come with an observed queue | absent feature | `f50cf9b59d` | pending | U2 | 2 | no `queue` map on the detailed result | absent, not counted | pending | pending |
+| 02-35 | PATH-06 (lead 3) | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.retry retries the Oban job when a Meilisearch task has the same id | behavioral | `f50cf9b59d` | pending | U2 | 2 | `(Mix.Error) scrypath.retry failed: not_retryable` | reproduced | pending | pending |
+| 02-36 | PATH-06 (lead 3) | `test/scrypath/mix_tasks/operator_tasks_test.exs` | the one retryable row wins whatever the order | behavioral | `f50cf9b59d` | pending | U2 | 2 | the Meilisearch row was returned instead of the retryable Oban row | reproduced | pending | pending |
+| 02-37 | PATH-06 (lead 3) | `test/scrypath/mix_tasks/operator_tasks_test.exs` | two retryable rows with one id raise and name both sources | behavioral | `f50cf9b59d` | pending | U2 | 2 | `Expected exception Mix.Error but nothing was raised` | reproduced | pending | pending |
+| 02-38 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.status says the queue was not observed and gives unknown counts | behavioral | `f50cf9b59d` | pending | U2 | 2 | printed `Queue observed: yes` and zero counts with no running instance | reproduced | pending | pending |
+| 02-39 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.failed keeps the Meilisearch rows and says the queue was not observed | behavioral | `f50cf9b59d` | pending | U2 | 2 | the failed list never mentions the unread queue | reproduced | pending | pending |
+| 02-40 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.reconcile says the queue was not observed | behavioral | `f50cf9b59d` | pending | U2 | 2 | the report never mentions the unread queue | reproduced | pending | pending |
+| 02-41 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.retry says the queue was not observed when it finds no row | behavioral | `f50cf9b59d` | pending | U2 | 2 | message was only `no failed work found for id 999` | reproduced | pending | pending |
+| 02-42 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.status says when the queue history it read is complete | absent feature | `f50cf9b59d` | pending | U2 | 2 | no `Queue history:` line | absent, not counted | pending | pending |
+| 02-43 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | a cut queue list prints its count with a plus and the history as partial | absent feature | `f50cf9b59d` | pending | U2 | 2 | printed `Queue pending: 500` for a list marked cut | absent, not counted | pending | pending |
+| 02-44 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | each not-observed reason has plain wording | absent feature | `f50cf9b59d` | pending | U2 | 2 | printed `Queue observed: no` without a reason | absent, not counted | pending | pending |
+| 02-45 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.failed --json carries a queue object | absent feature | `f50cf9b59d` | pending | U2 | 2 | the JSON document has no `queue` key | absent, not counted | pending | pending |
+| 02-46 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | a failed queue read prints a readable message | absent feature | `f50cf9b59d` | pending | U2 | 2 | the message was the inspected error tuple | absent, not counted | pending | pending |
+| 02-47 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | a not-observed error prints a readable message | absent feature | `f50cf9b59d` | pending | U2 | 2 | the message was the inspected error tuple | absent, not counted | pending | pending |
+
+### Guards and negative controls (pass on the red tree)
+
+| Test file | Test | Label |
+|---|---|---|
+| `test/scrypath/oban/inspect_test.exs` | an oban_inspector answers instead of the table | guard |
+| `test/scrypath/oban/inspect_test.exs` | an oban_jobs list, even an empty one, answers instead of the table | guard |
+| `test/scrypath/oban/inspect_test.exs` | inline and manual mode never read the table | guard |
+| `test/scrypath/oban/inspect_postgres_test.exs` | the repo rejects a query Oban did not mark | negative control |
+| `test/scrypath/operator/status_test.exs` | oban mode reports queue state separately from backend state, and the other tests that were already there (an explicit inspector is unchanged) | guard |
+| `test/scrypath/operator/failed_work_test.exs` | the tests that were already there, all with an explicit inspector or a mode without a queue | guard |
+| `test/scrypath/mix_tasks/operator_tasks_test.exs` | with no retryable row the first match is kept | guard |
+| `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.status keeps its queue lines in manual mode | guard |

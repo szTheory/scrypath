@@ -687,4 +687,58 @@ defmodule Scrypath.Operator.FailedWorkTest do
       assert c.version == 1
     end
   end
+
+  describe "queue observation on the detailed result" do
+    test "a hand-built inspection defaults to an observed, complete queue" do
+      inspection = %FailedSyncWorkInspection{
+        entries: [],
+        counts: FailedWork.reason_class_counts([])
+      }
+
+      assert %{
+               queue: %{
+                 observed?: true,
+                 not_observed_reason: nil,
+                 truncated?: false,
+                 truncated_lists: []
+               }
+             } = Map.from_struct(inspection)
+    end
+
+    test "manual mode says the queue was not observed because of the sync mode" do
+      assert {:ok, %FailedSyncWorkInspection{} = inspection} =
+               Scrypath.failed_sync_work(SearchablePost,
+                 backend: Scrypath.Meilisearch,
+                 sync_mode: :manual,
+                 index_prefix: "tenant",
+                 meilisearch_url: "http://localhost:7700",
+                 meilisearch_client: FailedWorkMeilisearchClient,
+                 meilisearch_tasks: [],
+                 reason_class_counts: true
+               )
+
+      assert %{queue: %{observed?: false, not_observed_reason: :sync_mode}} =
+               Map.from_struct(inspection)
+    end
+
+    test "an inspector's rows come with an observed queue" do
+      assert {:ok, %FailedSyncWorkInspection{} = inspection} =
+               Scrypath.failed_sync_work(SearchablePost,
+                 backend: Scrypath.Meilisearch,
+                 sync_mode: :oban,
+                 index_prefix: "tenant",
+                 meilisearch_url: "http://localhost:7700",
+                 meilisearch_client: FailedWorkMeilisearchClient,
+                 meilisearch_tasks: [],
+                 oban: RecordingOban,
+                 oban_queue: :search_sync,
+                 oban_inspector: FailedWorkObanInspector,
+                 oban_jobs: [],
+                 reason_class_counts: true
+               )
+
+      assert %{queue: %{observed?: true, not_observed_reason: nil, truncated?: false}} =
+               Map.from_struct(inspection)
+    end
+  end
 end

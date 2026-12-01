@@ -167,6 +167,62 @@ defmodule Scrypath.Operator.StatusTest do
     assert status.queue.last_succeeded == nil
   end
 
+  test "a hand-built status carries the queue read keys with defaults" do
+    status =
+      Status.new(schema: SearchablePost, mode: :oban, index: "tenant_searchable_post")
+
+    assert %{
+             observed?: false,
+             not_observed_reason: nil,
+             truncated?: false,
+             truncated_lists: []
+           } = status.queue
+  end
+
+  test "inline and manual status say the queue was not observed because of the sync mode" do
+    for mode <- [:inline, :manual] do
+      assert {:ok, status} =
+               Scrypath.sync_status(SearchablePost,
+                 backend: Scrypath.Meilisearch,
+                 sync_mode: mode,
+                 index_prefix: "tenant",
+                 meilisearch_url: "http://localhost:7700",
+                 meilisearch_client: StatusMeilisearchClient,
+                 meilisearch_tasks: []
+               )
+
+      assert %{
+               observed?: false,
+               not_observed_reason: :sync_mode,
+               truncated?: false,
+               truncated_lists: []
+             } = status.queue
+    end
+  end
+
+  test "an inspector's queue answer is observed, gives no reason and is not marked cut" do
+    assert {:ok, status} =
+             Scrypath.sync_status(SearchablePost,
+               backend: Scrypath.Meilisearch,
+               sync_mode: :oban,
+               index_prefix: "tenant",
+               meilisearch_url: "http://localhost:7700",
+               meilisearch_client: StatusMeilisearchClient,
+               meilisearch_tasks: [],
+               oban: Scrypath.SyncTest.ReadyOban,
+               oban_queue: :search_sync,
+               oban_inspector: StatusObanInspector,
+               oban_jobs: []
+             )
+
+    assert %{
+             observed?: true,
+             not_observed_reason: nil,
+             truncated?: false,
+             truncated_lists: []
+           } = status.queue
+  end
+
   test "completed task state preserves validated source ISO precision and offset" do
     source_iso = "2026-10-04T13:02:05.123456-04:00"
 
