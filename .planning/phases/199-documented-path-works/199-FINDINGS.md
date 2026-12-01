@@ -40,6 +40,13 @@ commands are in [199-REPRO.md](199-REPRO.md). Reproduction runs made during disc
 - Question: add that block to 199-04? (yes or no)
 - Until then: check in the host app that no sync jobs are waiting or failed before promoting.
 
+## Found while executing 199-03
+
+| ID | Defect | Reproduced? | How | Disposition | Why not fixed |
+|---|---|---|---|---|---|
+| N4 | An API key limited to exact index names makes `reconcile_sync/2` return `{:task_history_not_visible, %{index_uid: "<index>__reindex"}}` once that name has task history. Reconcile reads the prepared index's history too, and the key cannot see it. Before 199-03 the same call returned ok and showed no history for the prepared index. | yes | ran on `3325525887` against Meilisearch 1.15.2: with a key limited to the live index name, `reconcile_sync/2` was ok while `<name>__reindex` had never had a task and returned the error once it had one; `sync_status/2` stayed ok | documented in the operator and sync guides: the key must cover `<index>__reindex` too | Follows from D-30 as approved: a hidden history is never reported as empty. Showing only the prepared index as unobserved would be new behavior. Revisit with the 199-04 reindex work or on an adopter report. |
+| N5 | Only Search health explains the hidden-history error in words. Failed sync, Sync and index and the Control room render it as the raw error tuple, as they do for other errors they have no sentence for. | yes | ran: LiveView tests assert each screen renders without crashing, and that Failed sync and Sync and index show `task_history_not_visible`; read for the Control room's evidence line | recorded | D-33 covers screens that would become false or crash. Revisit at the milestone-end review. |
+
 ## Deferred ideas (not fixed in Phase 199)
 
 | Item | Evidence | Revisit trigger |
