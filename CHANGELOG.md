@@ -4,6 +4,33 @@ All notable changes to this project will be documented in this file.
 
 Release Please manages versioned entries after this baseline.
 
+## [0.4.0](https://github.com/szTheory/scrypath/compare/scrypath-v0.3.21...scrypath-v0.4.0) (2026-12-01)
+
+
+### Features
+
+* **settings:** add Scrypath.apply_settings/2 to create the index if needed, apply its settings and wait ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+
+
+### Bug Fixes
+
+* **docs:** make the golden path work against a keyed Meilisearch, with filtered and newest-first search ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **operator:** read the Oban queue in oban mode, or say that it was not observed ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **operator:** report a task history the API key cannot see as an error instead of an empty one ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **operator:** report reconcile cutover by index age and count only tasks of the current prepared index ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **operator:** retry the retryable row when a Meilisearch task and an Oban job share an id ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **operator:** stop recommending a reindex from reconcile ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **operator:** succeed past 1,000 tasks by reading each status separately, and flag a partial history ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **ops:** block promotion while the Oban queue was not read, and warn instead on an unsupported Oban engine ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **ops:** say when the queue or the task history could not be read ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **ops:** stop offering to promote a prepared index that is not newer than the live index ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **reindex:** create the live index on a first managed reindex ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **reindex:** remove an older leftover prepared index so that a managed reindex works a second time ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **settings:** compare unordered settings as sets and atoms as strings, so atom ranking rules no longer fail a managed reindex ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **settings:** name commands that exist in the settings drift message ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **settings:** send the fields declared in sortable to Meilisearch ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+* **sync:** send the schema document id as the primary key on every document write ([f43f249](https://github.com/szTheory/scrypath/commit/f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4))
+
 ## [0.3.21](https://github.com/szTheory/scrypath/compare/scrypath-v0.3.20...scrypath-v0.3.21) (2026-11-26)
 
 
