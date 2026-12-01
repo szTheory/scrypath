@@ -595,6 +595,21 @@ defmodule Scrypath.DocsContractTest do
     ])
   end
 
+  test "the sync modes guide bounds what a queue read claims and owns its upgrade note" do
+    assert_contains_all(@guides["guides/sync-modes-and-visibility.md"], [
+      "no failed jobs found in `oban_jobs` at read time",
+      "#### Upgrading from 0.3.21 or earlier",
+      "{:oban_queue_not_observed, reason}",
+      "reason_class_counts: true"
+    ])
+
+    assert_contains_all(@guides["guides/operator-mix-tasks.md"], [
+      "Queue observed: no (<reason>)",
+      "\"not_observed_reason\"",
+      "Queue history: partial"
+    ])
+  end
+
   test "ARCHITECTURE preserves the operational semantics contract" do
     assert_contains_all(@architecture, [
       "create target -> apply settings -> backfill -> optional cutover",

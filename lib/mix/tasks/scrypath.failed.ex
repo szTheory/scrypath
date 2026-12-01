@@ -16,7 +16,8 @@ defmodule Mix.Tasks.Scrypath.Failed do
 
   ## Flags
 
-  - **`--json`** — print a single JSON document to stdout (no `Mix` shell lines).
+  - **`--json`** — print a single JSON document to stdout (no `Mix` shell lines). Its
+    `queue` object says whether the Oban queue was read and whether its history was cut.
   - **`--no-class-summary`** — hide the per-class rollup header on the default human path.
   """
 
@@ -40,32 +41,22 @@ defmodule Mix.Tasks.Scrypath.Failed do
     full_opts =
       runtime_opts ++ OperatorTask.task_history_opt(opts) ++ OperatorTask.test_operator_opts()
 
-    if json? do
-      case Scrypath.failed_sync_work(schema, full_opts ++ [reason_class_counts: true]) do
-        {:ok, %FailedSyncWorkInspection{entries: rows}} ->
-          IO.puts(OperatorTask.failed_work_cli_json(schema, rows))
+    # The detailed call keeps the Meilisearch rows when the Oban queue was not read, and
+    # says that it was not.
+    case Scrypath.failed_sync_work(schema, full_opts ++ [reason_class_counts: true]) do
+      {:ok, %FailedSyncWorkInspection{entries: rows, queue: queue}} when json? ->
+        IO.puts(OperatorTask.failed_work_cli_json(schema, rows, queue))
 
-        {:ok, _} ->
-          OperatorTask.error!(
-            "scrypath.failed",
-            :unexpected_shape_for_json_path
+      {:ok, %FailedSyncWorkInspection{entries: rows, queue: queue}} ->
+        Mix.shell().info(
+          OperatorTask.render_failed_work(schema, rows,
+            include_class_summary: not no_class_summary?,
+            queue: queue
           )
+        )
 
-        {:error, reason} ->
-          OperatorTask.error!("scrypath.failed", reason)
-      end
-    else
-      case Scrypath.failed_sync_work(schema, full_opts) do
-        {:ok, failed_work} ->
-          Mix.shell().info(
-            OperatorTask.render_failed_work(schema, failed_work,
-              include_class_summary: not no_class_summary?
-            )
-          )
-
-        {:error, reason} ->
-          OperatorTask.error!("scrypath.failed", reason)
-      end
+      {:error, reason} ->
+        OperatorTask.error!("scrypath.failed", reason)
     end
   end
 end

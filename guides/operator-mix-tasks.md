@@ -27,6 +27,14 @@ mix scrypath.status MyApp.Blog.Post --backend meilisearch --sync-mode oban --ind
 
 Use it when you need a quick read on backend pending work, backend failures, last successful visibility, and queue backlog in `:oban` mode.
 
+In `:oban` mode the queue lines come from `oban_jobs`, read through the running Oban instance (see [what status and failed work read](sync-modes-and-visibility.md#what-status-and-failed-work-read)):
+
+- `Queue observed: yes` is followed by the counts and by `Queue history: complete` or `Queue history: partial`. A cut list prints its count as `500+`.
+- `Queue observed: no (<reason>)` means the queue was not read, and every queue value prints as `unknown`. The reasons are `no running Oban instance`, `unsupported Oban engine` and `Oban is not available`.
+- A read that fails stops the task with `could not read the Oban queue`.
+
+The task starts your application, including Oban's queue consumers.
+
 ## `mix scrypath.failed`
 
 `mix scrypath.failed` wraps `Scrypath.failed_sync_work/2`.
@@ -45,6 +53,19 @@ mix scrypath.failed MyApp.Blog.Post --backend meilisearch --sync-mode oban --ind
 
 **`--json`** prints a single JSON document to stdout (no `Mix` shell framing). Use **`--no-class-summary`** to hide only the rollup header when piping or grepping row lines.
 
+The task always lists the failed Meilisearch tasks. In `:oban` mode it also prints the `Queue observed:` line, so a list without queued jobs is not mistaken for a clear queue. The JSON document carries the same facts in a `queue` object beside `counts`:
+
+```json
+"queue": {
+  "observed": false,
+  "not_observed_reason": "no_running_instance",
+  "truncated": false,
+  "truncated_lists": []
+}
+```
+
+In `:inline` and `:manual` mode the reason is `sync_mode`.
+
 ## `mix scrypath.retry`
 
 `mix scrypath.retry` wraps `Scrypath.retry_sync_work/2`.
@@ -54,6 +75,8 @@ mix scrypath.retry MyApp.Blog.Post --id 601 --backend meilisearch --sync-mode ob
 ```
 
 Retry stays explicit. You must pass a concrete failed-work id. The task does not invent recovery targets or synthesize new retry semantics on its own.
+
+An id is unique only within its source, so a Meilisearch task and an Oban job can share one. The task retries the one row with that id that is retryable. If two retryable rows share the id, it retries nothing and names their sources. When no row matches and the Oban queue was not read, the message says so.
 
 ## `mix scrypath.reconcile`
 

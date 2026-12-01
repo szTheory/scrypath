@@ -106,7 +106,7 @@ defmodule Scrypath.CLI.OperatorTask do
 
   # An id is unique only within its source: a Meilisearch task and an Oban job can share
   # one. Among the rows with the id, the retryable one is the one a retry can act on.
-  def find_failed_work!(failed_work, id) do
+  def find_failed_work!(failed_work, id, queue \\ nil) do
     matches = Enum.filter(failed_work, &(to_string(&1.id) == to_string(id)))
 
     case Enum.filter(matches, & &1.retryable?) do
@@ -114,7 +114,8 @@ defmodule Scrypath.CLI.OperatorTask do
         work
 
       [] ->
-        List.first(matches) || Mix.raise("no failed work found for id #{id}")
+        List.first(matches) ||
+          Mix.raise("no failed work found for id #{id}#{unread_queue_note(queue)}")
 
       several ->
         Mix.raise(
@@ -126,7 +127,7 @@ defmodule Scrypath.CLI.OperatorTask do
 
   def retry_action_from_report!(%Reconcile{} = report, id) do
     report.failed_work
-    |> find_failed_work!(id)
+    |> find_failed_work!(id, report.status.queue)
     |> FailedWork.recovery_action()
     |> case do
       %RecoveryAction{} = action -> action
@@ -143,29 +144,25 @@ defmodule Scrypath.CLI.OperatorTask do
   end
 
   def render_status(%Status{} = status) do
-    [
-      "Schema: #{inspect(status.schema)}",
-      "Mode: #{status.mode}",
-      "Index: #{status.index}",
-      "Backend pending: #{length(status.backend.pending)}",
-      "Backend failed: #{length(status.backend.failed)}",
-      "Backend last succeeded: #{format_state(status.backend.last_succeeded)}",
-      "Queue observed: #{yes_no(status.queue.observed?)}",
-      "Queue pending: #{length(status.queue.pending)}",
-      "Queue retrying: #{length(status.queue.retrying)}",
-      "Queue failed: #{length(status.queue.failed)}",
-      "Queue last succeeded: #{format_state(status.queue.last_succeeded)}"
-    ]
+    ([
+       "Schema: #{inspect(status.schema)}",
+       "Mode: #{status.mode}",
+       "Index: #{status.index}",
+       "Backend pending: #{length(status.backend.pending)}",
+       "Backend failed: #{length(status.backend.failed)}",
+       "Backend last succeeded: #{format_state(status.backend.last_succeeded)}"
+     ] ++ queue_status_lines(status))
     |> Enum.join("\n")
   end
 
   def render_failed_work(schema, failed_work, opts \\ []) do
     include_summary? = Keyword.get(opts, :include_class_summary, true)
 
-    header = [
-      "Schema: #{inspect(schema)}",
-      "Failed work: #{length(failed_work)}"
-    ]
+    header =
+      [
+        "Schema: #{inspect(schema)}",
+        "Failed work: #{length(failed_work)}"
+      ] ++ queue_observation_lines(Keyword.get(opts, :queue))
 
     rollup =
       if include_summary? and failed_work != [] do
@@ -183,13 +180,13 @@ defmodule Scrypath.CLI.OperatorTask do
   end
 
   @doc false
-  def failed_work_cli_json(schema, failed_work) when is_list(failed_work) do
+  def failed_work_cli_json(schema, failed_work, queue) when is_list(failed_work) do
     failed_work
-    |> failed_work_public_map(schema)
+    |> failed_work_public_map(schema, queue)
     |> Jason.encode!()
   end
 
-  defp failed_work_public_map(failed_work, schema) do
+  defp failed_work_public_map(failed_work, schema, queue) do
     counts = FailedWork.reason_class_counts(failed_work)
 
     %{
@@ -199,7 +196,18 @@ defmodule Scrypath.CLI.OperatorTask do
         "version" => counts.version,
         "total" => counts.total,
         "by_class" => reason_class_counts_to_string_map(counts)
-      }
+      },
+      "queue" => queue_public_map(queue)
+    }
+  end
+
+  defp queue_public_map(queue) do
+    %{
+      "observed" => queue.observed?,
+      "not_observed_reason" =>
+        if(queue.not_observed_reason, do: Atom.to_string(queue.not_observed_reason)),
+      "truncated" => queue.truncated?,
+      "truncated_lists" => Enum.map(queue.truncated_lists, &Atom.to_string/1)
     }
   end
 
@@ -265,6 +273,7 @@ defmodule Scrypath.CLI.OperatorTask do
        "Drift signals: #{format_list(report.drift_signals)}",
        "Failed work count: #{length(report.failed_work)}"
      ] ++
+       queue_observation_lines(report.status.queue) ++
        rollup ++
        [
          "Recommended actions: #{format_list(actions)}",
@@ -353,11 +362,92 @@ defmodule Scrypath.CLI.OperatorTask do
     end
   end
 
+  # In `:oban` mode the four queue values are unknown when the queue was not read: a zero
+  # would say there is nothing there.
+  defp queue_status_lines(%Status{mode: :oban, queue: %{observed?: false} = queue}) do
+    [
+      queue_observed_line(queue),
+      "Queue pending: unknown",
+      "Queue retrying: unknown",
+      "Queue failed: unknown",
+      "Queue last succeeded: unknown"
+    ]
+  end
+
+  defp queue_status_lines(%Status{mode: mode, queue: queue}) do
+    [
+      queue_observed_line(queue),
+      "Queue pending: #{queue_count(queue, :pending)}",
+      "Queue retrying: #{queue_count(queue, :retrying)}",
+      "Queue failed: #{queue_count(queue, :failed)}",
+      "Queue last succeeded: #{format_queue_success(queue)}"
+    ] ++ if(mode == :oban, do: queue_history_lines(queue), else: [])
+  end
+
+  # Nothing is added for `:inline` and `:manual`, which do not use the queue.
+  defp queue_observation_lines(nil), do: []
+  defp queue_observation_lines(%{not_observed_reason: :sync_mode}), do: []
+
+  defp queue_observation_lines(queue),
+    do: [queue_observed_line(queue) | queue_history_lines(queue)]
+
+  defp queue_observed_line(%{observed?: true}), do: "Queue observed: yes"
+
+  defp queue_observed_line(queue),
+    do: "Queue observed: no#{reason_suffix(Map.get(queue, :not_observed_reason))}"
+
+  defp queue_history_lines(%{observed?: true} = queue) do
+    ["Queue history: #{if Map.get(queue, :truncated?), do: "partial", else: "complete"}"]
+  end
+
+  defp queue_history_lines(_queue), do: []
+
+  # A cut list holds only the newest jobs, so its length is a lower bound.
+  defp queue_count(queue, list) do
+    count = length(Map.fetch!(queue, list))
+    if list in Map.get(queue, :truncated_lists, []), do: "#{count}+", else: "#{count}"
+  end
+
+  # With a partial history, no success found does not mean there was none.
+  defp format_queue_success(%{last_succeeded: nil, truncated?: true}), do: "unknown"
+  defp format_queue_success(queue), do: format_state(queue.last_succeeded)
+
+  defp unread_queue_note(%{observed?: false} = queue) do
+    case Map.get(queue, :not_observed_reason) do
+      :sync_mode -> ""
+      reason -> "; the Oban queue was not observed#{reason_suffix(reason)}"
+    end
+  end
+
+  defp unread_queue_note(_queue), do: ""
+
+  defp reason_suffix(reason) when reason in [nil, :sync_mode], do: ""
+  defp reason_suffix(reason), do: " (#{queue_reason_text(reason)})"
+
+  defp queue_reason_text(:no_running_instance), do: "no running Oban instance"
+  defp queue_reason_text(:unsupported_engine), do: "unsupported Oban engine"
+  defp queue_reason_text(:oban_not_available), do: "Oban is not available"
+  defp queue_reason_text(reason), do: to_string(reason)
+
   defp format_reason(:index_not_found), do: "index not found"
+
+  defp format_reason({:oban_queue_not_observed, reason}),
+    do: "the Oban queue was not read#{reason_suffix(reason)}"
+
+  defp format_reason({:oban_queue_read_failed, %{code: :timeout}}),
+    do: "could not read the Oban queue: the read timed out"
+
+  defp format_reason({:oban_queue_read_failed, %{code: code} = info}),
+    do: "could not read the Oban queue (#{read_failure_detail(code, Map.get(info, :exception))})"
 
   defp format_reason(reason) when is_atom(reason), do: Atom.to_string(reason)
   defp format_reason(reason) when is_binary(reason), do: reason
   defp format_reason(reason), do: inspect(reason)
+
+  # A code or an exception name, never an exception message.
+  defp read_failure_detail(nil, nil), do: "unknown error"
+  defp read_failure_detail(nil, exception), do: inspect(exception)
+  defp read_failure_detail(code, _exception), do: to_string(code)
 
   defp format_list([]), do: "none"
   defp format_list(values), do: Enum.join(values, ", ")

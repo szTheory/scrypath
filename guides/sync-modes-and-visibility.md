@@ -149,6 +149,47 @@ Oban mode now needs a repo, either passed as `repo:` when you sync or configured
 
 Identical pending jobs are deduplicated. One narrow race remains: if two jobs for the same record load it at nearly the same moment, the one that finishes last wins, even if it loaded a moment earlier. Meilisearch has no conditional write to reject it, so the next change to that record corrects the document. Use a backfill when you need to settle a burst of concurrent writes immediately.
 
+### What status and failed work read
+
+`Scrypath.sync_status/2`, `Scrypath.failed_sync_work/2`, `Scrypath.reconcile_sync/2` and the Mix tasks that wrap them read the schema's jobs from `oban_jobs` through the running Oban instance named by `oban:`. The repo and the table prefix come from that instance, so there is nothing else to configure. The Basic engine (Postgres) and the Lite engine (SQLite) are read.
+
+When the queue was read, an empty failed list claims one thing: no failed jobs found in `oban_jobs` at read time. It is not a history. Oban's pruner deletes completed, cancelled and discarded jobs older than `max_age`, which defaults to 60 seconds, so a job that failed a few minutes ago may already be gone. Keep finished jobs long enough to see them, for example for seven days:
+
+```elixir
+config :my_app, Oban,
+  plugins: [{Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 7}]
+```
+
+What the read covers:
+
+- Upsert and delete jobs for the schema's current index name, so jobs queued under another index prefix are not listed. A related-record job (`Scrypath.sync_related/3`) is listed under the schema that declares the fan-out. Queue names do not matter.
+- Each job state is read newest first, at most 500 jobs. A longer list is cut and reported (`truncated?` and `truncated_lists`; the Mix tasks print `500+` and `Queue history: partial`). The last success is looked for among the newest 100,000 job ids.
+- A failed row carries the job args a retry needs and the first line of the last error, cut at 500 characters. The Meilisearch URL and the document snapshots of older jobs are left out of the args, and stack frames are dropped. The error line is passed on as Oban stored it, so it can repeat what the backend said.
+
+When the queue is not read, status reports `queue.observed?: false` with a `not_observed_reason` instead of an empty queue:
+
+| `not_observed_reason` | When |
+|---|---|
+| `:no_running_instance` | no Oban instance with that name runs where the call is made, for example in a release `eval`, on a node without Oban, or with a wrong `oban:` name |
+| `:unsupported_engine` | the instance runs another engine, such as Dolphin (MySQL) or an Oban Pro engine; Scrypath has not verified those |
+| `:oban_not_available` | Oban is not part of the application |
+| `:sync_mode` | `:inline` and `:manual` do not use the queue |
+
+`Scrypath.sync_status/2` and `Scrypath.reconcile_sync/2` still succeed then. The plain `Scrypath.failed_sync_work/2` call returns `{:error, {:oban_queue_not_observed, reason}}`, even if Meilisearch has failed tasks, because a list without the queue's rows would read as a clear queue. Pass `reason_class_counts: true` to get the Meilisearch rows together with a `queue` map that says what was read.
+
+A read that is tried and fails, for example a missing table, a permission error, a database that is down, one query taking more than two seconds or the whole read more than five, returns `{:error, {:oban_queue_read_failed, %{exception: module, code: atom}}}` from all three calls. Either value can be `nil`, and the exception message is left out.
+
+The Mix tasks start your application, including Oban's queue consumers, so jobs can start inside that short-lived VM and be left `executing` when it exits. In a release `eval`, do not start the whole application just to get a queue reading: without a running instance the queue is reported as not observed.
+
+#### Upgrading from 0.3.21 or earlier
+
+This behavior needs Scrypath 0.4.0 or later. Earlier versions reported an observed, empty queue in `:oban` mode without reading it, unless you supplied the jobs yourself.
+
+- `:oban` status and failed work now query `oban_jobs`. You may see retrying and failed jobs, and retry offers, for work that failed before the upgrade and is still in the table.
+- Status may now say the queue was not observed, with the reason.
+- The plain `Scrypath.failed_sync_work/2` call now returns `{:error, {:oban_queue_not_observed, reason}}` when the queue was not read. Use `reason_class_counts: true` to keep the Meilisearch rows.
+- A queue read that fails is now an error.
+
 ## `:manual`
 
 Use `:manual` when operators or migration workflows should hold the next step explicitly.
