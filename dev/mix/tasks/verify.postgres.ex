@@ -40,11 +40,11 @@ defmodule Mix.Tasks.Verify.Postgres do
       OptionParser.parse(args, strict: [skip_integration: :boolean])
 
     if opts[:skip_integration] do
-      Mix.shell().info("==> Skipping Postgres suites (--skip-integration)")
+      Mix.shell().info("==> Skipping Postgres loader suite (--skip-integration)")
     else
       ensure_postgres_env!()
 
-      Mix.shell().info("==> Running Postgres suites")
+      Mix.shell().info("==> Running Postgres loader suite")
 
       for path <- @postgres_tests do
         Mix.shell().info("==>   #{path}")
