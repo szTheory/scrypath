@@ -360,6 +360,21 @@ not in a browser. Nothing was pushed.
 | Sync and index, promotion notice on an unsupported engine | New warning state (title and text above); the promote button is enabled |
 | Help, Zero-downtime reindexing | New paragraph on the unread-queue block and its exception; "while sync work is pending or failed" became "while the checks find sync work pending or failed" |
 
+**Lanes on `822acaeeb4`.**
+
+| Lane | Result |
+|---|---|
+| `mix format --check-formatted`, root and `scrypath_ops` | pass |
+| ScrypathOps promotion eligibility, sync drift, shell contract, a11y contract and copy rules files | 136 tests, 0 failures |
+| `mix test test/release test/scrypath/docs_contract_test.exs` | 268 tests, 0 failures (3 excluded) |
+| `PGPORT=5434 mix verify.ops_ui` | pass: dependency boundary 3 tests; ScrypathOps 2 doctests and 855 tests, 0 failures; 222 s; the local Postgres logged `too many clients already` again |
+| `node scripts/ci/ui_literal_policy.cjs` | exit 0 |
+| branch guard (home paths, account name, protected files) | pass |
+
+Not rerun for this change, so not claimed for it: keyed `mix verify.backend`, `mix verify.core`,
+`mix verify.package` (two guides changed), credo, dialyzer, the mounted lane and hosted CI. 199-05's mirror is
+next. The task-scoped Postgres container and network were removed; no volume was left.
+
 **Open, not changed here.**
 
 - The confirmation dialog does not repeat the warning. The notice stays on the page behind it.

@@ -577,4 +577,5 @@ so they are not D-43 rows. Their failing run is by hand against an extracted cop
 |---|---|---|
 | G14 | keyed `mix verify.backend` with Postgres | green on `58a551ff25` and again on `5ee52f246e`: live files 6, 7, 1, 1 and 10 tests, then `reindex_live_test.exs` with 8 on the first head and 10 on the second; Postgres 1 property and 15 tests, plus 5 |
 | G15 | `PGPORT=5434 mix verify.ops_ui` | green on `58a551ff25`: dependency boundary 3 tests; ScrypathOps 2 doctests and 848 tests, 0 failures |
+| G17 | `PGPORT=5434 mix verify.ops_ui`, after the D-55 change | green on `822acaeeb4`: dependency boundary 3 tests; ScrypathOps 2 doctests and 855 tests, 0 failures |
 
