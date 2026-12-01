@@ -33,10 +33,24 @@ After settings are applied and the Meilisearch task is waited on, managed reinde
 - Declared settings are `resolve/2` + `translate_settings/1` (wire-shaped map).
 - Applied settings are read with the Meilisearch client’s settings GET helper.
 - Comparison is **declared-subset-of-applied**: only keys Scrypath declared are compared. Extra keys returned by Meilisearch (for example default `rankingRules` when you did not declare ranking rules) are not treated as drift.
+- `sortableAttributes`, `stopWords`, `separatorTokens`, `nonSeparatorTokens` and `dictionary` compare as sets, because Meilisearch stores them as sets: order and duplicates do not count. Every other key is exact and ordered. An atom compares equal to the string the server returns.
 - Drift returns `{:error, {:settings_drift, [{key, declared, actual}]}}` with wire-style keys (typically binary camelCase).
 - A missing index maps to `{:error, :index_not_found}` (404 bodies are not propagated).
 
+`resolve/2` also adds the schema's `sortable:` fields to `sortable_attributes`: entries you list under `settings:` stay as written and in order, and each declared field not already listed is appended. `filterable:` works the same way. A schema without `sortable:` sends no sortable key, so a value set directly on the server is left alone. Do not repeat `sortable:` fields under `settings:`.
+
 Settings drift is not cosmetic. If a field is missing from `filterableAttributes`, filters that look correct in Phoenix can fail or silently narrow the wrong way at the search backend. If a sortable or searchable field changed, a live-index patch may be too risky for production data. Prefer managed reindex when the search contract changed broadly.
+
+## Upgrading from 0.3.21 or earlier
+
+`Scrypath.apply_settings/2` and the sortable behavior below need Scrypath 0.4.0 or later.
+
+- **Declared `sortable:` fields are now sent to Meilisearch.** They take effect at the next `Scrypath.apply_settings/2` or `Scrypath.reindex/2`; upgrading the package alone changes nothing on the server. Until then `mix scrypath.settings.diff` reports them as drift and exits 2.
+- **An apply replaces the index's sortable attributes** with the `sortable:` fields plus any you list under `settings:`, so attributes you added directly in Meilisearch are removed. Run `mix scrypath.settings.read MyApp.Blog.Post` first and add the ones you need to `sortable:`. An index whose schema declares no sortable fields is left alone.
+- To stop a field being sortable, remove it from `sortable:`. An empty `settings: %{sortable_attributes: []}` does not remove declared fields.
+- Changing sortable attributes makes Meilisearch rebuild index data. On a large index, apply at a quiet time or use a managed reindex.
+- Drift checks now ignore order and duplicates in sortable attributes, stop words, separator tokens, non-separator tokens and the dictionary, and treat atoms and strings as equal. A schema with `ranking_rules: [:words, ...]` no longer fails managed reindex verification; if you added `skip_settings_verification?: true` for that, remove it.
+- `Scrypath.apply_settings/2` reads the index before it applies settings, so its API key needs `indexes.get`.
 
 ## Settings impact posture
 

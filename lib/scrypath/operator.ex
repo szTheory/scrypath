@@ -42,21 +42,31 @@ defmodule Scrypath.Operator do
     {rollup?, operator_opts} = Keyword.pop(operator_opts, :reason_class_counts, false)
     config = Config.resolve!(runtime_opts)
 
-    case FailedWork.list(schema_module, config, operator_opts) do
-      {:ok, rows} when rollup? == true ->
-        {:ok,
-         %FailedSyncWorkInspection{
-           entries: rows,
-           counts: FailedWork.reason_class_counts(rows)
-         }}
-
-      {:ok, rows} ->
-        {:ok, rows}
-
-      {:error, _} = err ->
-        err
+    with {:ok, found} <- FailedWork.fetch(schema_module, config, operator_opts) do
+      failed_sync_work_result(found, rollup? == true, Keyword.fetch!(config, :sync_mode))
     end
   end
+
+  defp failed_sync_work_result(%{rows: rows} = found, true, _mode) do
+    {:ok,
+     %FailedSyncWorkInspection{
+       entries: rows,
+       counts: FailedWork.reason_class_counts(rows),
+       backend: found.backend,
+       queue: found.queue
+     }}
+  end
+
+  # A plain list cannot say that the queue was not read, and in `:oban` mode a list
+  # without the queue's rows would read as "no queued work failed".
+  defp failed_sync_work_result(
+         %{queue: %{observed?: false, not_observed_reason: reason}},
+         false,
+         :oban
+       ),
+       do: {:error, {:oban_queue_not_observed, reason}}
+
+  defp failed_sync_work_result(%{rows: rows}, false, _mode), do: {:ok, rows}
 
   @spec retry_sync_work(FailedWork.t() | RecoveryAction.t(), keyword()) ::
           {:ok, map()} | {:error, term()}

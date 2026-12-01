@@ -154,7 +154,7 @@ defmodule ScrypathOpsWeb.FixturesTracerTest do
     test "an outcome that differs from the scenario's expectation is unexpected_outcome", %{
       scenario: scenario
     } do
-      planted = %{scenario | expect: %{sync_status: {:error, :task_history_truncated}}}
+      planted = %{scenario | expect: %{sync_status: {:error, :transport_error}}}
 
       assert {:error, problems} = Check.run(scenarios: [planted])
       assert {@scenario_id, {:unexpected_outcome, :sync_status, :ok}} in problems

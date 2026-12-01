@@ -134,6 +134,10 @@ defmodule Scrypath.LiveOperatorVerificationTest do
       }
     ])
 
+    # Reconcile compares the prepared index with the live one, so the live one comes first.
+    MeilisearchIntegration.create_index!(live_index, "id")
+    live_before = MeilisearchIntegration.fetch_index!(live_index)
+
     assert {:ok, %{target_index: ^target_index, cutover: false}} =
              Scrypath.reindex(QueryablePost,
                backend: Scrypath.Meilisearch,
@@ -146,7 +150,7 @@ defmodule Scrypath.LiveOperatorVerificationTest do
              )
 
     assert MeilisearchIntegration.index_exists?(target_index)
-    refute MeilisearchIntegration.index_exists?(live_index)
+    assert MeilisearchIntegration.fetch_index!(live_index) == live_before
 
     deadline = System.monotonic_time(:millisecond) + 10_000
 
@@ -182,7 +186,7 @@ defmodule Scrypath.LiveOperatorVerificationTest do
     assert reindex.task_state in [:pending, :completed]
     assert reindex.cutover == :not_started
     assert MeilisearchIntegration.index_exists?(target_index)
-    refute MeilisearchIntegration.index_exists?(live_index)
+    assert MeilisearchIntegration.fetch_index!(live_index) == live_before
   end
 
   @tag :bounded_repair
@@ -457,6 +461,119 @@ defmodule Scrypath.LiveOperatorVerificationTest do
 
     assert IntegrationRepo.get!(QueryablePost, source_only.id) == source_only_before
     assert IntegrationRepo.get!(QueryablePost, visible_control.id) == visible_control_before
+  end
+
+  describe "history past 1,000 tasks" do
+    setup do
+      prefix = MeilisearchIntegration.unique_prefix("scrypath-history")
+      index = "#{prefix}_queryable_post"
+
+      on_exit(fn -> MeilisearchIntegration.delete_indexes([index, "#{index}__reindex"]) end)
+
+      %{history_prefix: prefix, history_index: index}
+    end
+
+    @tag timeout: 180_000
+    test "status, failed work and reconcile return one older failure above 1,200 additions", %{
+      history_prefix: prefix,
+      history_index: index
+    } do
+      failed_uid = seed_older_failure!(index)
+
+      last_uid =
+        1..1_200
+        |> Task.async_stream(
+          fn id ->
+            MeilisearchIntegration.submit_task!("/indexes/#{index}/documents", [%{"id" => id}])
+          end,
+          max_concurrency: 16,
+          timeout: 30_000
+        )
+        |> Enum.map(fn {:ok, uid} -> uid end)
+        |> Enum.max()
+
+      assert %{"status" => "succeeded"} =
+               MeilisearchIntegration.await_finished_task!(last_uid, 120_000)
+
+      options = sync_options(prefix)
+
+      assert {:ok, status} = Scrypath.sync_status(QueryablePost, options)
+      assert [%{id: ^failed_uid, state: :failed}] = status.backend.failed
+      assert %{truncated?: true, truncated_lists: []} = status.backend
+
+      assert {:ok, [%{id: ^failed_uid}]} = Scrypath.failed_sync_work(QueryablePost, options)
+
+      assert {:ok, inspection} =
+               Scrypath.failed_sync_work(QueryablePost, options ++ [reason_class_counts: true])
+
+      assert [%{id: ^failed_uid}] = inspection.entries
+      assert %{truncated?: true, truncated_lists: []} = inspection.backend
+
+      assert {:ok, report} = Scrypath.reconcile_sync(QueryablePost, options)
+      assert [%{id: ^failed_uid}] = report.failed_work
+      assert %{truncated?: true, truncated_lists: []} = report.status.backend
+    end
+
+    test "a key scoped to other indexes gets an error, never an empty history", %{
+      history_prefix: prefix,
+      history_index: index
+    } do
+      MeilisearchIntegration.require_keyed_server!()
+      seed_older_failure!(index)
+
+      %{uid: key_uid, key: key} =
+        MeilisearchIntegration.create_scoped_key!(["tasks.get"], ["#{prefix}-elsewhere*"])
+
+      on_exit(fn -> MeilisearchIntegration.delete_key!(key_uid) end)
+
+      options = Keyword.put(sync_options(prefix), :meilisearch_api_key, key)
+
+      assert {:error, {:task_history_not_visible, %{index_uid: ^index}}} =
+               Scrypath.sync_status(QueryablePost, options)
+
+      assert {:error, {:task_history_not_visible, %{index_uid: ^index}}} =
+               Scrypath.failed_sync_work(QueryablePost, options)
+
+      assert {:error, {:task_history_not_visible, %{index_uid: ^index}}} =
+               Scrypath.reconcile_sync(QueryablePost, options)
+    end
+
+    test "a key that includes the index reads its history", %{
+      history_prefix: prefix,
+      history_index: index
+    } do
+      MeilisearchIntegration.require_keyed_server!()
+      failed_uid = seed_older_failure!(index)
+
+      %{uid: key_uid, key: key} =
+        MeilisearchIntegration.create_scoped_key!(["tasks.get"], [index])
+
+      on_exit(fn -> MeilisearchIntegration.delete_key!(key_uid) end)
+
+      options = Keyword.put(sync_options(prefix), :meilisearch_api_key, key)
+
+      assert {:ok, status} = Scrypath.sync_status(QueryablePost, options)
+      assert [%{id: ^failed_uid, state: :failed}] = status.backend.failed
+    end
+  end
+
+  # One failed task, finished before anything else is queued on the index. A space and `!`
+  # are not allowed in a document id, so the server accepts the task and then fails it.
+  defp seed_older_failure!(index) do
+    creation =
+      MeilisearchIntegration.submit_task!("/indexes", %{"uid" => index, "primaryKey" => "id"})
+
+    assert %{"status" => "succeeded"} = MeilisearchIntegration.await_finished_task!(creation)
+
+    uid =
+      MeilisearchIntegration.submit_task!("/indexes/#{index}/documents", [
+        %{"id" => "not a valid id!"}
+      ])
+
+    assert %{"status" => "failed", "error" => %{"code" => "invalid_document_id"}} =
+             MeilisearchIntegration.await_finished_task!(uid)
+
+    uid
   end
 
   defp sync_options(prefix) do

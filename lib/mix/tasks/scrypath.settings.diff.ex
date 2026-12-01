@@ -121,7 +121,9 @@ defmodule Mix.Tasks.Scrypath.Settings.Diff do
 
     header <>
       Enum.join(rows, "\n") <>
-      "\nSet settings: %{...} on the schema OR run `mix scrypath.reindex #{inspect(schema)}` to re-apply.\n"
+      "\nChange the schema to match the index, or apply the declared settings with " <>
+      "Scrypath.apply_settings/2: `Scrypath.apply_settings(#{inspect(schema)})`.\n" <>
+      "See guides/drift-recovery.md.\n"
   end
 
   defp emit_parity(schema, index, opts) do

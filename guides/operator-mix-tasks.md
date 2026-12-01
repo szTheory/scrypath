@@ -14,6 +14,7 @@ The task layer accepts the same runtime options Scrypath already understands:
 - `--meilisearch-url http://127.0.0.1:7700`
 - `--oban MyApp.Oban`
 - `--oban-queue search_sync`
+- `--task-history-limit 1000` (how many Meilisearch tasks of each status to read)
 
 Keep backend-native search under `Scrypath.Meilisearch.*`. The operator tasks are for visibility and recovery, not a second search product surface.
 
@@ -26,6 +27,20 @@ mix scrypath.status MyApp.Blog.Post --backend meilisearch --sync-mode oban --ind
 ```
 
 Use it when you need a quick read on backend pending work, backend failures, last successful visibility, and queue backlog in `:oban` mode.
+
+The backend lines come from the [Meilisearch task history](sync-modes-and-visibility.md#backend-task-history) of document additions and deletions, read one status at a time. A `Backend history:` line always follows the counts:
+
+- `Backend history: complete` means every such task Meilisearch still retains for the index was read.
+- `Backend history: partial (read the newest N tasks of each status)` means older tasks were left out. This is normal on a busy index and does not mean something is wrong.
+- A cut list prints its count as `1000+`. When the history is partial but neither the pending nor the failed list was cut, the line ends with `; pending and failed lists are complete`.
+
+In `:oban` mode the queue lines come from `oban_jobs`, read through the running Oban instance (see [what status and failed work read](sync-modes-and-visibility.md#what-status-and-failed-work-read)):
+
+- `Queue observed: yes` is followed by the counts and by `Queue history: complete` or `Queue history: partial`. A cut list prints its count as `500+`.
+- `Queue observed: no (<reason>)` means the queue was not read, and every queue value prints as `unknown`. The reasons are `no running Oban instance`, `unsupported Oban engine` and `Oban is not available`.
+- A read that fails stops the task with `could not read the Oban queue`.
+
+The task starts your application, including Oban's queue consumers.
 
 ## `mix scrypath.failed`
 
@@ -45,6 +60,25 @@ mix scrypath.failed MyApp.Blog.Post --backend meilisearch --sync-mode oban --ind
 
 **`--json`** prints a single JSON document to stdout (no `Mix` shell framing). Use **`--no-class-summary`** to hide only the rollup header when piping or grepping row lines.
 
+The task always lists the failed Meilisearch tasks, and prints the `Backend history:` line. When only successful, unfinished or cancelled tasks were cut, a partial line ends with `; every failed task was read`. When the failed list itself was cut, the count prints as `Failed work: 1000+` and the class rollup covers the listed rows only.
+
+In `:oban` mode it also prints the `Queue observed:` line, so a list without queued jobs is not mistaken for a clear queue. The JSON document carries the same facts in `backend` and `queue` objects beside `counts`:
+
+```json
+"backend": {
+  "truncated": true,
+  "truncated_lists": []
+},
+"queue": {
+  "observed": false,
+  "not_observed_reason": "no_running_instance",
+  "truncated": false,
+  "truncated_lists": []
+}
+```
+
+In `:inline` and `:manual` mode the reason is `sync_mode`.
+
 ## `mix scrypath.retry`
 
 `mix scrypath.retry` wraps `Scrypath.retry_sync_work/2`.
@@ -55,6 +89,8 @@ mix scrypath.retry MyApp.Blog.Post --id 601 --backend meilisearch --sync-mode ob
 
 Retry stays explicit. You must pass a concrete failed-work id. The task does not invent recovery targets or synthesize new retry semantics on its own.
 
+An id is unique only within its source, so a Meilisearch task and an Oban job can share one. The task retries the one row with that id that is retryable. If two retryable rows share the id, it retries nothing and names their sources. When no row matches and the Oban queue was not read, the message says so.
+
 ## `mix scrypath.reconcile`
 
 `mix scrypath.reconcile` wraps `Scrypath.reconcile_sync/2`.
@@ -63,13 +99,27 @@ Retry stays explicit. You must pass a concrete failed-work id. The task does not
 mix scrypath.reconcile MyApp.Blog.Post --backend meilisearch --sync-mode oban --index-prefix tenant
 ```
 
-By default it is report-first. It prints drift signals, failed-work count, a **`Failed work by class:`** rollup aligned with the same rows, recommended actions, and target-index visibility when a rebuild is in progress.
+By default it is report-first. It prints drift signals, failed-work count, a **`Failed work by class:`** rollup aligned with the same rows, recommended actions, and target-index visibility when a rebuild is in progress. It prints the same `Backend history:` line as `mix scrypath.status`. When older failed or cancelled Meilisearch tasks, or failed or retrying jobs, were left out, the count line reads `Failed work: N+`.
+
+The `Reindex` lines describe the prepared index, `<index>__reindex` unless you pass `--target-index`:
+
+- `Reindex cutover: completed` means it is not newer than the live index. It holds the previous data, or it was never newer than what is live, so promoting it would put older data back. `not_started` means it is newer.
+- `Reindex task state:` covers the tasks queued since that index was created. Older history under the same name does not count.
+- When either index cannot be read, the report shows the prepared index as not observed: the state reads `pending` while a task is queued and `idle` otherwise.
+
+Recommended actions are retries and a backfill. A reindex is never recommended; while the prepared index has queued work, no backfill is recommended either. Run `Scrypath.reindex/2` from your application when the index settings or document shape changed.
+
+ScrypathOps blocks promoting a prepared index that is not newer than the live one. With `sync_mode: :oban` it also blocks promotion while the Oban queue was not read, because pending and failed sync jobs are then unknown. `:inline` and `:manual` mode are not affected.
+
+One unread queue does not block: an Oban engine that Scrypath does not read, meaning any engine other than `Oban.Engines.Basic` or `Oban.Engines.Lite`, such as Dolphin (MySQL) or an Oban Pro engine. Promotion stays available there, and the screen says the queue was not checked. Pending and failed sync jobs are unknown, so check your Oban jobs before you promote. The other blocks still apply. ScrypathOps learns the engine from the running Oban instance, so where it runs without that instance, promotion stays blocked.
+
+An API key for reconcile needs `tasks.get` and `indexes.get`, and it must cover `<index>__reindex` as well as the schema's index: a key limited to exact index names needs both names.
 
 To mutate, request one explicit action from the report:
 
 ```bash
 mix scrypath.reconcile MyApp.Blog.Post --action retry --id 601 --backend meilisearch --sync-mode oban --index-prefix tenant
-mix scrypath.reconcile MyApp.Blog.Post --action reindex --backend meilisearch --sync-mode manual --index-prefix tenant
+mix scrypath.reconcile MyApp.Blog.Post --action backfill --backend meilisearch --sync-mode manual --index-prefix tenant
 ```
 
 That keeps `Scrypath.reconcile_sync/2` honest: it reports first and only mutates when you ask for a concrete action.
@@ -94,6 +144,19 @@ mix scrypath.index.contract_drift MyApp.Blog.Post --json
 ```
 
 **`--json`** prints one JSON document (the `%Scrypath.Operator.IndexContractDrift.Report{}` encoding). Exit codes mirror **`mix scrypath.settings.diff`**: `0` when every dimension matches, `2` when the comparison completes with mismatches, `1` when the comparison cannot be completed. This task does not apply settings, enqueue work, or mutate documents.
+
+## Upgrading from 0.3.21 or earlier
+
+The task history behavior below needs Scrypath 0.4.0 or later.
+
+- **A long task history no longer fails.** Earlier versions returned `{:error, {:task_history_truncated, _}}` from status, failed-work and reconcile calls once an index had more than 1,000 tasks. That error is gone, and the calls succeed.
+- **`task_history_limit` is now per status.** It keeps the newest N tasks of each status (default 1,000), not N tasks in total.
+- **Results say when they are partial.** `status.backend` has `truncated?` and `truncated_lists`, and the detailed failed-work result has a `backend` map with the same two keys. The plain failed list carries no marker. Mix tasks add a `Backend history:` line, print a cut count as `1000+`, and `mix scrypath.failed --json` adds a `backend` object. `mix scrypath.reconcile` prints `Failed work: N+` in place of `Failed work count:` when a failed list was cut.
+- **New error for hidden history.** An API key that cannot see the index's task history now returns `{:error, {:task_history_not_visible, %{index_uid: uid}}}`. Earlier versions showed an empty history. Give the key the schema's index, and for reconcile also `<index>__reindex`, or an index pattern that covers both.
+- **Reconcile compares index ages.** `Reindex cutover: completed` now means the prepared index is not newer than the live one, old task history no longer marks a new prepared index failed, and reconcile needs `indexes.get`.
+- **Reconcile no longer recommends a reindex.** Asking for it with `--action` fails with `no reindex action is available for this report`. The reindex changes are in [Drift recovery](drift-recovery.md#upgrading-from-0-3-21-or-earlier).
+
+The queue changes in the same release are in [Sync modes and visibility](sync-modes-and-visibility.md#what-status-and-failed-work-read).
 
 ## `mix scrypath_ops.saved_searches.validate` (source checkout only, from `scrypath_ops/`; not in the Hex package)
 

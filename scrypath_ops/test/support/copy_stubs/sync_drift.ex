@@ -16,6 +16,16 @@ defmodule ScrypathOps.Test.CopyStubs.SyncDrift do
 
     @state :sync_drift_live_test_state
 
+    # Every index exists. A prepared index is newer than its live index unless `:cut_over`
+    # is set, which is how the server answers after the two were swapped.
+    def get_index(index, _config) do
+      prepared? = String.ends_with?(index, "__reindex")
+      cut_over? = Agent.get(@state, &Map.get(&1, :cut_over, false))
+      day = if prepared? != cut_over?, do: "02", else: "01"
+
+      {:ok, %{"uid" => index, "createdAt" => "2026-01-#{day}T00:00:00Z"}}
+    end
+
     def tasks(filters, config) do
       Agent.update(@state, fn state ->
         Map.update!(state, :tasks_calls, &(&1 + 1))

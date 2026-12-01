@@ -45,6 +45,12 @@ defmodule MyApp.Content do
       {:ok, post}
     end
   end
+
+  defp update_post(post, attrs) do
+    post
+    |> Ecto.Changeset.cast(attrs, [:title, :body, :status])
+    |> Repo.update()
+  end
 end
 ```
 

@@ -1,0 +1,120 @@
+# Phase 199 release point 1
+
+Evidence for the single Phase 199 pull request, the release pull request and the release decision.
+
+## Pre-push lanes
+
+Run on 2026-12-01 (UTC) on an Apple-silicon Mac, Elixir 1.19.0 and OTP 28.5 (hosted uses OTP 28.1), one at a
+time in the order below, load average between 3 and 7. Services, all task-scoped: `p199-meili` (Meilisearch
+v1.15, production mode, keyed) on 7700, `p199-meili-example` (the same image without a key, as the
+`phoenix-example` job runs it) on 7702, and the `p199` Compose Postgres on 5434.
+
+A first run on `ccaddb2e` was stopped by the executor after its third step, to correct an upgrade-note
+sentence in `guides/drift-recovery.md` before the lanes covered it (commit `e5d14b5e`). Every row below is
+from the rerun, from step 1, on that commit.
+
+| # | Command | Result | Seconds |
+|---|---|---|---|
+| 1 | `mix format --check-formatted`, root and `scrypath_ops` | pass | 1 |
+| 2 | changed root test files (`mix test <files>`) | 421 tests, 0 failures (38 excluded) | 11 |
+| 3 | changed `scrypath_ops` test files (`PGPORT=5434`) | 313 tests, 0 failures | 8 |
+| 4 | `mix test test/release` | 188 tests, 0 failures (3 excluded) | 46 |
+| 5 | operator, Oban, Meilisearch, reindex, apply-settings and mix task units | 473 tests, 0 failures (6 excluded) | 14 |
+| 6 | `mix verify.no_optional_deps` | pass | 1 |
+| 7 | keyed `mix verify.backend` with Postgres | pass: live files 6, 7, 1, 1, 10 and 10 tests; Postgres 1 property and 15 tests, plus 5 | 18 |
+| 8 | `MIX_ENV=test mix dialyzer` | 0 errors | 2 |
+| 9 | `scripts/ci/pre_push.sh` | 11 passed, none skipped | 58 |
+| 10 | `mix verify.package` | 147 tests, 0 failures | 47 |
+| 11 | `mix verify.core --exclude integration --exclude docs_contract` | 6 properties, 1513 tests, 0 failures (141 excluded); docs and the build without Oban | 438 |
+| 12 | `mix verify.repository_contracts` | 184 tests, 0 failures | 381 |
+| 13 | `node scripts/ci/ui_literal_policy.cjs` and the five `scripts/ci/*.test.cjs` files of the CI Node step | policy exit 0; 162 tests, 0 failures. Run because example files changed | 586 |
+| 14 | `mix verify.phoenix_example`, then `--package` (`PGPORT=5434`, the keyless server) | 18 tests, 0 failures, each | 36 |
+| 15 | `PGPORT=5434 mix verify.ops_ui` | pass: dependency boundary 3 tests; ScrypathOps 2 doctests and 855 tests, 0 failures. The local Postgres logged `too many clients already` again | 231 |
+| 16 | `mix verify.ecommerce_mounted` | pass; the wrapper reports no container, network or volume left | 445 |
+
+The `verify.backend` output names `guide_path_live_test.exs` (10 tests), `inspect_postgres_test.exs` (5),
+`live_operator_verification_test.exs` (7) and `reindex_live_test.exs` (10), so the curated live files ran.
+
+The mounted lane ran with `E2E_PROJECT_NAME=p199_mounted`, a task-scoped `BUILDX_CONFIG` outside the tree
+and `E2E_DOCKER_TIMEOUT_SECONDS=1800` (the local default is 900; no assertion changes, and the run fit the
+default). `mix verify.repository_contracts` needed no extra permission to write `FETCH_HEAD` here.
+
+Outside the required list, on the same head:
+
+- Website build and checks, because `README.md`, `guides/` and `docs/` trigger the Website workflow:
+  `npm run build` and `npm run check` (runner Chrome channel), 101 checks, none failed. Screenshot capture
+  skipped itself because the tree holds local config edits.
+- Demo app `mix test` against the keyless server: 43 tests, 0 failures. The five HTTP 401 failures reported
+  in 199-04 came from running it against a keyed server; the demo config carries no key, and the CI ecommerce
+  lanes start Meilisearch without one. No CI job runs this suite.
+
+Not run, with reason:
+
+- Elixir 1.17 compatibility cells: that toolchain is not available locally. Advisory in CI.
+- `deep-quality` as a whole: advisory; its Hex audit is red on a known upstream cause. Dialyzer ran (row 8).
+- Full `ecommerce-e2e` and `coverage`: advisory, scheduled or dispatched lanes outside the required list.
+
+Guards on the same head: no `mix.exs` or lock file differs from `origin/main`; none of the three local config
+files is in the branch diff; no added line or commit message holds a home path or the local account name; no
+file deleted; `git worktree list` shows only the main checkout and the retained preview worktree.
+
+lanes_sha: e5d14b5ee33eb954dd5e0770067090d019fd13eb
+
+## Rendered review
+
+Source `e5d14b5ee33eb954dd5e0770067090d019fd13eb`. Capture directory (local, ignored by Git):
+`examples/scrypath_ecommerce/ui-review-artifacts/2026-12-01-p199-catalog/`.
+
+Two kinds of capture, each at 1440 and 390 px in light and dark:
+
+- **Catalog stories** (32 images): the component catalog served from this checkout on `127.0.0.1:4023`, its
+  welcome page printing HEAD `e5d14b5ee33e`; stopped afterwards, port free. The retained preview and its
+  storybook were not touched.
+- **Test-rendered states** (52 images under `test-html/`, 13 states): for states with no story. These are a
+  **visual-capture gap**, narrowed but not closed: the HTML the screen tests render (the shared copy-surface
+  fixtures, in a scratch copy of the committed tree), wrapped with the committed stylesheet and fonts, with no
+  host JavaScript and the offline connection flashes hidden. They show layout and copy, not behavior.
+
+| State | Capture or gap |
+|---|---|
+| Control room: no failures found, queue unread | `test-html/control_room.unread_oban_queue` |
+| Search health verdict: queue unread and no other failed check | gap: the captured page also has a row that fails its check, so its verdict reads "could not be fully checked"; covered by screen tests only |
+| Search health row: queue unread | `test-html/posture.unread_oban_queue` |
+| Search health row: retained queue evidence after a failed refresh | gap |
+| Search health row errors "Could not read the Oban queue." and "The Oban queue was not read." | gap |
+| Failed sync: queue unread, no rows | `test-html/failed_sync.unread_queue` |
+| Sync and index: sync check with the queue unread | `test-html/sync_drift.unread_oban_queue` |
+| Search health row: long history read in part | story `areas/health_schema_row`, `logistify_long_history_partial` |
+| Search health row: unreadable backend | story `areas/health_schema_row`, `logistify_unreadable_backend_not_checked` |
+| Search health verdict: unreadable backend | story `areas/health_verdict`, `logistify_unreadable_backend` |
+| Failed summary: unreadable backend | story `areas/failed_summary`, `logistify_unreadable_backend_load_error`; `test-html/failed_sync.scoped_load_error` |
+| Search health row: history the key cannot see | `test-html/posture.history_not_visible` |
+| Failed sync, Sync and index and Control room with a hidden history | gap (finding N5) |
+| Whole screens, unchanged variations | stories `screens/failed_sync` and `screens/search_health`, two variations each |
+| Sync and index: promotion blocked, prepared index not newer, with the "previous data" sentence | `test-html/sync_drift.promotion_blocked_not_newer` |
+| Sync and index: promotion blocked, queue unread | `test-html/sync_drift.promotion_blocked_queue_unread` |
+| Sync and index: "Promotion available, queue not checked" | `test-html/sync_drift.promotion_queue_not_checked` |
+| Sync and index: ready for promotion; swap accepted; caught up | `test-html/sync_drift.ready`, `sync_drift.promotion_accepted`, `sync_drift.caught_up` |
+| Help: zero-downtime reindexing | `test-html/help.default` |
+| Promotion confirmation dialog; loading states; system theme | gap |
+
+**What holds.** Each new state says only what was read: no screen calls an unread queue clear. The promotion
+notice sits between the prepared index and the button, and the button is disabled in both blocked states and
+enabled with a warning on an unsupported engine. No capture is wider than its viewport, so nothing overflows
+sideways at 390 px. Text was readable in both themes by eye; this step measured no contrast ratios. No new copy
+says "surface"; the copy rules test ran inside `verify.ops_ui`.
+
+**Findings, ranked by task impact** (detail in [199-FINDINGS.md](199-FINDINGS.md); none fixed here):
+
+| ID | Finding | Blocks an operator task? |
+|---|---|---|
+| N14 | "Ready for promotion" can show during a running reindex, with no instruction to wait for the call to return | no; it allows a harmful action |
+| N15 | Where ScrypathOps cannot read the Oban instance, promotion stays blocked and nothing says how to unblock it | **yes, promotion in that setup** (the block is accepted; the way out is undocumented) |
+| N16 | After a successful promotion the screen reads like a failure | no |
+| N17 | On an unsupported engine the confirmation does not repeat the "queue not checked" warning | no |
+| N18 | A key that cannot read history is told to refresh | no |
+| N19 to N21 | Unread-queue wording on Failed sync, Search health and Sync and index | no |
+| N22, N23 | Older layout and copy defects seen while reviewing | no |
+| N24 | The catalog does not serve the sidebar wordmark | no (review tool only) |
+
+In-thread critique; no independent or maintainer approval is claimed.

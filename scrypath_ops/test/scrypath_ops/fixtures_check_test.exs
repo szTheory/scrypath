@@ -203,7 +203,7 @@ defmodule ScrypathOps.FixturesCheckTest do
         also: [:unexpected_outcome]
       ),
       plant(:unexpected_outcome, "an expectation the real code does not meet", id,
-        scenarios: [%{deep | expect: %{sync_status: {:error, :task_history_truncated}}}],
+        scenarios: [%{deep | expect: %{sync_status: {:error, :transport_error}}}],
         problem: {:unexpected_outcome, :sync_status, :ok}
       ),
       plant(:task_keys, "a task that lost a key", id,

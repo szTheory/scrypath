@@ -183,6 +183,18 @@ defmodule Scrypath.TestSupport.LoaderBackfill.StubMeilisearch do
     Scrypath.TestSupport.LoaderBackfill.RecordingBackend.index_name(schema_module, config)
   end
 
+  # The live index exists and the target does not, so a rebuild starts at the create.
+  def get_index(index_name, config) do
+    if index_name == config[:target_index] do
+      {:error, {:http_error, 404, %{"code" => "index_not_found"}}}
+    else
+      {:ok, %{"uid" => index_name, "createdAt" => "2026-01-01T00:00:00.000000000Z"}}
+    end
+  end
+
+  # No rebuild against this stub has anything to delete.
+  def delete_index(index_name, _config), do: {:error, {:unexpected_delete, index_name}}
+
   def create_index(schema_module, primary_key, config) do
     send(self(), {:create_index, schema_module, primary_key, config})
     {:ok, %{target_index: Keyword.fetch!(config, :target_index)}}

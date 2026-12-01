@@ -55,8 +55,16 @@ defmodule ScrypathOps.PromotionEligibility do
       cutover_pending?(context) ->
         {:blocked, :cutover_pending}
 
+      # Ahead of failed work: after a swap the old index carries the old failures with it.
+      prepared_index_not_newer?(context) ->
+        {:blocked, :prepared_index_not_newer}
+
       failed_work?(context) ->
         {:blocked, :failed_work}
+
+      # After pending and failed work, so that known work keeps its own reason.
+      unread_queue_blocks?(context) ->
+        {:blocked, :oban_queue_not_observed}
 
       not cutover_observed?(context) ->
         {:blocked, :reconcile_not_current}
@@ -70,6 +78,17 @@ defmodule ScrypathOps.PromotionEligibility do
   end
 
   def evaluate(_), do: {:blocked, :reconcile_not_current}
+
+  # True when a reconcile report says its queue was not read because Scrypath does not read that
+  # Oban engine. Promotion is not blocked for it, so whatever offers the promotion has to say the
+  # queue was not checked.
+  @spec queue_not_checked?(term()) :: boolean()
+  def queue_not_checked?(report) do
+    queue = field(field(report, :status), :queue)
+
+    field(queue, :observed?) != true and
+      field(queue, :not_observed_reason) == :unsupported_engine
+  end
 
   defp allowed_schema?(context) do
     schema = Map.get(context, :schema)
@@ -142,6 +161,21 @@ defmodule ScrypathOps.PromotionEligibility do
 
   defp cutover_pending?(context),
     do: Map.get(field(context, :reconcile, :reindex), :cutover) == :pending
+
+  defp prepared_index_not_newer?(context),
+    do: field(field(context, :reconcile, :reindex), :cutover) == :completed
+
+  # Empty queue lists mean something only when the queue was read, so an unread queue blocks.
+  # Two do not: a sync mode that does not use the queue has nothing to read, and an unsupported
+  # engine could never be read, so it warns instead (`queue_not_checked?/1`).
+  defp unread_queue_blocks?(context) do
+    reconcile = Map.get(context, :reconcile)
+    queue = field(field(reconcile, :status), :queue)
+
+    field(queue, :observed?) != true and
+      field(queue, :not_observed_reason) != :sync_mode and
+      not queue_not_checked?(reconcile)
+  end
 
   defp failed_work?(context) do
     reconcile = Map.get(context, :reconcile)

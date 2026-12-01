@@ -13,14 +13,15 @@ defmodule MyApp.Blog.Post do
   use Ecto.Schema
 
   use Scrypath,
-    fields: [:title, :body],
+    fields: [:title, :body, :status, :inserted_at],
     filterable: [:status],
-    sortable: [:inserted_at]
+    sortable: [:inserted_at],
+    settings: %{searchable_attributes: ["title", "body"]}
 
   schema "posts" do
     field :title, :string
     field :body, :string
-    field :status, Ecto.Enum, values: [:draft, :published]
+    field :status, :string
     timestamps()
   end
 end
@@ -53,10 +54,20 @@ defmodule MyApp.Content do
       {:ok, post}
     end
   end
+
+  defp update_post(post, attrs) do
+    post
+    |> Ecto.Changeset.cast(attrs, [:title, :body, :status])
+    |> Repo.update()
+  end
 end
 ```
 
 The context owns repo-backed hydration, backend choice, sync mode choice, and preload policy. That is also where you decide whether a write waits inline or returns accepted async work.
+
+### Apply index settings
+
+Filtering and sorting need index settings. [Apply index settings](golden-path.md#apply-index-settings) before the first search.
 
 ## 3. Call That Boundary From Controllers
 
@@ -73,7 +84,8 @@ defmodule MyAppWeb.PostController do
 
     {:ok, result} =
       Content.search_posts(query,
-        filter: [status: "published"]
+        filter: [status: "published"],
+        sort: [desc: :inserted_at]
       )
 
     render(conn, :index, posts: result.records, search: result)
@@ -97,8 +109,14 @@ defmodule MyAppWeb.PostLive do
     {:ok, assign(socket, posts: [], search: nil, query: "")}
   end
 
-  def handle_params(%{"q" => query}, _uri, socket) do
-    {:ok, result} = Content.search_posts(query, preload: [:author])
+  def handle_params(params, _uri, socket) do
+    query = Map.get(params, "q", "")
+
+    {:ok, result} =
+      Content.search_posts(query,
+        filter: [status: "published"],
+        sort: [desc: :inserted_at]
+      )
 
     {:noreply, assign(socket, posts: result.records, search: result, query: query)}
   end

@@ -5,17 +5,22 @@ defmodule ScrypathFixtures.Logistify do
 
   Fictional adopter: Scrypath-owned data, no records copied from any other project.
 
-  Three named states, built from raw wire shapes only, so the real `Scrypath.sync_status/2` and
+  Four named states, built from raw wire shapes only, so the real `Scrypath.sync_status/2` and
   `Scrypath.failed_sync_work/2` do the normalizing:
 
     * `:deep_queue` is a busy but healthy install: a long Oban queue and a few enqueued
       Meilisearch tasks, with nothing failed. It is read as pending work.
     * `:steady` is a quiet healthy install: a few hundred succeeded tasks, only completed jobs,
       nothing waiting and nothing failed. It is read as clear.
-    * `:history_over_limit` is a stress variation and never ordinary data. Its task history is
-      longer than the 1,000 tasks Scrypath reads, so `Scrypath.sync_status/2` returns
-      `{:error, {:task_history_truncated, ...}}`. That renders finding F1, a known defect handed to
-      the maintainer and not fixed in this phase; a story that shows it must say so.
+    * `:long_history` is a stress variation and never ordinary data. Its index holds more
+      succeeded tasks than the 1,000 of each status Scrypath reads, with nothing waiting and
+      nothing failed, so `Scrypath.sync_status/2` answers `:ok` and says the history is partial
+      (`truncated?: true`, no list named). A partial history is normal on a busy index and no
+      screen shows it as a warning.
+    * `:unreadable_backend` is a stress variation: Meilisearch cannot be reached, so
+      `Scrypath.sync_status/2` and `Scrypath.failed_sync_work/2` return
+      `{:error, {:transport_error, :econnrefused}}`. It is the screens' "could not be checked"
+      state.
   """
 
   alias ScrypathFixtures.AppliedSettings
@@ -44,12 +49,14 @@ defmodule ScrypathFixtures.Logistify do
     posture: %{state: :ok, headline: "No sync failures found"}
   }
 
+  @type state :: :deep_queue | :steady | :long_history | :unreadable_backend
+
   @doc "The state names `scenario/2` builds."
-  @spec states() :: [:deep_queue | :steady | :history_over_limit]
-  def states, do: [:deep_queue, :steady, :history_over_limit]
+  @spec states() :: [state()]
+  def states, do: [:deep_queue, :steady, :long_history, :unreadable_backend]
 
   @doc "Builds one named Logistify scenario at `now`."
-  @spec scenario(:deep_queue | :steady | :history_over_limit, keyword()) :: Scenario.t()
+  @spec scenario(state(), keyword()) :: Scenario.t()
   def scenario(:deep_queue, now: %DateTime{} = now) do
     {index, max_attempts} = context()
 
@@ -76,19 +83,31 @@ defmodule ScrypathFixtures.Logistify do
     })
   end
 
-  def scenario(:history_over_limit, now: %DateTime{} = now) do
+  def scenario(:long_history, now: %DateTime{} = now) do
     {index, max_attempts} = context()
 
     build(now, %{
-      id: :logistify_history_over_limit_f1,
-      label:
-        "Logistify shipments, stress: task history over 1,000 reproduces finding F1 (fictional)",
+      id: :logistify_long_history,
+      label: "Logistify shipments, stress: long task history, read in part (fictional)",
       kind: :stress,
-      tasks: over_limit_tasks(now, index),
+      tasks: long_history_tasks(now, index),
+      jobs: steady_jobs(now, index, max_attempts),
+      expect: @clean_expect
+    })
+  end
+
+  def scenario(:unreadable_backend, now: %DateTime{} = now) do
+    {index, max_attempts} = context()
+
+    build(now, %{
+      id: :logistify_unreadable_backend,
+      label: "Logistify shipments, stress: search backend unreachable (fictional)",
+      kind: :stress,
+      tasks: {:error, {:transport_error, :econnrefused}},
       jobs: deep_queue_jobs(now, index, max_attempts),
       expect: %{
-        sync_status: {:error, :task_history_truncated},
-        failed_sync_work: {:error, :task_history_truncated},
+        sync_status: {:error, :transport_error},
+        failed_sync_work: {:error, :transport_error},
         index_contract_drift: :ok,
         posture: %{state: :degraded, headline: "Search health could not be fully checked"}
       }
@@ -150,9 +169,9 @@ defmodule ScrypathFixtures.Logistify do
     end
   end
 
-  # 1,200 succeeded tasks: more than the 1,000 Scrypath reads, so the read stops with `next` set.
-  # This is the F1 stress input, never part of an ordinary state.
-  defp over_limit_tasks(now, index) do
+  # 1,200 succeeded tasks: more than the 1,000 of one status Scrypath reads, so that window stops
+  # with `next` set. This is stress data, never part of an ordinary state.
+  defp long_history_tasks(now, index) do
     for n <- 1..1_200 do
       Meili.task(%{
         type: "documentAdditionOrUpdate",
@@ -165,8 +184,9 @@ defmodule ScrypathFixtures.Logistify do
     end
   end
 
-  # 640 succeeded tasks spread over the last day and 7 waiting. The history stays under
-  # Scrypath's 1,000-task read limit; a longer one is a separate stress case (finding F1).
+  # 640 succeeded tasks spread over the last day and 7 waiting. Each status stays under
+  # Scrypath's 1,000-task read limit, so the history is read in full; a longer one is the
+  # separate `:long_history` stress case.
   defp deep_queue_tasks(now, index) do
     succeeded =
       for n <- 1..640 do

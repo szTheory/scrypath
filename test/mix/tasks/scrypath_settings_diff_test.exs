@@ -93,7 +93,7 @@ defmodule Mix.Tasks.Scrypath.Settings.DiffTest do
       assert output =~ "SearchablePost"
     end
 
-    test "drift includes DRIFT header and declared/applied labels and reindex pointer" do
+    test "drift includes DRIFT header and declared/applied labels and the apply pointer" do
       drift = [{"rankingRules", ["words", "typo"], ["typo"]}]
       output = Diff.render_table(SearchablePost, "posts", %{}, %{}, drift)
 
@@ -101,7 +101,9 @@ defmodule Mix.Tasks.Scrypath.Settings.DiffTest do
       assert output =~ "rankingRules"
       assert output =~ "declared:"
       assert output =~ "applied:"
-      assert output =~ "mix scrypath.reindex"
+      assert output =~ "Scrypath.apply_settings/2"
+      assert output =~ "`Scrypath.apply_settings(SearchablePost)`"
+      assert output =~ "guides/drift-recovery.md"
     end
   end
 

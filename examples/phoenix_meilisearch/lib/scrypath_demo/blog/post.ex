@@ -3,7 +3,7 @@ defmodule ScrypathDemo.Blog.Post do
   use Ecto.Schema
 
   use Scrypath,
-    fields: [:title, :body, :author_name, :status, :tenant_id, :category],
+    fields: [:title, :body, :author_name, :status, :tenant_id, :category, :inserted_at],
     filterable: [:status, :tenant_id, :category],
     faceting: [attributes: [:category], max_values_per_facet: 100],
     tenant_field: :tenant_id,

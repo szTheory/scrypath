@@ -5,6 +5,7 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
   import Phoenix.LiveViewTest
 
   alias ScrypathOps.Test.CopyStubs.ControlRoom, as: ControlRoomStubs
+  alias ScrypathOps.Test.CopyStubs.UnreadQueue, as: UnreadQueueStubs
   alias ScrypathOps.Test.OpsPostA
 
   setup do
@@ -12,6 +13,69 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
     on_exit(fn -> ControlRoomStubs.restore_env(previous) end)
 
     :ok
+  end
+
+  describe "an Oban queue that was not read" do
+    defmodule UnreadableQueueInspector do
+      def list_jobs(_schema_module, _config),
+        do: Application.fetch_env!(:scrypath_ops, :control_room_queue_error)
+    end
+
+    setup do
+      ControlRoomStubs.put_healthy_posture!()
+      UnreadQueueStubs.put_env!()
+      on_exit(fn -> Application.delete_env(:scrypath_ops, :control_room_queue_error) end)
+    end
+
+    test "the verdict does not say no failed sync jobs were found", %{conn: conn} do
+      {:ok, lv, html} = live(conn, ~p"/ops")
+
+      assert has_element?(
+               lv,
+               "[data-testid='control-room-verdict']",
+               "No failed Meilisearch tasks found"
+             )
+
+      assert html =~ "No failed Meilisearch tasks were found across 2 schemas."
+      assert html =~ "Oban jobs were not read, so failed jobs are unknown."
+      refute html =~ "No sync failures found"
+      refute html =~ "No failed sync jobs"
+      refute has_element?(lv, "[data-testid='control-room-verdict'] [data-sync-status]")
+    end
+
+    test "each Oban queue error renders as an incomplete check", %{conn: conn} do
+      Application.put_env(:scrypath_ops, :oban_inspector, UnreadableQueueInspector)
+
+      for reason <- [
+            {:oban_queue_read_failed, %{exception: RuntimeError, code: nil}},
+            {:oban_queue_not_observed, :no_running_instance}
+          ] do
+        Application.put_env(:scrypath_ops, :control_room_queue_error, {:error, reason})
+
+        {:ok, lv, html} = live(conn, ~p"/ops")
+        assert html =~ "Search health could not be fully checked"
+
+        lv |> element("#control-room-refresh") |> render_click()
+        assert has_element?(lv, "[data-testid='control-room-refresh-issue']", "OpsPostA")
+      end
+    end
+  end
+
+  defmodule HiddenHistoryClient do
+    def tasks(filters, _config),
+      do: {:error, {:task_history_not_visible, %{index_uid: hd(filters[:index_uids])}}}
+  end
+
+  test "a task history the key cannot see reads as an incomplete check", %{conn: conn} do
+    ControlRoomStubs.put_healthy_posture!()
+    Application.put_env(:scrypath_ops, :meilisearch_client, HiddenHistoryClient)
+
+    {:ok, lv, html} = live(conn, ~p"/ops")
+    assert html =~ "Search health could not be fully checked"
+    refute html =~ "No sync failures found"
+
+    lv |> element("#control-room-refresh") |> render_click()
+    assert has_element?(lv, "[data-testid='control-room-refresh-issue']", "OpsPostA")
   end
 
   test "the /ops root is an orientation point with a quiet guide and shared refresh", %{

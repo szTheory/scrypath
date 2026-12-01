@@ -2,15 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.50
 milestone_name: Adopter-ready
-status: planning
-last_updated: "2026-11-26T01:30:00.000Z"
-last_activity: 2026-11-25
+current_phase: 199
+current_phase_name: Documented path works
+status: executing
+stopped_at: Completed 199-04-PLAN.md
+last_updated: "2026-12-01T05:44:11.512Z"
+last_activity: 2026-12-01
+last_activity_desc: Completed 199-04 (reindex, promotion and primary key)
+state_head: 9a0a2a72bd0a49eb62daeefa5fdf1458e22dcaf0
 progress:
   total_phases: 3
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  total_plans: 5
+  completed_plans: 4
+  percent: 80
 ---
 
 # Project State
@@ -20,23 +25,23 @@ progress:
 See [PROJECT](PROJECT.md), updated 2026-11-25.
 
 **Core value:** Make search indexing feel native to Ecto and ergonomic for Phoenix teams without hiding the operational realities of keeping search in sync.
-**Current focus:** v1.50 Adopter-ready; Phase 199 (the documented path works) is next.
+**Current focus:** v1.50 Adopter-ready; Phase 199 (the documented path works), plan 4 of 5 done.
 
 ## Current Position
 
-Phase: 199 of 199–201 (Documented path works)
-Plan: Not planned yet (estimate 2 to 3)
-Status: Ready to discuss
-Last activity: 2026-11-25 — v1.50 roadmap created (3 phases, 16 of 16 requirements mapped)
+Phase: 199 (Documented path works) — EXECUTING
+Plan: 5 of 5
+Status: Executing Phase 199; 199-05 is next
+Last activity: 2026-12-01 — Completed 199-04 (reindex, promotion and primary key)
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [████████░░] 80%
 
 ## Performance Metrics
 
 **v1.46 plans:** 16 across Phases 186 (3), 187 (11) and 188 (2).
 **v1.47 plans:** 8 done (188.1: 1, 189: 3, 190: 2, 191: 2).
 **v1.48 plans:** 6 done (192: 4, 193: 2).
-**v1.50 plans:** about 5 to 6 estimated (199: 2 to 3, 200: 1, 201: about 2); stop and re-ask beyond 7.
+**v1.50 plans:** about 8 expected (199: 5, 200: 1, 201: about 2); the maintainer accepted passing the re-ask line of 7 on 2026-11-30 (D-53).
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -53,6 +58,10 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 197 P02 | 15 min | 2 tasks | 14 files |
 | Phase 197 P03 | 21m | 3 tasks | 16 files |
 | Phase 197 P04 | 24m | 3 tasks | 15 files |
+| Phase 199 P01 | 45 min | 4 tasks | 36 files |
+| Phase 199 P02 | 55 min | 4 tasks | 35 files |
+| Phase 199 P03 | 59 min | 3 tasks | 44 files |
+| Phase 199 P04 | 48 min | 4 tasks | 45 files |
 
 ## Accumulated Context
 
@@ -60,6 +69,7 @@ Progress: [░░░░░░░░░░] 0%
 
 Full decision log lives in PROJECT.md, [V1.46-PREP.md](research/brand-and-catalog/V1.46-PREP.md) and the [v1.47 prep notes](research/v1.47-prep/). Standing decisions:
 
+- v1.50 Phase 199 discuss (2026-11-30, [199-CONTEXT.md](phases/199-documented-path-works/199-CONTEXT.md)): the maintainer approved new operator result fields and errors (the plain failed-work list always errors when the Oban queue was not read), public `Scrypath.apply_settings/2`, deleting a leftover prepared index only when no newer than live, and the added fixes PATH-07 (primary key) and PATH-08 (reindex). Release point 1 is expected to be 0.4.0. Open and not fixed in 199: promoting during a running reindex puts old data live.
 - v1.50 Adopter-ready roadmap (2026-11-25, from the adopted [v1.50 synthesis](research/v1.50-prep/SYNTHESIS.md)): 199 Documented path works (PATH-01 to PATH-06; reproduce first), 200 Fresh-consumer walk (WALK-01, WALK-02), 201 Testing guide (TEST-01 to TEST-03, REL-01); cut line after 201. FLOW-01 to FLOW-04 are mapped to 199 and stand for every phase. REL-01 is one requirement met at two release points, each only on the maintainer's explicit yes: release point 1 after Phase 199 (the walk must use a published Hex package and its HexDocs, so a git or path dependency does not count; if 199 ships nothing the walk uses 0.3.21; a declined release holds Phase 200), and release point 2 inside Phase 201 before the failed walk tasks are rerun. No phase carries a UI hint: no ScrypathOps screen change is planned; a `scrypath_ops/` change still runs `mix verify.ops_ui`.
 - v1.48 Discovery and onboarding (opened 2026-11-21 as recommended; [v1.48 prep notes](research/v1.48-prep/), D is the tie-breaker): 192 docs truth and README, 193 HexDocs regroup plus guards, an entry-point checkpoint (record GitHub traffic referrers and hex.pm downloads; decides 194), optional 194 website content. Cut line after 193. The catalog is v1.49 (renumbered at its opening); the earlier "catalog is v1.48, Phases 192-196" wording in v1.47 notes is superseded. Hex 0.3.20 after Phase 192 needs the maintainer's explicit yes.
 - v1.49 Phase 195 (2026-11-21): storybook mounted dev/test-only and merged (PRs #171, #172). The cold `ops-ui` trigger tripped (620 s on the first main run against the 548 s line) and the maintainer chose to continue; see [GO-NO-GO.md](milestones/v1.49-milestones/v1.49-phases/195-mount-and-prove/GO-NO-GO.md). The plan's measure-then-merge order could not see the main-run cold number, so future gates should measure on the main-run cold sample after merge.
@@ -95,6 +105,16 @@ Full decision log lives in PROJECT.md, [V1.46-PREP.md](research/brand-and-catalo
 - [Phase 197]: A seam test can only catch wiring faults in the LiveView, so its plants edit what the LiveView passes; the copy-rules scan reads tracked files, so stage new files before the full suite
 - [Phase 197]: An unresolved recovery handle renders a closed unavailable state; RecoveryView refuses combinations the observer cannot emit and shows them as unavailable, so the page never claims an outcome its evidence does not back (D3 fixed)
 - [Phase 197]: Copy lint over stories applies the copy_rules.json rows that scan all copy; surface-only rows describe one state and are not applied to unrelated stories. Jobs-tier stories count main landmarks like surface stories
+- [Phase 199]: 199-01: Scrypath.apply_settings/2 added on the branch (not released); it creates a missing live index keyed on document_id and defaults to a 60 s task wait only when no source sets inline_timeout
+- [Phase 199]: 199-01: IndexManagement.ensure_live_index/3 returns {:ok, :present} or the create result with its task, for 199-04 to reuse
+- [Phase 199]: 199-01: plan verify commands that pair --include integration with --only describe run the whole file; leave the include off, SCRYPATH_INTEGRATION=1 already enables the tag
+- [Phase 199]: 199-02: :oban status and failed work read the running Oban instance (Basic and Lite) or say the queue was not observed; the plain failed list errors when it was not read (on the branch, not released)
+- [Phase 199]: 199-02: open question for the maintainer (finding N2): ScrypathOps offers promotion while the Oban queue was not read; recommended that 199-04 blocks it
+- [Phase 199]: 199-03: status, failed work and reconcile read the newest tasks of each Meilisearch status; a long history is flagged as partial instead of failing, and a history the key cannot see is an error (on the branch, not released)
+- [Phase 199]: 199-03: reconcile now succeeds past 1,000 tasks, so promotion is no longer blocked by that error; the branch stays unpushed until 199-04's promotion block (D-34) lands. Finding N4: a key limited to exact index names makes reconcile fail once the __reindex name has task history; documented in the guides
+- [Phase 199]: 199-04: managed reindex creates a missing live index and removes an older leftover through a claim; every write names the document id as primary key (on the branch, not released)
+- [Phase 199]: 199-04: reconcile decides cutover by index age and never recommends a reindex; ScrypathOps blocks promoting an index not newer than live and promotion while the Oban queue is unread
+- [Phase 199]: 199-04: finding N6 (not fixed, needs a scope yes, best decided before release point 1): a key limited to specific indexes cannot read a swap task, so reindex with cutover reports an error although the swap ran; guides say to use a key whose index list is *
 
 ### Pending Todos
 
@@ -131,11 +151,12 @@ Four v1.49 verification overrides were chosen by the maintainer on 2026-11-25 (1
 
 ## Session Continuity
 
-Last session: 2026-11-25
-Stopped at: v1.50 roadmap created (Phases 199 to 201)
-Acting next: the agent runs the discuss step for Phase 199; no maintainer action is needed until release point 1
-Resume file: None
+Last session: 2026-12-01T05:44:11.493Z
+Stopped at: Completed 199-04-PLAN.md
+Acting next: execute 199-05; the maintainer has the release decision there, and finding N6 in 199-FINDINGS.md (a key limited to specific indexes cannot confirm a swap) is worth a scope yes or no before it
+Resume file: .planning/phases/199-documented-path-works/199-05-PLAN.md
+Work location: main checkout, branch gsd/phase-199-documented-path-works (local, not pushed); no new worktrees
 
 ## Operator Next Steps
 
-- Discuss Phase 199 with /gsd-discuss-phase 199, then plan it with /gsd-plan-phase 199
+- Execute Phase 199 with /gsd-execute-phase 199

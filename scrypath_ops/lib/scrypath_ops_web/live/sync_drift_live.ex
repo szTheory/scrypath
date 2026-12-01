@@ -991,7 +991,11 @@ defmodule ScrypathOpsWeb.SyncDriftLive do
   defp read_expected_effects(schema, receipt, opts) do
     source_id = get_in(receipt, [:source_failure, :id])
 
-    with {:ok, rows} when is_list(rows) <- Scrypath.failed_sync_work(schema, opts),
+    # The detailed call keeps the Meilisearch rows when the Oban queue was not read; a
+    # source job that is not among the rows stays unconfirmed.
+    detailed_opts = Keyword.put(opts, :reason_class_counts, true)
+
+    with {:ok, %{entries: rows}} <- Scrypath.failed_sync_work(schema, detailed_opts),
          row when not is_nil(row) <- Enum.find(rows, &(to_string(&1.id) == to_string(source_id))),
          recovery when not is_nil(recovery) <- Scrypath.Operator.FailedWork.recovery_action(row),
          payload when is_map(payload) <- get_in(recovery.reference, [:payload]) do
@@ -1471,7 +1475,15 @@ defmodule ScrypathOpsWeb.SyncDriftLive do
   defp promotion_reason(:queue_work_pending), do: "wait for pending sync work to finish"
   defp promotion_reason(:reindex_pending), do: "wait for reindex work to finish"
   defp promotion_reason(:cutover_pending), do: "wait for the current cutover to finish"
+
+  defp promotion_reason(:prepared_index_not_newer),
+    do: "prepare a new index first; this one is not newer than the live index"
+
   defp promotion_reason(:failed_work), do: "resolve failed sync work first"
+
+  defp promotion_reason(:oban_queue_not_observed),
+    do: "check that ScrypathOps can read the Oban queue; pending and failed sync jobs are unknown"
+
   defp promotion_reason(:contract_mismatch), do: "resolve contract differences first"
   defp promotion_reason(_), do: "refresh current checks"
 
@@ -1485,12 +1497,30 @@ defmodule ScrypathOpsWeb.SyncDriftLive do
   defp upcase_first(<<first::utf8, rest::binary>>), do: String.upcase(<<first::utf8>>) <> rest
   defp upcase_first(other), do: other
 
+  # What the promotion notice reports. An eligible promotion whose queue was never read is a
+  # state of its own: nothing it says may call the checks clear.
+  defp promotion_notice_state(:eligible, report) do
+    if PromotionEligibility.queue_not_checked?(report),
+      do: :eligible_queue_not_checked,
+      else: :eligible
+  end
+
+  defp promotion_notice_state(eligibility, _report), do: eligibility
+
   defp promotion_eligibility_title(:eligible), do: "Ready for promotion"
+
+  defp promotion_eligibility_title(:eligible_queue_not_checked),
+    do: "Promotion available, queue not checked"
+
   defp promotion_eligibility_title({:blocked, _}), do: "Promotion unavailable"
   defp promotion_eligibility_title(_), do: "Promotion unavailable"
 
   defp promotion_eligibility_copy(:eligible),
     do: "Current checks are clear for this schema and index pair."
+
+  defp promotion_eligibility_copy(:eligible_queue_not_checked),
+    do:
+      "Scrypath doesn't read this Oban engine, so pending and failed sync jobs are unknown. Check your Oban jobs before you promote."
 
   # The notice's title already says "Promotion unavailable", so its body is the next step alone.
   defp promotion_eligibility_copy({:blocked, reason}),
@@ -1625,6 +1655,9 @@ defmodule ScrypathOpsWeb.SyncDriftLive do
   defp unobserved_queue_copy(:manual),
     do:
       "Manual sync: your app sends changes when it calls Scrypath, so there's no queue to check."
+
+  defp unobserved_queue_copy(:oban),
+    do: "The Oban queue was not read, so waiting and failed jobs are unknown."
 
   defp unobserved_queue_copy(_mode), do: "This sync mode has no queue to check."
 
@@ -1827,6 +1860,9 @@ defmodule ScrypathOpsWeb.SyncDriftLive do
   defp reindex_progress_copy(%{reindex: %{cutover: :pending}}),
     do: "A swap of these indexes is in progress."
 
+  defp reindex_progress_copy(%{reindex: %{cutover: :completed}}),
+    do: "This index holds the previous data. Promoting it would put that data back."
+
   defp reindex_progress_copy(%{reindex: %{task_state: :failed}}),
     do: "The last reindex task for the prepared index failed."
 
@@ -1857,6 +1893,10 @@ defmodule ScrypathOpsWeb.SyncDriftLive do
         if(assigns.reconcile_result, do: sync_activity(assigns.reconcile_result))
       )
       |> assign(:show_promotion?, promotion_visible?(assigns))
+      |> assign(
+        :promotion_notice,
+        promotion_notice_state(assigns.promotion_eligibility, assigns.reconcile_result)
+      )
       |> assign(:settings_checking?, settings_checking?(assigns))
       |> assign(:now, ScrypathOps.Clock.utc_now())
       |> assign(:recovery_view, recovery_view(assigns))
@@ -2154,11 +2194,11 @@ defmodule ScrypathOpsWeb.SyncDriftLive do
             </.ops_help_link>
           </p>
           <.ops_status
-            kind={if @promotion_eligibility == :eligible, do: :success, else: :warning}
-            title={promotion_eligibility_title(@promotion_eligibility)}
+            kind={if @promotion_notice == :eligible, do: :success, else: :warning}
+            title={promotion_eligibility_title(@promotion_notice)}
             neutral
           >
-            {promotion_eligibility_copy(@promotion_eligibility)}
+            {promotion_eligibility_copy(@promotion_notice)}
           </.ops_status>
           <.ops_button
             id="promote-target-index"

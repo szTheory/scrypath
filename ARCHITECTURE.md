@@ -180,3 +180,5 @@ The core library intentionally still does not implement:
 - old-index cleanup as part of the same managed reindex step
 
 Those workflows build on the contracts defined here instead of reshaping them later.
+
+A managed reindex leaves the index it replaced under the target name. The next managed reindex removes that older leftover, through a short-lived claim index, before it builds.

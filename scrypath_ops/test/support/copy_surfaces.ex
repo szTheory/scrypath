@@ -17,6 +17,7 @@ defmodule ScrypathOps.Test.CopySurfaces do
   alias ScrypathOps.Test.CopyStubs.FailedSync, as: FailedSyncStubs
   alias ScrypathOps.Test.CopyStubs.Posture, as: PostureStubs
   alias ScrypathOps.Test.CopyStubs.SyncDrift, as: SyncDriftStubs
+  alias ScrypathOps.Test.CopyStubs.UnreadQueue, as: UnreadQueueStubs
   alias ScrypathOps.Test.FixtureEnv
   alias ScrypathOps.Test.OpsPostA
   alias ScrypathOpsWeb.SyncDriftLive
@@ -29,22 +30,32 @@ defmodule ScrypathOps.Test.CopySurfaces do
     "control_room.refresh_no_prior" => "Incomplete observation checked:",
     "control_room.refresh_retained" => "Search health refresh incomplete.",
     "control_room.refresh_retained_degraded" => "Search health refresh incomplete.",
+    "control_room.unread_oban_queue" => "Oban jobs were not read",
     "failed_sync.after_retry" => "Oban job #991",
     "failed_sync.delete_confirmation" => "Confirm delete sync work",
     "failed_sync.scoped_load_error" => "Failed sync work could not load",
+    "failed_sync.unread_queue" => "The Oban queue was not read, so failed jobs are unknown.",
+    "help.default" => "Zero-downtime reindexing",
     "posture.default" => "Meilisearch document tasks",
     "posture.failed_row_retained" => "source-local evidence is retained from check",
+    "posture.history_not_visible" => "This key cannot read the index",
     "posture.shopadelic_degraded" => "Sync jobs and Meilisearch tasks failed",
+    "posture.unread_oban_queue" => "Queue observations unavailable",
     "sync_drift.caught_up" => "Caught up.",
     "sync_drift.default" => ~s(aria-label="Related search views"),
     "sync_drift.promotion_accepted" => ~s(id="promotion-status-result"),
+    "sync_drift.promotion_blocked_not_newer" => "This index holds the previous data.",
     "sync_drift.promotion_blocked_queue" => "Promotion unavailable",
+    "sync_drift.promotion_blocked_queue_unread" =>
+      "Check that ScrypathOps can read the Oban queue",
+    "sync_drift.promotion_queue_not_checked" => "Promotion available, queue not checked",
     "sync_drift.queue_pending" => "Sync work is pending",
     "sync_drift.reconcile_error_retained" => ~s(id="sync-pipeline-error"),
     "sync_drift.recovery_queued" => "Refresh recovery status",
     "sync_drift.recovery_unavailable" => "Recovery refresh could not be checked",
     "sync_drift.recovery_verified" => "Recovery verified",
-    "sync_drift.settings_missing_field" => ~s(data-missing="true")
+    "sync_drift.settings_missing_field" => ~s(data-missing="true"),
+    "sync_drift.unread_oban_queue" => "so waiting and failed jobs are unknown."
   }
 
   @doc "Registered surface ids."
@@ -115,6 +126,46 @@ defmodule ScrypathOps.Test.CopySurfaces do
     end)
   end
 
+  # /ops after a first check in Oban mode that could not read the queue: the verdict names only
+  # what was checked and says Oban jobs were not read.
+  def render("control_room.unread_oban_queue", %{conn: conn}) do
+    ControlRoomStubs.with_env(fn ->
+      ControlRoomStubs.put_healthy_posture!()
+      UnreadQueueStubs.put_env!()
+      {:ok, _lv, html} = live(conn, "/ops")
+      html
+    end)
+  end
+
+  # /ops/failed-sync when the Oban queue was not read and Meilisearch has no failed task: a
+  # partial result for each schema, not an empty success.
+  def render("failed_sync.unread_queue", %{conn: conn}) do
+    FailedSyncStubs.with_stubs(fn ->
+      UnreadQueueStubs.put_env!()
+      Application.put_env(:scrypath_ops, :meilisearch_tasks, [])
+      {:ok, _lv, html} = live(conn, "/ops/failed-sync")
+      html
+    end)
+  end
+
+  # /ops/health in Oban mode when the queue could not be read: each row's queue is Not observed.
+  def render("posture.unread_oban_queue", %{conn: conn}) do
+    PostureStubs.with_stubs(fn ->
+      UnreadQueueStubs.put_env!()
+      {:ok, _lv, html} = live(conn, "/ops/health")
+      html
+    end)
+  end
+
+  # /ops/sync-and-index in Oban mode when the queue could not be read.
+  def render("sync_drift.unread_oban_queue", %{conn: conn}) do
+    SyncDriftStubs.with_stubs(fn ->
+      UnreadQueueStubs.put_env!()
+      {:ok, lv, _html} = live(conn, "/ops/sync-and-index")
+      render_async(lv)
+    end)
+  end
+
   # /ops/failed-sync right after the operator retried one failed job: the receipt and the flash
   # that report the retry are both on screen.
   def render("failed_sync.after_retry", %{conn: conn}),
@@ -133,11 +184,21 @@ defmodule ScrypathOps.Test.CopySurfaces do
     end)
   end
 
-  # /ops/failed-sync when the schema's task history is over its limit: the check could not finish, so
+  # /ops/failed-sync when the search backend cannot be reached: the check could not finish, so
   # the page says that instead of listing failed work.
   def render("failed_sync.scoped_load_error", %{conn: conn}) do
-    with_scenario(:logistify_history_over_limit_f1, fn ->
+    with_scenario(:logistify_unreadable_backend, fn ->
       {:ok, lv, _html} = live(conn, "/ops/failed-sync")
+      render_async(lv)
+    end)
+  end
+
+  # /ops/health when the API key cannot see any schema's task history: each row says it was not
+  # checked and why, never that there is nothing there.
+  def render("posture.history_not_visible", %{conn: conn}) do
+    PostureStubs.with_stubs(fn ->
+      PostureStubs.hide_task_history!()
+      {:ok, lv, _html} = live(conn, "/ops/health")
       render_async(lv)
     end)
   end
@@ -164,6 +225,48 @@ defmodule ScrypathOps.Test.CopySurfaces do
       {:ok, lv, _html} = live(conn, "/ops/phase173/health?scenario=refresh-failure")
       lv |> element("#search-health-refresh") |> render_click()
       lv |> element("[id='posture-ScrypathOps.Phase173FixtureSchema']") |> render()
+    end)
+  end
+
+  # /ops/help as it loads.
+  def render("help.default", %{conn: conn}) do
+    {:ok, _lv, html} = live(conn, "/ops/help")
+    html
+  end
+
+  # /ops/sync-and-index with a prepared index that is not newer than the live one, which is how
+  # the two read after a swap.
+  def render("sync_drift.promotion_blocked_not_newer", %{conn: conn}) do
+    SyncDriftStubs.with_stubs(fn ->
+      Agent.update(SyncDriftStubs.state_name(), &Map.merge(&1, %{ready: true, cut_over: true}))
+      {:ok, lv, _html} = live(conn, "/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+      render_async(lv)
+    end)
+  end
+
+  # /ops/sync-and-index with a prepared index and an Oban queue that could not be read.
+  def render("sync_drift.promotion_blocked_queue_unread", %{conn: conn}) do
+    SyncDriftStubs.with_stubs(fn ->
+      Agent.update(SyncDriftStubs.state_name(), &Map.put(&1, :ready, true))
+      UnreadQueueStubs.put_env!()
+      {:ok, lv, _html} = live(conn, "/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+      render_async(lv)
+    end)
+  end
+
+  # /ops/sync-and-index with a prepared index and an Oban engine Scrypath does not read: promotion
+  # stays available, with a warning that the queue was not checked.
+  def render("sync_drift.promotion_queue_not_checked", %{conn: conn}) do
+    SyncDriftStubs.with_stubs(fn ->
+      Agent.update(SyncDriftStubs.state_name(), &Map.put(&1, :ready, true))
+      UnreadQueueStubs.put_unsupported_engine!()
+
+      try do
+        {:ok, lv, _html} = live(conn, "/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+        render_async(lv)
+      after
+        UnreadQueueStubs.remove_unsupported_engine()
+      end
     end)
   end
 

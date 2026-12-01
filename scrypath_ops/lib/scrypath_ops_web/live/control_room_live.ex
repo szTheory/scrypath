@@ -148,7 +148,7 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
                 true -> nil
               end
             }
-            headline={verdict_headline(@posture)}
+            headline={@posture.headline}
             class="ops-verdict--hero"
             data-testid="control-room-verdict"
           >
@@ -156,8 +156,12 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
             <p :if={@posture.state == :degraded} data-testid="control-room-affected-scope">
               {affected_names(@posture)} · Search results may be out of date.
             </p>
-            <p :if={@posture.state == :ok}>
+            <p :if={@posture.state == :ok && !Posture.unread_queue?(@posture.rows)}>
               No failed sync jobs or Meilisearch tasks were found across {@posture.schema_count} schemas.
+              Document visibility is checked separately.
+            </p>
+            <p :if={@posture.state == :ok && Posture.unread_queue?(@posture.rows)}>
+              No failed Meilisearch tasks were found across {@posture.schema_count} schemas. Oban jobs were not read, so failed jobs are unknown.
               Document visibility is checked separately.
             </p>
             <div class="mt-2">
@@ -209,9 +213,6 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
     </Layouts.app>
     """
   end
-
-  defp verdict_headline(%Posture{state: :degraded} = summary), do: summary.headline
-  defp verdict_headline(%Posture{state: :ok}), do: "No sync failures found"
 
   # Clear needs an observation, and a failed refresh leaves an earlier observation on screen
   # (187 review IN-02), so only the Clear word is dropped beside it. Failed, Retrying and Pending

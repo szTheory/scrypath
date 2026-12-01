@@ -35,7 +35,7 @@ Use capability-named commands for new work. Historical `verify.phase*` commands 
 | Core library | `mix verify.core` | Standard root maturity gate (`mix verify`) followed by the isolated no-optional-deps compile (`mix verify.no_optional_deps`) |
 | Package/release contract | `mix verify.package` | Package, consumer, docs, and release agreement (`mix verify.phase11`) |
 | Repository contracts | `mix verify.repository_contracts` | Trust/repository contract gate (<code>mix verify.phase99</code>) |
-| Meilisearch backend | `mix verify.backend` | Curated live backend smoke (`mix verify.meilisearch_smoke`) plus the real-Postgres loader suite (`mix verify.postgres`) |
+| Meilisearch backend | `mix verify.backend` | Curated live backend smoke (`mix verify.meilisearch_smoke`) plus the real-Postgres suites, loader/backfill and the Oban queue read (`mix verify.postgres`) |
 | Compatibility contract | `mix verify.compatibility` | Compatibility-truth contract (<code>mix verify.phase99</code>) |
 | Deep quality | `mix verify.deep_quality` | No-optional-deps, namespace, Hex audit, and Dialyzer checks |
 | Mounted ecommerce | `mix verify.ecommerce_mounted` | Required Docker proof for dependency/assets/runtime boundaries, mounted routing, failed-sync triage, and index swap (`make -C examples/scrypath_ecommerce verify-mounted`) |
@@ -187,9 +187,9 @@ That command runs:
 - focused backfill/reindex/operator contract tests
 - `mix docs --warnings-as-errors`
 - live Meilisearch integration verification
-- real-Postgres loader/backfill tests (`mix verify.postgres`)
+- real-Postgres loader/backfill and Oban queue read tests (`mix verify.postgres`)
 
-To run only the Postgres loader suite, start the compose Postgres (host port 5434) and run `mix verify.postgres`:
+To run only the Postgres suites, start the compose Postgres (host port 5434) and run `mix verify.postgres`:
 
 ```sh
 docker compose up -d postgres
@@ -234,7 +234,7 @@ GitHub Actions (see [`.github/workflows/ci.yml`](https://github.com/szTheory/scr
 | **`core`** | Required merge gate: `mix verify.core --exclude integration --exclude docs_contract` for warning-free compilation, format, workspace cleanliness, Credo, fast tests, the single CI docs build, and the no-Oban compile. |
 | **`package`** | Required merge gate: `mix verify.package` for package metadata, consumer, release wiring, and unpacked Hex-package truth. |
 | **`repository-contracts`** | Required merge gate: `mix verify.repository_contracts` for deterministic repository and workflow contracts. The browser Node tests start in the background right after the demo dependency install and run alongside `mix verify.repository_contracts`; a last step waits for them, and either half failing fails the job. On a pull request that `ecommerce-path` classifies as planning-only or docs-only, only the three browser Node steps (install, background start, wait) are skipped; `mix verify.repository_contracts` always runs. |
-| **`backend`** | Required Meilisearch v1.15 proof: `mix verify.backend` with live integration enabled and failure diagnostics. A Postgres 16 service with `SCRYPATH_POSTGRES_URL` in the same job runs the real-Postgres loader suite (`mix verify.postgres`). |
+| **`backend`** | Required Meilisearch v1.15 proof: `mix verify.backend` with live integration enabled and failure diagnostics. A Postgres 16 service with `SCRYPATH_POSTGRES_URL` in the same job runs the real-Postgres suites, loader/backfill and the Oban queue read (`mix verify.postgres`). |
 | **`ecommerce-mounted`** | Required Docker-only proof: `mix verify.ecommerce_mounted` checks source dependency boundaries and the independent `asset_builder`, `runtime_test`, and `runtime_prod` targets, then verifies mounted host routing, failed-sync triage, index swap, and standalone Ops assets/routes. On a pull request that `ecommerce-path` classifies as planning-only or docs-only it is skipped and reports success. |
 | **`compatibility`** | Advisory Elixir/OTP tuple matrix: `mix verify.compatibility` on 1.17/26, 1.18/27, 1.19/26, and 1.19/28. It is skipped on a pull request whose changed paths include none of `lib/`, `dev/`, `test/`, `config/`, `priv/`, `scripts/`, `mix.exs`, `mix.lock` or `.github/workflows/ci.yml`; every push to `main`, scheduled and manual run still runs all four tuples. |
 | **`compat-path`** | Not a gate, and not a required context. A classifier that fails open, in the same shape as `ecommerce-path`: only a pull request with a non-empty diff and no path from the list above reports `run=false`; an empty or uncomputable diff, an error and every non-pull-request event run the matrix. The list lives in `scripts/ci/compat_path_classifier.cjs`, and its node test makes a new top-level repository path pick a side (the matrix is skipped for a path nobody classified). |

@@ -8,7 +8,7 @@ When you need **`Scrypath.search_many/2`**, federation weights, or **`:all`** ex
 
 ## Goal
 
-By the end of this path you will have Meilisearch running locally, minimal application configuration pointing Scrypath at it, a searchable Ecto schema, and one context-owned function pair: **`Scrypath.sync_record/3`** after a successful repo write and **`Scrypath.search/3`** returning hydrated records. The first hour stays **inline** so success in your function means the backend finished the write—not that database and search are a single atomic transaction.
+By the end of this path you will have Meilisearch running locally, minimal application configuration pointing Scrypath at it, a searchable Ecto schema, its index settings applied, and one context-owned function pair: **`Scrypath.sync_record/3`** after a successful repo write and **`Scrypath.search/3`** returning hydrated records. The first hour stays **inline** so success in your function means the backend finished the write—not that database and search are a single atomic transaction.
 
 ## Dependencies
 
@@ -49,23 +49,27 @@ import Config
 config :scrypath, :defaults,
   backend: Scrypath.Meilisearch,
   meilisearch_url: System.get_env("SCRYPATH_MEILISEARCH_URL") || "http://127.0.0.1:7700",
+  meilisearch_api_key: System.get_env("SCRYPATH_MEILISEARCH_API_KEY"),
   repo: MyApp.Repo
 ```
 
-Scrypath reads these defaults from its own **`:scrypath`** application key, and any option you pass to a call overrides them (see [Getting Started](getting-started.md) for the shape: **backend module** + explicit **`sync_mode`** at call sites). Use placeholders for URLs in docs you commit; never embed real API keys.
+Scrypath reads these defaults from its own **`:scrypath`** application key, and any option you pass to a call overrides them (see [Getting Started](getting-started.md) for the shape: **backend module** + explicit **`sync_mode`** at call sites).
+
+A Meilisearch server with a master key rejects requests that carry no key. Set `SCRYPATH_MEILISEARCH_API_KEY` to a scoped API key, not the master key, with these actions: `search`, `documents.add`, `documents.delete`, `indexes.create`, `indexes.get`, `settings.update`, `settings.get`, `tasks.get`. Without the variable the value is `nil`, which a server without a master key accepts. Use placeholders for URLs in docs you commit; never embed real API keys.
 
 ## Schema
 
-Declare search metadata on the Ecto schema with **`use Scrypath`**:
+Declare search metadata on the Ecto schema with **`use Scrypath`**. This path assumes a `posts` table with `title`, `body` and `status` string columns and the two `timestamps()` columns:
 
 ```elixir
 defmodule MyApp.Blog.Post do
   use Ecto.Schema
 
   use Scrypath,
-    fields: [:title, :body],
+    fields: [:title, :body, :status, :inserted_at],
     filterable: [:status],
-    sortable: [:inserted_at]
+    sortable: [:inserted_at],
+    settings: %{searchable_attributes: ["title", "body"]}
 
   schema "posts" do
     field :title, :string
@@ -77,6 +81,8 @@ end
 ```
 
 `use Scrypath` is metadata-only; persistence and sync stay in your context.
+
+**`fields:`** is what Scrypath sends to Meilisearch, so every filterable or sortable attribute must be listed there too. **`searchable_attributes`** limits what the search text matches, in ranking order; without it a search for `published` or a year also matches the status and the timestamps. If you define **`search_document/1`**, `fields:` does not build the document: return the filterable and sortable keys from that function.
 
 In production you may still enforce allowed values with **`validate_inclusion/3`** or **`Ecto.Enum`** on changesets; this guide keeps **`field :status, :string`** in the schema so Meilisearch filters stay string-shaped (for example **`status = "published"`**) and match the example app.
 
@@ -108,7 +114,7 @@ defmodule MyApp.Content do
 
   defp update_post(post, attrs) do
     post
-    |> Post.changeset(attrs)
+    |> Ecto.Changeset.cast(attrs, [:title, :body, :status])
     |> Repo.update()
   end
 end
@@ -116,29 +122,46 @@ end
 
 `sync_mode: :inline` means the call waits for terminal backend success before returning. It still does not make the database write and the search write atomic—operational honesty matters when you reason about failures.
 
-## Proof of search (IEx)
+## Apply index settings
 
-After you have migrated data (or inserted a row in dev), prove search from **`iex -S mix`**:
+Meilisearch rejects a filter or sort on an attribute until the index settings list it. Syncing a record sends the document only; it does not change settings. Run this step before your first search, and again after you change `filterable:`, `sortable:`, `faceting:` or `settings:`.
 
 ```elixir
-alias MyApp.Content
-
-{:ok, result} = Content.search_posts("hello", [])
-result.records
+{:ok, _} = Scrypath.apply_settings(MyApp.Blog.Post)
 ```
 
-The common search path stays small and explicit:
+Run it in **`iex -S mix`**, or call it from `priv/repo/seeds.exs`. It creates the index when it does not exist, waits until Meilisearch has finished the settings task, and is safe to run again. `Scrypath.apply_settings/2` needs Scrypath 0.4.0 or later.
+
+In a release, run it after migrations and before the new code takes traffic:
+
+```bash
+bin/my_app eval 'Application.ensure_all_started(:scrypath); {:ok, _} = Scrypath.apply_settings(MyApp.Blog.Post)'
+```
+
+`eval` starts no applications, so the command starts `:scrypath` itself. Do not start your whole application there: that would start your queue consumers a second time. Keep the Scrypath config in `config/runtime.exs` so the release can read it.
+
+If you add a name to `fields:`, documents already in the index do not have it. Apply the settings, then sync those records again, for example with `Scrypath.backfill/2`. Backfill does not read the `config :scrypath, :defaults` above, so pass `backend:`, `repo:`, `batch_size:`, `meilisearch_url:` and `meilisearch_api_key:` to it.
+
+## Publish a post and search
+
+From **`iex -S mix`**, insert a draft and publish it through your context. `publish_post/2` saves the row and waits until Meilisearch has indexed it:
 
 ```elixir
-alias MyApp.Repo
+alias MyApp.{Content, Repo}
+alias MyApp.Blog.Post
 
+post = Repo.insert!(%Post{title: "Hello search", body: "First post", status: "draft"})
+{:ok, _post} = Content.publish_post(post, %{status: "published"})
+```
+
+Then search the published posts, newest first:
+
+```elixir
 {:ok, result} =
-  Scrypath.search(MyApp.Blog.Post, "ecto",
-    backend: Scrypath.Meilisearch,
-    repo: Repo,
+  MyApp.Content.search_posts("hello",
     filter: [status: "published"],
     sort: [desc: :inserted_at],
-    page: [number: 2, size: 20]
+    page: [number: 1, size: 20]
   )
 
 result.records
@@ -147,7 +170,14 @@ result.missing_ids
 result.page
 ```
 
-A successful search returns one `%Scrypath.SearchResult{}` with the raw backend hits, the loaded records, pagination metadata, and `missing_ids` for stale or missing source rows.
+A successful search returns one `%Scrypath.SearchResult{}` with the raw backend hits, the loaded records, pagination metadata, and `missing_ids` for stale or missing source rows. If the search fails or comes back empty:
+
+| You see | Cause and fix |
+| --- | --- |
+| `invalid_search_filter` or `invalid_search_sort` | Settings are not applied to this index. Run the settings step with the same URL and `index_prefix` as the search. |
+| A filter returns no hits | The attribute is missing from `fields:`, or the record was synced before you added it. Add it and sync the record again. |
+| Sorting has no effect and no error | The sorted attribute is missing from the documents. Same fix. |
+| `401` or `403` | The API key is missing, wrong, or lacks one of the actions listed above. |
 
 Index-time relevance tuning lives in [Relevance tuning](relevance-tuning.md); request-time search options are specified in the [Per-query tuning pipeline](per-query-tuning-pipeline.md) guide.
 

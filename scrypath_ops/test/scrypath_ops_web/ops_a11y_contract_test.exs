@@ -14,6 +14,13 @@ defmodule ScrypathOpsWeb.OpsA11yContractTest do
 
   defmodule OpsA11yContractMeili do
     @moduledoc false
+
+    # Every index exists, and a prepared one is newer than its live index.
+    def get_index(index, _config) do
+      day = if String.ends_with?(index, "__reindex"), do: "02", else: "01"
+      {:ok, %{"uid" => index, "createdAt" => "2026-01-#{day}T00:00:00Z"}}
+    end
+
     def tasks(filters, config) do
       uids = filters[:index_uids] || []
 

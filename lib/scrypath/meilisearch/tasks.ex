@@ -11,40 +11,120 @@ defmodule Scrypath.Meilisearch.Tasks do
   @queued_statuses [:enqueued, :processing]
   @default_task_history_limit 1_000
 
+  @sync_types ["documentAdditionOrUpdate", "documentDeletion"]
+  # `indexSwap` is left out on purpose: filtered by index, Meilisearch counts a swap against
+  # `limit` and then drops it, so the page ends early and older tasks are never read.
+  @index_types ["indexCreation", "settingsUpdate" | @sync_types]
+
+  # Each window is its `statuses` filter and the task states it may keep. The order matters:
+  # a task only moves from unfinished to one finished status, so reading the unfinished window
+  # first sees a task that finishes mid-read twice, never zero times. The later window wins.
+  # Failed and cancelled stay apart so that many cancelled tasks cannot hide a failure.
+  @windows [
+    pending: {"enqueued,processing", @queued_statuses},
+    failed: {"failed", [:failed]},
+    canceled: {"canceled", [:cancelled]},
+    succeeded: {"succeeded", [:succeeded]}
+  ]
+
+  @type window :: :pending | :failed | :canceled | :succeeded
+  @type history :: %{tasks: [Task.t()], cut_windows: [window()]}
+
   @spec list_sync_tasks(String.t(), keyword()) :: {:ok, [Task.t()]} | {:error, term()}
   def list_sync_tasks(index_uid, config) when is_binary(index_uid) do
-    list_tasks(index_uid, ["documentAdditionOrUpdate", "documentDeletion"], config)
+    list_tasks(index_uid, config, @sync_types)
   end
 
   @spec list_index_tasks(String.t(), keyword()) :: {:ok, [Task.t()]} | {:error, term()}
   def list_index_tasks(index_uid, config) when is_binary(index_uid) do
-    list_tasks(
-      index_uid,
-      [
-        "indexCreation",
-        "settingsUpdate",
-        "indexSwap",
-        "documentAdditionOrUpdate",
-        "documentDeletion"
-      ],
-      config
-    )
+    list_tasks(index_uid, config, @index_types)
   end
 
-  defp list_tasks(index_uid, types, config) do
-    limit = task_history_limit(config)
-    list_task_pages(index_uid, types, config, limit, nil, [])
+  defp list_tasks(index_uid, config, types) do
+    with {:ok, %{tasks: tasks}} <- read_history(index_uid, config, types: types) do
+      {:ok, tasks}
+    end
   end
 
-  defp list_task_pages(index_uid, types, config, remaining, from, acc) do
-    filters =
-      [index_uids: [index_uid], types: types, limit: remaining]
-      |> maybe_put_from(from)
+  @doc false
+  # The newest tasks of each status for one index, newest first by uid, at most
+  # `history_limit/1` per window. `cut_windows` names the windows that left older tasks
+  # unread. Any HTTP or payload error fails the whole read.
+  @spec read_history(String.t(), keyword(), keyword()) :: {:ok, history()} | {:error, term()}
+  def read_history(index_uid, config, opts \\ []) when is_binary(index_uid) do
+    query = [index_uids: [index_uid], types: Keyword.get(opts, :types, @sync_types)]
+    limit = history_limit(config)
+
+    @windows
+    |> Enum.reduce_while({:ok, %{}, []}, fn {window, {statuses, states}}, {:ok, found, cut} ->
+      window_query = query ++ [statuses: statuses]
+
+      case read_window(index_uid, window_query, config, limit, nil, []) do
+        {:ok, tasks, cut?} ->
+          # A stand-in or proxy may ignore the status filter.
+          own = for task <- tasks, task.state in states, into: %{}, do: {task.id, task}
+          cut = if cut?, do: cut ++ [window], else: cut
+
+          {:cont, {:ok, Map.merge(found, own), cut}}
+
+        {:error, _reason} = error ->
+          {:halt, error}
+      end
+    end)
+    |> case do
+      {:ok, found, cut_windows} ->
+        tasks = found |> Map.values() |> Enum.sort_by(& &1.id, :desc)
+        {:ok, %{tasks: tasks, cut_windows: cut_windows}}
+
+      {:error, _reason} = error ->
+        error
+    end
+  end
+
+  @doc false
+  # How many tasks of each status a history read keeps.
+  @spec history_limit(keyword()) :: pos_integer()
+  def history_limit(config) do
+    case Keyword.get(config, :task_history_limit, @default_task_history_limit) do
+      limit when is_integer(limit) and limit > 0 -> limit
+      _ -> @default_task_history_limit
+    end
+  end
+
+  defp read_window(index_uid, query, config, limit, from, acc) do
+    filters = maybe_put_from(query ++ [limit: limit - length(acc)], from)
 
     with {:ok, response} <- client(config).tasks(filters, config),
+         :ok <- ensure_visible(index_uid, response, from),
          {:ok, page} <- normalize_task_page(response) do
-      continue_task_pages(index_uid, types, config, response, page, acc)
+      tasks = acc ++ page
+      next = response_field(response, :next)
+
+      cond do
+        is_nil(next) -> {:ok, tasks, false}
+        length(tasks) >= limit -> {:ok, tasks, true}
+        true -> read_window(index_uid, query, config, limit, next, tasks)
+      end
     end
+  end
+
+  # A key that may not see this index still gets the number of matching tasks, with none of
+  # them. Read as an empty history, that would report a clear index. Only the first page can
+  # tell, and only when the answer carries a total.
+  defp ensure_visible(index_uid, response, nil) do
+    case {response_field(response, :results), response_field(response, :total)} do
+      {[], total} when is_integer(total) and total > 0 ->
+        {:error, {:task_history_not_visible, %{index_uid: index_uid}}}
+
+      _visible ->
+        :ok
+    end
+  end
+
+  defp ensure_visible(_index_uid, _response, _from), do: :ok
+
+  defp response_field(response, key) do
+    Map.get(response, key, Map.get(response, Atom.to_string(key)))
   end
 
   defp normalize_task_page(response) do
@@ -64,33 +144,6 @@ defmodule Scrypath.Meilisearch.Tasks do
       {:ok, page} -> {:ok, Enum.reverse(page)}
       {:error, _reason} = error -> error
     end)
-  end
-
-  defp continue_task_pages(index_uid, types, config, response, page, acc) do
-    next = Map.get(response, :next, Map.get(response, "next"))
-    all_tasks = acc ++ page
-    observed = length(all_tasks)
-    limit = task_history_limit(config)
-
-    cond do
-      is_nil(next) ->
-        {:ok, all_tasks}
-
-      observed >= limit ->
-        {:error,
-         {:task_history_truncated,
-          %{index_uid: index_uid, limit: limit, observed: observed, next: next}}}
-
-      true ->
-        list_task_pages(index_uid, types, config, limit - observed, next, all_tasks)
-    end
-  end
-
-  defp task_history_limit(config) do
-    case Keyword.get(config, :task_history_limit, @default_task_history_limit) do
-      limit when is_integer(limit) and limit > 0 -> limit
-      _ -> @default_task_history_limit
-    end
   end
 
   defp maybe_put_from(filters, nil), do: filters

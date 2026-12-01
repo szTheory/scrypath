@@ -5,6 +5,8 @@ defmodule ScrypathEcommerce.E2ERecovery do
 
   alias Oban.Job
   alias Scrypath.Meilisearch.Client
+  alias Scrypath.Meilisearch.IndexManagement
+  alias Scrypath.Meilisearch.TaskPayload
   alias Scrypath.Meilisearch.Tasks
   alias ScrypathEcommerce.Catalog.Product
   alias ScrypathEcommerce.Catalog.Tenant
@@ -215,6 +217,7 @@ defmodule ScrypathEcommerce.E2ERecovery do
     target_index = Scrypath.Meilisearch.IndexManagement.target_index_name(Product, config)
     target_config = Keyword.put(config, :index_name, target_index)
     ensure_index_settings!(backend, Product, live_index, config)
+    delete_target_not_newer!(live_index, target_index, config)
     ensure_index_settings!(backend, Product, target_index, config)
     document = Scrypath.Projection.document(Product, product)
     expected = document_payload(document)
@@ -348,6 +351,24 @@ defmodule ScrypathEcommerce.E2ERecovery do
 
       {:error, reason} ->
         raise ArgumentError, "prepare swap settings failed: #{inspect(reason)}"
+    end
+  end
+
+  # A promotion leaves the previous index under the target name, and ScrypathOps does not
+  # offer to promote an index that is not newer than the live one. On a reused stack the swap
+  # fixture therefore starts from a fresh target.
+  defp delete_target_not_newer!(live_index, target_index, config) do
+    with {:ok, target} <- Client.get_index(target_index, config),
+         {:ok, live} <- Client.get_index(live_index, config),
+         {:ok, true} <- IndexManagement.not_newer?(target, live),
+         {:ok, response} <- Client.delete_index(target_index, config),
+         {:ok, task} <- TaskPayload.normalize(response),
+         {:ok, _task} <- Tasks.wait_for_task(task, config) do
+      :ok
+    else
+      {:ok, false} -> :ok
+      {:error, {:http_error, 404, _body}} -> :ok
+      other -> raise ArgumentError, "prepare swap target cleanup failed: #{inspect(other)}"
     end
   end
 

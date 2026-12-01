@@ -272,6 +272,18 @@ defmodule ScrypathOps.Posture do
   def queue_unused?(%{queue: %{observed?: true}}), do: false
   def queue_unused?(%{mode: mode}), do: mode in [:inline, :manual, "inline", "manual"]
 
+  @doc """
+  True when any row's sync mode uses the Oban queue and the queue was not read, so nothing
+  can be said about its failed jobs.
+  """
+  @spec unread_queue?([row()]) :: boolean()
+  def unread_queue?(rows) when is_list(rows) do
+    Enum.any?(rows, fn
+      {_mod, {:ok, status}} -> not status.queue.observed? and not queue_unused?(status)
+      {_mod, {:error, _reason}} -> false
+    end)
+  end
+
   @doc "Rows ordered most urgent first (failed, retrying, pending, unverified, clear), then by module name."
   @spec sort_by_urgency([row()]) :: [row()]
   def sort_by_urgency(rows) when is_list(rows) do
@@ -357,11 +369,13 @@ defmodule ScrypathOps.Posture do
   defp refresh_success_refs(rows, previous_refs, snapshot_at) do
     Enum.reduce(rows, previous_refs, fn
       {schema, {:ok, status}}, refs ->
+        # `unused?: false` keeps a queue that was not read apart from one the sync mode
+        # does not use.
         queue_ref =
           if status.queue.observed? do
             success_ref(status.queue.last_succeeded, snapshot_at)
           else
-            %{state: nil, checked_at: snapshot_at, unused?: true}
+            %{state: nil, checked_at: snapshot_at, unused?: queue_unused?(status)}
           end
 
         Map.put(refs, schema, %{
@@ -408,12 +422,21 @@ defmodule ScrypathOps.Posture do
   end
 
   defp classify(%Posture{state: :ok} = summary) do
-    %{
-      summary
-      | headline: "No sync failures found",
-        evidence:
-          "No failed jobs or Meilisearch tasks were found. This does not confirm document visibility."
-    }
+    if unread_queue?(summary.rows) do
+      %{
+        summary
+        | headline: "No failed Meilisearch tasks found",
+          evidence:
+            "Oban jobs were not read, so failed jobs are unknown. This does not confirm document visibility."
+      }
+    else
+      %{
+        summary
+        | headline: "No sync failures found",
+          evidence:
+            "No failed jobs or Meilisearch tasks were found. This does not confirm document visibility."
+      }
+    end
   end
 
   defp failure_headline(%Posture{error_count: errors}) when errors > 0,

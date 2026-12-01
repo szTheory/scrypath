@@ -9,6 +9,7 @@ defmodule ScrypathOpsWeb.FailedSyncLiveTest do
   alias Scrypath.Operator.FailedSyncWorkInspection
   alias ScrypathOps.FailedSyncView
   alias ScrypathOps.Test.CopyStubs.FailedSync, as: FailedSyncStubs
+  alias ScrypathOps.Test.CopyStubs.UnreadQueue, as: UnreadQueueStubs
   alias ScrypathOps.Test.FixtureEnv
   alias ScrypathOps.Test.HtmlCanon
   alias ScrypathOps.Test.OpsPostA
@@ -90,6 +91,88 @@ defmodule ScrypathOpsWeb.FailedSyncLiveTest do
         sudo_at: DateTime.add(DateTime.utc_now(), sudo_at_offset, :second)
       }
     )
+  end
+
+  describe "an Oban queue that was not read" do
+    defmodule UnreadableQueueInspector do
+      def list_jobs(_schema_module, _config),
+        do: Application.fetch_env!(:scrypath_ops, :failed_sync_queue_error)
+    end
+
+    @unread "The Oban queue was not read, so failed jobs are unknown."
+
+    setup do
+      UnreadQueueStubs.put_env!()
+      on_exit(fn -> Application.delete_env(:scrypath_ops, :failed_sync_queue_error) end)
+    end
+
+    test "with no rows it is a partial result, never an empty success", %{conn: conn} do
+      Application.put_env(:scrypath_ops, :meilisearch_tasks, [])
+
+      {:ok, view, html} = live(conn, ~p"/ops/failed-sync")
+
+      assert has_element?(view, "[data-testid='failed-sync-load-error']", @unread)
+      refute has_element?(view, "[data-testid='failed-sync-summary']")
+      refute html =~ "No failed or retrying sync work"
+      refute html =~ "No failures were found"
+    end
+
+    test "failed Meilisearch tasks stay listed, and a schema with none says the queue was not read",
+         %{conn: conn} do
+      {:ok, view, html} = live(conn, ~p"/ops/failed-sync")
+
+      assert has_element?(view, "[data-testid='failed-sync-row']", "Meilisearch task #401")
+      assert has_element?(view, "[data-testid='failed-sync-load-error']", "OpsPostB")
+      assert has_element?(view, "[data-testid='failed-sync-load-error']", @unread)
+      refute html =~ "couldn&#39;t be checked, so its failures aren&#39;t listed."
+    end
+
+    test "each Oban queue error renders as a load error", %{conn: conn} do
+      Application.put_env(:scrypath_ops, :oban_inspector, UnreadableQueueInspector)
+
+      for {reason, shown} <- [
+            {{:oban_queue_read_failed, %{exception: RuntimeError, code: nil}},
+             "oban_queue_read_failed"},
+            {{:oban_queue_not_observed, :unsupported_engine}, @unread}
+          ] do
+        Application.put_env(:scrypath_ops, :failed_sync_queue_error, {:error, reason})
+
+        {:ok, view, _html} = live(conn, ~p"/ops/failed-sync")
+
+        assert has_element?(view, "[data-testid='failed-sync-load-error']", shown)
+        refute has_element?(view, "[data-testid='failed-sync-summary']")
+      end
+    end
+
+    test "inline mode with no rows is still an empty success", %{conn: conn} do
+      Application.put_env(:scrypath_ops, :sync_mode, :inline)
+      Application.put_env(:scrypath_ops, :meilisearch_tasks, [])
+
+      {:ok, view, html} = live(conn, ~p"/ops/failed-sync")
+
+      assert html =~ "No failed or retrying sync work"
+      refute has_element?(view, "[data-testid='failed-sync-load-error']")
+    end
+  end
+
+  test "a task history the key cannot see renders as a load error, not an empty success",
+       %{conn: conn} do
+    Application.put_env(
+      :scrypath_ops,
+      :meilisearch_tasks,
+      {:error, {:task_history_not_visible, %{index_uid: "failed_sync_ops_post_a"}}}
+    )
+
+    {:ok, view, html} = live(conn, ~p"/ops/failed-sync")
+
+    assert has_element?(
+             view,
+             "[data-testid='failed-sync-load-error']",
+             "task_history_not_visible"
+           )
+
+    refute has_element?(view, "[data-testid='failed-sync-summary']")
+    refute html =~ "No failed or retrying sync work"
   end
 
   test "all schemas load by default with a schema label on every row", %{conn: conn} do
@@ -1121,7 +1204,7 @@ defmodule ScrypathOpsWeb.FailedSyncLiveTest do
           {:shopadelic_failed_journey, "?cause=transport", :ready},
           {:shopadelic_failed_journey, "?cause=backend_rejected", :ready},
           {:shopadelic_settings_aligned, "", :ready},
-          {:logistify_history_over_limit_f1, "", :ready},
+          {:logistify_unreadable_backend, "", :ready},
           {:wikily_first_delete_failed, "", :ready},
           {:wikily_unconfigured, "", :no_schemas},
           {:wikily_missing_backend, "", :missing_backend},

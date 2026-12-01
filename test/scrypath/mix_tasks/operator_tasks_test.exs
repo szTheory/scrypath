@@ -3,25 +3,34 @@ defmodule Scrypath.MixTasks.OperatorTasksTest do
 
   import ExUnit.CaptureIO
 
+  alias Scrypath.CLI.OperatorTask
   alias Scrypath.Meilisearch.Settings
+  alias Scrypath.Operator.FailedWork
+  alias Scrypath.Operator.State
+  alias Scrypath.Operator.Status
+  alias Scrypath.TestSupport.MeilisearchTaskHistory, as: History
 
   defmodule TaskMeilisearchClient do
-    def tasks(filters, _config) do
-      tasks =
-        Application.get_env(:scrypath, :operator_task_test_meilisearch_tasks, [])
-        |> Enum.filter(fn task ->
-          index_uid = task["indexUid"] || task[:indexUid] || task["index_uid"] || task[:index_uid]
-          type = task["type"] || task[:type]
-          index_uid in filters[:index_uids] and type in filters[:types]
-        end)
+    alias Scrypath.TestSupport.MeilisearchTaskHistory
 
-      {:ok, %{results: tasks}}
+    def tasks(filters, _config) do
+      tasks = Application.get_env(:scrypath, :operator_task_test_meilisearch_tasks, [])
+      {:ok, MeilisearchTaskHistory.page(tasks, filters)}
     end
+
+    def get_index(uid, _config), do: MeilisearchTaskHistory.index(uid)
   end
 
   defmodule TaskObanInspector do
     def list_jobs(_schema_module, _config) do
       {:ok, Application.get_env(:scrypath, :operator_task_test_oban_jobs, [])}
+    end
+  end
+
+  defmodule FailingObanInspector do
+    def list_jobs(_schema_module, _config) do
+      code = Application.fetch_env!(:scrypath, :operator_task_test_read_failure)
+      {:error, {:oban_queue_read_failed, %{exception: Postgrex.Error, code: code}}}
     end
   end
 
@@ -60,6 +69,7 @@ defmodule Scrypath.MixTasks.OperatorTasksTest do
       put_env_or_delete(:operator_task_test_opts, original_operator_opts)
       Application.delete_env(:scrypath, :operator_task_test_meilisearch_tasks)
       Application.delete_env(:scrypath, :operator_task_test_oban_jobs)
+      Application.delete_env(:scrypath, :operator_task_test_read_failure)
       Application.delete_env(:scrypath, :contract_drift_stub_get_settings)
     end)
 
@@ -323,7 +333,8 @@ defmodule Scrypath.MixTasks.OperatorTasksTest do
              "Drift signals: pending_queue_work, failed_sync_work, reindex_visibility_available, reindex_in_progress"
 
     assert report_output =~ "Failed work by class:"
-    assert report_output =~ "Recommended actions: retry(ids=1001), reindex"
+    # The prepared index has pending work, so the retry is the only action.
+    assert "Recommended actions: retry(ids=1001)" in String.split(report_output, "\n")
     refute_received {:oban_insert, _job}
 
     action_output =
@@ -415,6 +426,359 @@ defmodule Scrypath.MixTasks.OperatorTasksTest do
     assert code == 2
     assert out =~ "INDEX CONTRACT DRIFT"
     assert out =~ "fields"
+  end
+
+  describe "retry by id when rows share an id" do
+    test "scrypath.retry retries the Oban job when a Meilisearch task has the same id" do
+      Application.put_env(:scrypath, :operator_task_test_meilisearch_tasks, [failed_task(429)])
+      Application.put_env(:scrypath, :operator_task_test_oban_jobs, [retryable_job(429)])
+
+      Application.put_env(:scrypath, :operator_task_test_opts,
+        meilisearch_tasks: [],
+        oban_inspector: TaskObanInspector
+      )
+
+      output = run_task("scrypath.retry", ["SearchablePost", "--id", "429"])
+
+      assert output =~ "Retried failed work 429"
+      assert_received {:oban_insert, job}
+      assert job.args["document_ids"] == [9]
+    end
+
+    test "the one retryable row wins whatever the order" do
+      backend = row(:meilisearch, false)
+      queue = row(:oban, true)
+
+      assert OperatorTask.find_failed_work!([backend, queue], "429") == queue
+      assert OperatorTask.find_failed_work!([queue, backend], "429") == queue
+    end
+
+    test "two retryable rows with one id raise and name both sources" do
+      rows = [row(:meilisearch, true), row(:oban, true)]
+
+      assert_raise Mix.Error, ~r/429.*meilisearch, oban/, fn ->
+        OperatorTask.find_failed_work!(rows, "429")
+      end
+    end
+
+    test "with no retryable row the first match is kept" do
+      first = row(:meilisearch, false)
+      second = row(:oban, false)
+
+      assert OperatorTask.find_failed_work!([first, second], "429") == first
+    end
+  end
+
+  describe "queue observation in Mix output" do
+    test "scrypath.status says the queue was not observed and gives unknown counts" do
+      without_a_running_queue()
+
+      output = run_task("scrypath.status", ["SearchablePost"])
+
+      assert output =~ "Queue observed: no (no running Oban instance)\n"
+      assert output =~ "Queue pending: unknown\n"
+      assert output =~ "Queue retrying: unknown\n"
+      assert output =~ "Queue failed: unknown\n"
+      assert output =~ "Queue last succeeded: unknown"
+      refute output =~ "Queue history:"
+    end
+
+    test "scrypath.status keeps its queue lines in manual mode" do
+      without_a_running_queue()
+
+      output = run_task("scrypath.status", ["SearchablePost", "--sync-mode", "manual"])
+
+      assert output =~ "Queue observed: no\n"
+      assert output =~ "Queue pending: 0\n"
+      assert output =~ "Queue last succeeded: none"
+      refute output =~ "Queue history:"
+    end
+
+    test "scrypath.status says when the queue history it read is complete" do
+      Application.put_env(:scrypath, :operator_task_test_opts,
+        meilisearch_tasks: [],
+        oban_inspector: TaskObanInspector
+      )
+
+      output = run_task("scrypath.status", ["SearchablePost"])
+
+      assert output =~ "Queue observed: yes\n"
+      assert output =~ "Queue history: complete"
+    end
+
+    test "a cut queue list prints its count with a plus and the history as partial" do
+      states =
+        List.duplicate(State.new(source: :oban, kind: :queue_job, id: 1, state: :failed), 500)
+
+      status =
+        Status.new(
+          schema: SearchablePost,
+          mode: :oban,
+          index: "tenant_searchable_post",
+          queue: %{
+            observed?: true,
+            not_observed_reason: nil,
+            truncated?: true,
+            truncated_lists: [:pending, :failed],
+            pending: states,
+            retrying: [],
+            failed: states,
+            last_succeeded: nil
+          }
+        )
+
+      output = OperatorTask.render_status(status)
+
+      assert output =~ "Queue pending: 500+\n"
+      assert output =~ "Queue retrying: 0\n"
+      assert output =~ "Queue failed: 500+\n"
+      assert output =~ "Queue last succeeded: unknown\n"
+      assert output =~ "Queue history: partial"
+    end
+
+    test "each not-observed reason has plain wording" do
+      for {reason, wording} <- [
+            unsupported_engine: "unsupported Oban engine",
+            oban_not_available: "Oban is not available",
+            no_running_instance: "no running Oban instance"
+          ] do
+        status =
+          Status.new(
+            schema: SearchablePost,
+            mode: :oban,
+            index: "tenant_searchable_post",
+            queue: %{
+              observed?: false,
+              not_observed_reason: reason,
+              truncated?: false,
+              truncated_lists: [],
+              pending: [],
+              retrying: [],
+              failed: [],
+              last_succeeded: nil
+            }
+          )
+
+        assert OperatorTask.render_status(status) =~ "Queue observed: no (#{wording})\n"
+      end
+    end
+
+    test "scrypath.failed keeps the Meilisearch rows and says the queue was not observed" do
+      without_a_running_queue([failed_task(403)])
+
+      output = run_task("scrypath.failed", ["SearchablePost"])
+
+      assert output =~ "id=403 source=meilisearch"
+      assert output =~ "Queue observed: no (no running Oban instance)"
+    end
+
+    test "scrypath.failed --json carries a queue object" do
+      without_a_running_queue([failed_task(403)])
+
+      decoded = Jason.decode!(run_task("scrypath.failed", ["SearchablePost", "--json"]))
+
+      assert [%{"id" => 403}] = decoded["entries"]
+
+      assert decoded["queue"] == %{
+               "observed" => false,
+               "not_observed_reason" => "no_running_instance",
+               "truncated" => false,
+               "truncated_lists" => []
+             }
+    end
+
+    test "scrypath.reconcile says the queue was not observed" do
+      without_a_running_queue()
+
+      output = run_task("scrypath.reconcile", ["SearchablePost"])
+
+      assert output =~ "Queue observed: no (no running Oban instance)"
+    end
+
+    test "scrypath.retry says the queue was not observed when it finds no row" do
+      without_a_running_queue()
+
+      assert_raise Mix.Error,
+                   ~r/no failed work found for id 999.*Oban queue was not observed \(no running Oban instance\)/,
+                   fn -> run_task("scrypath.retry", ["SearchablePost", "--id", "999"]) end
+    end
+
+    test "a failed queue read prints a readable message" do
+      for {code, wording} <- [
+            undefined_table: "could not read the Oban queue \\(undefined_table\\)",
+            timeout: "could not read the Oban queue: the read timed out"
+          ] do
+        Application.put_env(:scrypath, :operator_task_test_read_failure, code)
+
+        Application.put_env(:scrypath, :operator_task_test_opts,
+          meilisearch_tasks: [],
+          oban_inspector: FailingObanInspector
+        )
+
+        assert_raise Mix.Error, Regex.compile!("scrypath.status failed: " <> wording), fn ->
+          run_task("scrypath.status", ["SearchablePost"])
+        end
+      end
+    end
+
+    test "a not-observed error prints a readable message" do
+      assert_raise Mix.Error,
+                   ~r/the Oban queue was not read \(no running Oban instance\)/,
+                   fn ->
+                     OperatorTask.error!(
+                       "scrypath.failed",
+                       {:oban_queue_not_observed, :no_running_instance}
+                     )
+                   end
+    end
+  end
+
+  describe "task history in Mix output" do
+    @partial "Backend history: partial (read the newest 1000 tasks of each status)"
+
+    test "status and reconcile say when the backend history is complete" do
+      put_history([failed_task(403)])
+
+      for name <- ["scrypath.status", "scrypath.reconcile"] do
+        output = run_task(name, ["SearchablePost", "--sync-mode", "manual"])
+
+        assert output =~ "Backend history: complete\n"
+        refute output =~ "Backend history: partial"
+      end
+
+      assert run_task("scrypath.failed", ["SearchablePost", "--sync-mode", "manual"]) =~
+               "Backend history: complete\n"
+    end
+
+    test "status and reconcile say a long history is partial and that both lists are complete" do
+      put_history(History.long_history())
+
+      for name <- ["scrypath.status", "scrypath.reconcile"] do
+        output = run_task(name, ["SearchablePost", "--sync-mode", "manual"])
+
+        assert output =~ @partial <> "; pending and failed lists are complete\n"
+        refute output =~ "+"
+      end
+    end
+
+    test "scrypath.failed says every failed task was read when only other history was cut" do
+      put_history(History.long_history())
+
+      output = run_task("scrypath.failed", ["SearchablePost", "--sync-mode", "manual"])
+
+      assert output =~ "Failed work: 1\n"
+      assert output =~ @partial <> "; every failed task was read\n"
+    end
+
+    test "a cut failed list prints its count with a plus" do
+      put_history(History.tasks(1..1_001, "failed"))
+      args = ["SearchablePost", "--sync-mode", "manual"]
+
+      status = run_task("scrypath.status", args)
+      assert status =~ "Backend failed: 1000+\n"
+      assert status =~ "Backend pending: 0\n"
+      assert status =~ @partial <> "\n"
+
+      for name <- ["scrypath.failed", "scrypath.reconcile"] do
+        output = run_task(name, args)
+
+        assert output =~ "Failed work: 1000+\n"
+        assert output =~ @partial <> "\n"
+      end
+    end
+
+    test "a cut pending list prints its count with a plus" do
+      put_history(History.tasks(1..2, "enqueued"))
+
+      output =
+        run_task("scrypath.status", [
+          "SearchablePost",
+          "--sync-mode",
+          "manual",
+          "--task-history-limit",
+          "1"
+        ])
+
+      assert output =~ "Backend pending: 1+\n"
+      assert output =~ "Backend failed: 0\n"
+      assert output =~ "Backend history: partial (read the newest 1 tasks of each status)\n"
+    end
+
+    test "scrypath.failed --json carries a backend object" do
+      put_history(History.long_history())
+
+      output =
+        run_task("scrypath.failed", ["SearchablePost", "--sync-mode", "manual", "--json"])
+
+      assert %{"backend" => backend, "queue" => %{}} = Jason.decode!(output)
+      assert backend == %{"truncated" => true, "truncated_lists" => []}
+    end
+
+    test "hidden history prints a readable message" do
+      assert_raise Mix.Error,
+                   ~r/scrypath.status failed: the API key cannot see the task history of index tenant_searchable_post/,
+                   fn ->
+                     OperatorTask.error!(
+                       "scrypath.status",
+                       {:task_history_not_visible, %{index_uid: "tenant_searchable_post"}}
+                     )
+                   end
+    end
+
+    defp put_history(tasks) do
+      Application.put_env(:scrypath, :operator_task_test_meilisearch_tasks, tasks)
+    end
+  end
+
+  # The configured `oban:` module is a stand-in with no running instance, and no inspector
+  # or job list is passed, so Scrypath's own reader is asked.
+  defp without_a_running_queue(tasks \\ []) do
+    Application.put_env(:scrypath, :operator_task_test_meilisearch_tasks, tasks)
+    Application.put_env(:scrypath, :operator_task_test_opts, meilisearch_tasks: [])
+  end
+
+  defp run_task(name, args) do
+    capture_io(fn ->
+      Mix.Task.reenable(name)
+      Mix.Task.run(name, args)
+    end)
+  end
+
+  defp failed_task(uid) do
+    %{
+      "uid" => uid,
+      "status" => "failed",
+      "type" => "documentAdditionOrUpdate",
+      "indexUid" => "tenant_searchable_post",
+      "error" => %{"message" => "write failed"}
+    }
+  end
+
+  defp retryable_job(id) do
+    %{
+      id: id,
+      state: "retryable",
+      worker: "Scrypath.Oban.UpsertWorker",
+      queue: "search_sync",
+      args: %{
+        "operation" => "upsert",
+        "index" => "tenant_searchable_post",
+        "repo" => "Elixir.Scrypath.TestSupport.FakeRepo",
+        "document_ids" => [9]
+      }
+    }
+  end
+
+  defp row(source, retryable?) do
+    %FailedWork{
+      id: 429,
+      schema: SearchablePost,
+      mode: :oban,
+      source: source,
+      operation: :upsert,
+      state: :failed,
+      retryable?: retryable?
+    }
   end
 
   defp put_env_or_delete(key, nil), do: Application.delete_env(:scrypath, key)

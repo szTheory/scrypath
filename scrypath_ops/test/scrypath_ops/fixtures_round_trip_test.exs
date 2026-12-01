@@ -13,6 +13,7 @@ defmodule ScrypathOps.FixturesRoundTripTest do
   use ExUnit.Case, async: false
 
   alias ScrypathFixtures.AppliedSettings
+  alias ScrypathFixtures.FakeMeilisearchClient
   alias ScrypathFixtures.Recordings
   alias ScrypathFixtures.Scenario
   alias ScrypathFixtures.Scenarios
@@ -263,66 +264,82 @@ defmodule ScrypathOps.FixturesRoundTripTest do
     end
   end
 
-  describe "Logistify history_over_limit, the labelled F1 stress variation" do
-    setup do
-      %{scenario: Scenarios.get!(:logistify_history_over_limit_f1, @now)}
-    end
+  describe "Logistify stress variations: a long and an unreadable task history" do
+    @stress [:logistify_long_history, :logistify_unreadable_backend]
 
-    test "it is one of exactly two stress scenarios, and it says so in its id, kind and label", %{
-      scenario: scenario
-    } do
-      assert scenario.kind == :stress
-      assert scenario.label =~ "stress"
-      assert scenario.label =~ "finding F1"
-      assert scenario.label =~ "(fictional)"
+    test "they are two of three stress scenarios, and say so in their kind and label" do
+      for id <- @stress do
+        scenario = Scenarios.get!(id, @now)
+        assert scenario.kind == :stress
+        assert scenario.label =~ "stress"
+        assert scenario.label =~ "(fictional)"
+      end
 
-      # The other one is Shopadelic's hostile-text variation (Phase 196 plan 05).
+      # The third is Shopadelic's hostile-text variation (Phase 196 plan 05).
       stress = for s <- Scenarios.all(@now), s.kind == :stress, do: s.id
-      assert stress == [:logistify_history_over_limit_f1, :shopadelic_hostile_ids]
+      assert stress == @stress ++ [:shopadelic_hostile_ids]
     end
 
-    test "ordinary states are registered before their adopter's stress variation", %{
-      scenario: stress
-    } do
+    test "ordinary states are registered before their adopter's stress variations" do
       ids = Scenarios.ids()
-      stress_at = Enum.find_index(ids, &(&1 == stress.id))
 
-      for ordinary <- Scenarios.all(@now),
-          ordinary.adopter == stress.adopter,
+      for id <- @stress,
+          ordinary <- Scenarios.all(@now),
+          ordinary.adopter == :logistify,
           ordinary.kind == :ordinary do
-        assert Enum.find_index(ids, &(&1 == ordinary.id)) < stress_at
+        assert Enum.find_index(ids, &(&1 == ordinary.id)) < Enum.find_index(ids, &(&1 == id))
       end
     end
 
-    test "sync_status returns the real truncation error, field by field", %{scenario: scenario} do
-      tasks = Keyword.fetch!(scenario.scrypath_opts, :meilisearch_tasks)
-      assert length(tasks) == 1_200
+    test "a long history answers ok and says it is partial, with every list complete" do
+      scenario = Scenarios.get!(:logistify_long_history, @now)
+      assert length(Keyword.fetch!(scenario.scrypath_opts, :meilisearch_tasks)) == 1_200
 
-      assert {:error,
-              {:task_history_truncated,
-               %{index_uid: "logistify_shipment", limit: 1000, observed: 1000, next: next}}} =
-               Scrypath.sync_status(Shipment, scenario.scrypath_opts)
+      assert {:ok, status} = Scrypath.sync_status(Shipment, scenario.scrypath_opts)
+      assert %{truncated?: true, truncated_lists: [], pending: [], failed: []} = status.backend
+      assert status.backend.last_succeeded.id == 1_200
 
-      # the 1,000 newest tasks were read; `next` is the newest one that was not
-      assert is_integer(next)
-      assert next == length(tasks) - 1000
+      assert {:ok, inspection} =
+               Scrypath.failed_sync_work(
+                 Shipment,
+                 scenario.scrypath_opts ++ [reason_class_counts: true]
+               )
+
+      assert inspection.entries == []
+      assert inspection.backend == %{truncated?: true, truncated_lists: []}
+      assert posture_row_status(:logistify_long_history) == :clear
     end
 
-    test "failed_sync_work reads the same truncated history", %{scenario: scenario} do
-      assert {:error, {:task_history_truncated, %{observed: 1000, limit: 1000}}} =
+    test "the fake client filters by statuses before it counts the total" do
+      opts = Scenarios.get!(:logistify_long_history, @now).scrypath_opts
+      read = &FakeMeilisearchClient.tasks([statuses: &1, limit: 1_000], opts)
+
+      assert {:ok, %{"results" => [], "total" => 0, "next" => nil}} = read.("failed")
+
+      assert {:ok, %{"total" => 1_200, "next" => 200}} = read.("succeeded")
+
+      assert {:ok, %{"total" => 1_200}} = read.("failed,succeeded")
+    end
+
+    test "an unreadable backend returns the transport error from both calls" do
+      scenario = Scenarios.get!(:logistify_unreadable_backend, @now)
+
+      assert {:error, {:transport_error, :econnrefused}} =
+               Scrypath.sync_status(Shipment, scenario.scrypath_opts)
+
+      assert {:error, {:transport_error, :econnrefused}} =
                Scrypath.failed_sync_work(Shipment, scenario.scrypath_opts)
     end
 
-    test "the posture says the health could not be fully checked, never that nothing failed", %{
-      scenario: scenario
-    } do
+    test "the posture says the health could not be fully checked, never that nothing failed" do
+      scenario = Scenarios.get!(:logistify_unreadable_backend, @now)
       on_exit(FixtureEnv.put(scenario))
 
       summary = Posture.summary(Schemas.allowlist(), Schemas.scrypath_opts(), scenario.now, nil)
 
       assert summary.state == :degraded
       assert summary.headline == "Search health could not be fully checked"
-      assert [{Shipment, {:error, {:task_history_truncated, _}} = result}] = summary.rows
+      assert [{Shipment, {:error, {:transport_error, _}} = result}] = summary.rows
       assert Posture.row_status(result) == {:condition, "Not checked"}
     end
   end

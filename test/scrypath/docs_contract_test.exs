@@ -582,6 +582,68 @@ defmodule Scrypath.DocsContractTest do
     assert File.regular?("docs/releasing.md")
   end
 
+  test "golden path owns the settings step" do
+    assert_contains_all(@guides["guides/golden-path.md"], [
+      "## Apply index settings",
+      "Scrypath.apply_settings(MyApp.Blog.Post)"
+    ])
+  end
+
+  test "relevance tuning owns the upgrade note for 0.3.21 and earlier" do
+    assert_contains_all(@guides["guides/relevance-tuning.md"], [
+      "Upgrading from 0.3.21 or earlier"
+    ])
+  end
+
+  test "the sync modes guide bounds what a queue read claims and owns its upgrade note" do
+    assert_contains_all(@guides["guides/sync-modes-and-visibility.md"], [
+      "no failed jobs found in `oban_jobs` at read time",
+      "#### Upgrading from 0.3.21 or earlier",
+      "{:oban_queue_not_observed, reason}",
+      "reason_class_counts: true"
+    ])
+
+    assert_contains_all(@guides["guides/operator-mix-tasks.md"], [
+      "Queue observed: no (<reason>)",
+      "\"not_observed_reason\"",
+      "Queue history: partial"
+    ])
+  end
+
+  test "the operator guides bound a partial task history and own its upgrade note" do
+    assert_contains_all(@guides["guides/operator-mix-tasks.md"], [
+      "## Upgrading from 0.3.21 or earlier",
+      "0.4.0 or later",
+      "`task_history_limit` is now per status",
+      "{:error, {:task_history_truncated, _}}",
+      "{:task_history_not_visible, %{index_uid: uid}}",
+      "Backend history: complete",
+      "Backend history: partial (read the newest N tasks of each status)",
+      "\"backend\": {"
+    ])
+
+    assert_contains_all(@guides["guides/sync-modes-and-visibility.md"], [
+      "## Backend task history",
+      "does not mean something is wrong",
+      "within the tasks Meilisearch still retains",
+      "Swapping two indexes moves each index's task history",
+      "must include the schema's index",
+      "{:task_history_not_visible, %{index_uid: uid}}"
+    ])
+  end
+
+  test "drift recovery says when a rerun works and owns the reindex upgrade note" do
+    assert_contains_all(@guides["guides/drift-recovery.md"], [
+      "## Upgrading from 0.3.21 or earlier",
+      "0.4.0 or later",
+      "**When a rerun works.**",
+      "**When to delete the leftover by hand.**",
+      "`<live>__reindex__claim_*`",
+      "index_primary_key_already_exists",
+      "It never recommends a reindex."
+    ])
+  end
+
   test "ARCHITECTURE preserves the operational semantics contract" do
     assert_contains_all(@architecture, [
       "create target -> apply settings -> backfill -> optional cutover",

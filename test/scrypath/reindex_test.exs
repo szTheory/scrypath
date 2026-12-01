@@ -96,6 +96,18 @@ defmodule Scrypath.ReindexTest do
       "#{prefix}_#{schema_name}"
     end
 
+    # The live index exists and the target does not, so a rebuild starts at the create.
+    def get_index(index_name, config) do
+      if index_name == config[:target_index] do
+        {:error, {:http_error, 404, %{"code" => "index_not_found"}}}
+      else
+        {:ok, %{"uid" => index_name, "createdAt" => "2026-01-01T00:00:00.000000000Z"}}
+      end
+    end
+
+    # No rebuild against these stand-ins has anything to delete.
+    def delete_index(index_name, _config), do: {:error, {:unexpected_delete, index_name}}
+
     def create_index(schema_module, primary_key, config) do
       send(self(), {:create_index, schema_module, primary_key, config})
 
@@ -155,6 +167,9 @@ defmodule Scrypath.ReindexTest do
       RecordingMeilisearch.index_name(schema_module, config)
     end
 
+    defdelegate get_index(index_name, config), to: RecordingMeilisearch
+    defdelegate delete_index(index_name, config), to: RecordingMeilisearch
+
     def create_index(schema_module, primary_key, config) do
       send(self(), {:create_index, schema_module, primary_key, config})
 
@@ -212,6 +227,9 @@ defmodule Scrypath.ReindexTest do
   end
 
   defmodule RawTaskBackend do
+    defdelegate get_index(index_name, config), to: RecordingMeilisearch
+    defdelegate delete_index(index_name, config), to: RecordingMeilisearch
+
     def create_index(schema_module, primary_key, config) do
       send(self(), {:create_index, schema_module, primary_key, config})
 
@@ -655,6 +673,24 @@ defmodule Scrypath.ReindexTest do
       meilisearch_url: "http://localhost:7700"
     ]
 
+    test "atom ranking_rules match the rule names the server returns" do
+      # The server answers with strings. Written by hand: the echoing client above would answer
+      # with the declared atoms and pass on any comparison.
+      server_wire = %{
+        "rankingRules" => ["words", "typo", "proximity", "attribute", "sort", "exactness"]
+      }
+
+      assert {:ok, %{settings_applied: true}} =
+               Scrypath.reindex(
+                 ReindexRankingFullSchema,
+                 @base ++
+                   [
+                     target_index: "atom_rules_posts",
+                     __get_settings_response__: {:ok, server_wire}
+                   ]
+               )
+    end
+
     test "settings drift blocks cutover" do
       drift_opts =
         @base ++
@@ -859,6 +895,286 @@ defmodule Scrypath.ReindexTest do
       refute_received {:task_wait, 32}
       refute_received {:task_wait, 33}
       refute_received {:swap_indexes, _, _}
+    end
+  end
+
+  # The cases below run the real `Scrypath.Meilisearch` over a stand-in that keeps indexes,
+  # so each one starts from what the server holds and checks what it holds afterwards.
+
+  defmodule WritingBackfill do
+    alias Scrypath.Meilisearch.TaskPayload
+
+    def run(_schema_module, config) do
+      index = Keyword.fetch!(config, :index_name)
+      client = Keyword.fetch!(config, :meilisearch_client)
+      {:ok, response} = client.upsert_documents(index, [], config)
+      {:ok, task} = TaskPayload.normalize(response)
+
+      {:ok, %{batches: 1, documents: 0, batch_results: [%{task: task}]}}
+    end
+  end
+
+  alias Scrypath.TestSupport.StatefulIndexClient, as: Server
+
+  @live "tenant_queryable_post"
+  @target "tenant_queryable_post__reindex"
+
+  defp managed_reindex(opts \\ []) do
+    Scrypath.reindex(
+      QueryablePost,
+      Keyword.merge(
+        [
+          backend: Scrypath.Meilisearch,
+          repo: Scrypath.BackfillTest.BackfillRepo,
+          batch_size: 100,
+          index_prefix: "tenant",
+          meilisearch_url: "http://localhost:7700",
+          meilisearch_client: Server,
+          backfill: WritingBackfill,
+          inline_poll_interval: 1,
+          inline_timeout: 20
+        ],
+        opts
+      )
+    )
+  end
+
+  defp assert_refused_as_before(result) do
+    assert {:error, {:task_failed, task}} = result
+    assert task.raw["error"]["code"] == "index_already_exists"
+  end
+
+  # The name a run claims a leftover under: the target and its creation time in microseconds.
+  defp claim_name(target) do
+    {:ok, created_at, _offset} = DateTime.from_iso8601(Server.index(target)["createdAt"])
+    "#{target}__claim_#{DateTime.to_unix(created_at, :microsecond)}"
+  end
+
+  # Index requests in order, without the task polls.
+  defp index_requests, do: Enum.reject(Server.requests(), &match?({:task, _}, &1))
+
+  defp deletes, do: for({:delete_index, uid} <- Server.requests(), do: uid)
+
+  defp creates, do: for({:create_index, uid} <- Server.requests(), do: uid)
+
+  describe "first and repeated managed reindex" do
+    setup do
+      Server.start!()
+      :ok
+    end
+
+    test "a second managed reindex after a successful one succeeds" do
+      Server.put_index(@live, primary_key: "id")
+
+      assert {:ok, %{cutover: true}} = managed_reindex()
+      assert {:ok, %{cutover: true}} = managed_reindex()
+
+      assert Server.uids() == [@live, @target]
+    end
+
+    test "a first managed reindex with no live index creates the live index before the target" do
+      assert {:ok, %{cutover: true}} = managed_reindex()
+
+      assert creates() == [@live, @target]
+      assert Server.index(@live)["primaryKey"] == "id"
+      assert deletes() == []
+    end
+
+    test "a live index another writer creates during that step counts as present" do
+      Process.put({:after_get, @live}, fn ->
+        # The other writer lands between the two reads of the live name and its create.
+        Process.put({:after_get, @live}, fn -> Server.put_index(@live, primary_key: "id") end)
+      end)
+
+      assert {:ok, %{cutover: true}} = managed_reindex()
+      assert creates() == [@live, @target]
+    end
+
+    test "cutover?: false creates no live index" do
+      assert {:ok, %{cutover: false}} = managed_reindex(cutover?: false)
+
+      assert Server.uids() == [@target]
+    end
+  end
+
+  describe "concurrent rebuild guard" do
+    setup do
+      Server.start!()
+      Server.put_index(@target)
+      Server.put_index(@live)
+      :ok
+    end
+
+    test "a run holding an old read never deletes the index another run built meanwhile" do
+      first_build = Server.index(@target)
+
+      # Another run deletes the leftover and creates its own build under the same name after
+      # this run has read the leftover.
+      Process.put({:after_get, @target}, fn ->
+        Server.drop_index(@target)
+        Server.put_index(@target)
+        Process.put(:other_run_build, Server.index(@target))
+      end)
+
+      assert_refused_as_before(managed_reindex())
+
+      assert Server.index(@target) == Process.get(:other_run_build, first_build)
+      refute @target in deletes()
+
+      # A run that read the leftover has seen the other run's build replace it.
+      assert Process.get(:other_run_build) != nil or
+               {:get_index, @target} not in Server.requests()
+    end
+
+    test "a held claim leaves the target untouched and refuses as before" do
+      leftover = Server.index(@target)
+      claim = claim_name(@target)
+      Server.put_index(claim)
+
+      assert_refused_as_before(managed_reindex())
+
+      assert Server.index(@target) == leftover
+      assert deletes() == []
+      assert Server.index(claim)
+    end
+  end
+
+  describe "leftover refusals" do
+    setup do
+      Server.start!()
+      :ok
+    end
+
+    defp assert_kept(target, opts \\ []) do
+      leftover = Server.index(target)
+
+      assert_refused_as_before(managed_reindex(opts))
+
+      assert Server.index(target) == leftover
+      assert deletes() == []
+    end
+
+    test "a leftover newer than the live index is refused and kept" do
+      Server.put_index(@live)
+      Server.put_index(@target)
+
+      assert_kept(@target)
+    end
+
+    test "a leftover with a missing creation time is refused and kept" do
+      Server.put_index(@target, created_at: nil)
+      Server.put_index(@live)
+
+      assert_kept(@target)
+    end
+
+    test "a leftover with an unreadable creation time is refused and kept" do
+      Server.put_index(@target, created_at: "yesterday")
+      Server.put_index(@live)
+
+      assert_kept(@target)
+    end
+
+    test "a live index with no creation time keeps the leftover" do
+      Server.put_index(@target)
+      Server.put_index(@live, created_at: nil)
+
+      assert_kept(@target)
+    end
+
+    test "an older index named by target_index: is never deleted" do
+      Server.put_index("tenant_queryable_post_manual")
+      Server.put_index(@live)
+
+      assert_kept("tenant_queryable_post_manual", target_index: "tenant_queryable_post_manual")
+    end
+
+    test "target_index: equal to the live index is never deleted" do
+      Server.put_index(@live)
+
+      assert_kept(@live, target_index: @live)
+    end
+
+    test "with no live index before the run nothing is deleted" do
+      Server.put_index(@target)
+
+      assert_kept(@target)
+    end
+  end
+
+  describe "claim release" do
+    setup do
+      Server.start!()
+      Server.put_index(@target)
+      Server.put_index(@live)
+      %{claim: claim_name(@target), leftover: Server.index(@target)}
+    end
+
+    test "a delete timeout keeps the claim", %{claim: claim, leftover: leftover} do
+      Process.put({:delete_outcome, @target}, :timeout)
+
+      assert {:error, {:timeout, _task}} = managed_reindex()
+
+      assert Server.index(claim)
+      assert Server.index(@target) == leftover
+      assert deletes() == [@target]
+    end
+
+    test "an older leftover is deleted only while its claim is held", %{claim: claim} do
+      assert {:ok, %{cutover: true}} = managed_reindex()
+
+      assert Enum.take(index_requests(), 7) == [
+               {:get_index, @live},
+               {:get_index, @target},
+               {:create_index, claim},
+               {:get_index, @target},
+               {:delete_index, @target},
+               {:delete_index, claim},
+               {:create_index, @target}
+             ]
+
+      assert Server.uids() == [@live, @target]
+    end
+
+    test "a delete request that fails keeps the claim", %{claim: claim} do
+      Process.put({:delete_outcome, @target}, :unanswered)
+
+      assert {:error, {:transport_error, _}} = managed_reindex()
+
+      assert Server.index(claim)
+      assert deletes() == [@target]
+    end
+
+    test "a failed delete releases the claim and returns the error", %{
+      claim: claim,
+      leftover: leftover
+    } do
+      Process.put({:delete_outcome, @target}, {:failed, "internal"})
+
+      assert {:error, {:task_failed, task}} = managed_reindex()
+      assert task.raw["error"]["code"] == "internal"
+
+      refute Server.index(claim)
+      assert Server.index(@target) == leftover
+      assert creates() == [claim]
+    end
+
+    test "a leftover that is already gone releases the claim and the run goes on", %{claim: claim} do
+      Process.put({:delete_outcome, @target}, :already_gone)
+
+      assert {:ok, %{cutover: true}} = managed_reindex()
+
+      refute Server.index(claim)
+      assert deletes() == [@target, claim]
+    end
+
+    test "a claim that cannot be deleted is logged and the run goes on", %{claim: claim} do
+      Process.put({:delete_outcome, claim}, {:failed, "internal"})
+
+      log = capture_log(fn -> assert {:ok, %{cutover: true}} = managed_reindex() end)
+
+      assert log =~ claim
+      assert Server.index(claim)
     end
   end
 end

@@ -50,8 +50,8 @@ defmodule Scrypath.Operator.IndexContractDrift do
       index: index,
       dimensions: %{
         fields: compare_fields(schema_module, declared_wire, applied_wire),
-        filterable_attributes: compare_filterable(schema_module, applied_wire),
-        sortable_attributes: compare_sortable(schema_module, applied_wire),
+        filterable_attributes: compare_filterable(declared_wire, applied_wire),
+        sortable_attributes: compare_sortable(declared_wire, applied_wire),
         faceting: compare_faceting(schema_module, applied_wire),
         settings: compare_settings(declared_wire, applied_wire)
       }
@@ -82,40 +82,30 @@ defmodule Scrypath.Operator.IndexContractDrift do
     end
   end
 
-  defp compare_filterable(schema_module, applied_wire) do
-    declared =
-      schema_module
-      |> schema_call(:filterable)
-      |> List.wrap()
-      |> filterable_declared_names()
-      |> MapSet.new()
-
-    applied =
-      applied_wire
-      |> Map.get("filterableAttributes", [])
-      |> List.wrap()
-      |> filterable_applied_names()
-      |> MapSet.new()
-
-    set_dimension(declared, applied)
+  # Both attribute dimensions take the declared side from the resolved wire, so what the schema
+  # declares and what `settings:` adds are one set: the one an apply would send.
+  defp compare_filterable(declared_wire, applied_wire) do
+    set_dimension(filterable_set(declared_wire), filterable_set(applied_wire))
   end
 
-  defp compare_sortable(schema_module, applied_wire) do
-    declared =
-      schema_module
-      |> schema_call(:sortable)
-      |> List.wrap()
-      |> Enum.map(&Atom.to_string/1)
-      |> MapSet.new()
+  defp compare_sortable(declared_wire, applied_wire) do
+    set_dimension(sortable_set(declared_wire), sortable_set(applied_wire))
+  end
 
-    applied =
-      applied_wire
-      |> Map.get("sortableAttributes", [])
-      |> List.wrap()
-      |> Enum.map(&to_string/1)
-      |> MapSet.new()
+  defp filterable_set(wire) do
+    wire
+    |> Map.get("filterableAttributes", [])
+    |> List.wrap()
+    |> filterable_applied_names()
+    |> MapSet.new()
+  end
 
-    set_dimension(declared, applied)
+  defp sortable_set(wire) do
+    wire
+    |> Map.get("sortableAttributes", [])
+    |> List.wrap()
+    |> Enum.map(&to_string/1)
+    |> MapSet.new()
   end
 
   defp compare_faceting(schema_module, applied_wire) do
@@ -158,15 +148,6 @@ defmodule Scrypath.Operator.IndexContractDrift do
 
         Dimension.new(false, details)
     end
-  end
-
-  defp schema_call(schema_module, key), do: Scrypath.Schema.Metadata.fetch!(schema_module, key)
-
-  defp filterable_declared_names(list) do
-    Enum.map(list, fn
-      a when is_atom(a) -> Atom.to_string(a)
-      b when is_binary(b) -> b
-    end)
   end
 
   defp filterable_applied_names(list) do

@@ -474,6 +474,85 @@ defmodule Scrypath do
     Scrypath.Reindex.run(schema_module, opts)
   end
 
+  # The default per task wait in `apply_settings/2`. The 5,000 ms schema default is sized for
+  # one document write; a settings task on a populated index takes longer.
+  @apply_settings_timeout 60_000
+
+  @doc """
+  Applies a schema's index settings to its live Meilisearch index and waits until
+  the server has finished.
+
+  Run it before the first search, and again after you change `filterable:`,
+  `sortable:`, `faceting:` or `settings:` on the schema. Meilisearch rejects a
+  filter or sort on an attribute until the index settings list it, and syncing a
+  record sends the document only.
+
+  The call reads the live index. When the index does not exist, it creates it with
+  the schema's `document_id` field as primary key and waits. It then sends the same
+  resolved settings that `reindex/2` sends and waits for that task. Running it
+  again is safe. It needs no repo and does not sync any document.
+
+  Configuration is resolved as for sync and search: `config :scrypath, :defaults`
+  applies and options passed to the call win. When neither of those, nor the repo's
+  `:scrypath` config, sets `inline_timeout`, the call waits up to 60,000 ms for each
+  task. A timeout does not cancel the task on the server.
+
+  An API key needs the actions `indexes.get`, `indexes.create`, `settings.update`
+  and `tasks.get`.
+
+  ## Result
+
+      {:ok, %{index: name, settings: settings, task: %{uid: uid, status: :succeeded}}}
+
+  `settings` is the map sent to Meilisearch.
+
+  ## Errors
+
+  Errors from the HTTP client and the task wait are returned unchanged, for
+  example `{:error, {:task_failed, task}}`, `{:error, {:timeout, task}}`,
+  `{:error, {:http_error, status, body}}` and
+  `{:error, {:transport_error, exception}}`. A backend other than
+  `Scrypath.Meilisearch` returns
+  `{:error, {:unsupported_operator_backend, backend}}`.
+  """
+  @spec apply_settings(module(), keyword()) :: {:ok, map()} | {:error, term()}
+  def apply_settings(schema_module, opts \\ []) when is_list(opts) do
+    config =
+      opts
+      |> Scrypath.Config.put_unless_configured(:inline_timeout, @apply_settings_timeout)
+      |> Scrypath.Config.resolve!()
+
+    case Scrypath.Config.fetch_backend!(config) do
+      Scrypath.Meilisearch -> apply_live_settings(schema_module, config)
+      backend -> {:error, {:unsupported_operator_backend, backend}}
+    end
+  end
+
+  defp apply_live_settings(schema_module, config) do
+    index = Scrypath.Meilisearch.index_name(schema_module, config)
+    document_id = Scrypath.Schema.Metadata.document_id(schema_module)
+
+    with {:ok, live} <-
+           Scrypath.Meilisearch.ensure_live_index(schema_module, document_id, config),
+         :ok <- await_index_creation(live, config),
+         {:ok, %{settings: settings, task: task}} <-
+           Scrypath.Meilisearch.apply_settings(schema_module, index, config),
+         {:ok, task} <- Scrypath.Meilisearch.Tasks.wait_for_task(task, config) do
+      {:ok,
+       %{
+         index: index,
+         settings: Scrypath.Meilisearch.Settings.translate_settings(settings),
+         task: Scrypath.Operations.Task.to_public_sync(task)
+       }}
+    end
+  end
+
+  defp await_index_creation(:present, _config), do: :ok
+
+  defp await_index_creation(%{task: task}, config) do
+    with {:ok, _task} <- Scrypath.Meilisearch.Tasks.wait_for_task(task, config), do: :ok
+  end
+
   @spec sync_status(module(), keyword()) ::
           {:ok, Scrypath.Operator.Status.t()} | {:error, term()}
   def sync_status(schema_module, opts \\ []) do
@@ -483,6 +562,34 @@ defmodule Scrypath do
   @doc """
   Returns failed or retrying sync work rows for a schema.
 
+  The rows are the newest failed Meilisearch tasks for the schema's index and, in
+  `:oban` mode, the schema's retrying, cancelled and discarded jobs read from
+  `oban_jobs` through the running Oban instance. An empty list means none were
+  found at read time.
+
+  ## Long task histories
+
+  Meilisearch tasks are read one status at a time, and the list holds at most the
+  newest 1,000 failed ones (`task_history_limit:` changes that limit, which applies
+  to each status). A long run of successful or cancelled tasks therefore never
+  hides a failure, and a long history is not an error. The plain list carries no
+  flag: an empty plain list means no failed task was found and the failed tasks
+  were read in full, within what Meilisearch still retains. Use
+  `reason_class_counts: true` to learn whether anything was left out.
+
+  A key that cannot see the index's task history returns
+  `{:error, {:task_history_not_visible, %{index_uid: uid}}}` instead of an empty
+  list.
+
+  ## Queue observation
+
+  In `:oban` mode the plain list is returned only when the queue was read.
+  Otherwise the call returns `{:error, {:oban_queue_not_observed, reason}}`, even
+  if Meilisearch has failed tasks; `reason` is `:no_running_instance`,
+  `:unsupported_engine` or `:oban_not_available`. A queue read that was tried and
+  failed returns `{:error, {:oban_queue_read_failed, info}}`. `:inline` and
+  `:manual` mode never read the queue and are not affected.
+
   ## Reason class rollups
 
   Pass **`reason_class_counts: true`** in operator options (alongside runtime
@@ -490,6 +597,13 @@ defmodule Scrypath do
   with **`entries`** (the row list) and **`counts`** — a
   **`%Scrypath.Operator.ReasonClassCounts{}`** with dense per-class frequencies.
   The default remains **`{:ok, [FailedWork.t()]}`** when this option is omitted.
+
+  Use this form when you need the Meilisearch rows although the queue was not
+  read, or need to know what was cut. Its **`backend`** map carries `truncated?`
+  (older tasks of some status were not read, which is normal on a busy index) and
+  `truncated_lists` (`[:failed]` when older failed tasks were left out, otherwise
+  `[]`). Its **`queue`** map carries `observed?`, `not_observed_reason`,
+  `truncated?` and `truncated_lists`.
   """
   @spec failed_sync_work(module(), keyword()) ::
           {:ok, [Scrypath.Operator.FailedWork.t()]}
@@ -510,7 +624,9 @@ defmodule Scrypath do
 
   @doc """
   Report-first reconciliation for a schema (sync visibility, failed work, drift
-  signals, and suggested recovery actions).
+  signals, and suggested recovery actions). A long task history does not fail the
+  report; `status.backend` says when it was cut (see `sync_status/2` results in
+  `Scrypath.Operator.Status`).
 
   ## Index contract drift
 

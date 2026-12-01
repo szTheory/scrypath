@@ -25,7 +25,8 @@ defmodule ScrypathFixtures.Scenarios do
     [
       {:logistify_deep_queue, &Logistify.scenario(:deep_queue, now: &1)},
       {:logistify_steady, &Logistify.scenario(:steady, now: &1)},
-      {:logistify_history_over_limit_f1, &Logistify.scenario(:history_over_limit, now: &1)},
+      {:logistify_long_history, &Logistify.scenario(:long_history, now: &1)},
+      {:logistify_unreadable_backend, &Logistify.scenario(:unreadable_backend, now: &1)},
       {:shopadelic_settings_aligned, &Shopadelic.scenario(:settings_aligned, now: &1)},
       {:shopadelic_settings_drift, &Shopadelic.scenario(:settings_drift, now: &1)},
       {:shopadelic_failed_journey, &Shopadelic.scenario(:failed_journey, now: &1)},

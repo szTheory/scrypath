@@ -15,6 +15,12 @@ defmodule ScrypathOps.Test.CopyStubs.Posture do
 
     @state :posture_live_test_state
 
+    # Every index exists, and a prepared one is newer than its live index.
+    def get_index(index, _config) do
+      day = if String.ends_with?(index, "__reindex"), do: "02", else: "01"
+      {:ok, %{"uid" => index, "createdAt" => "2026-01-#{day}T00:00:00Z"}}
+    end
+
     def tasks(filters, config) do
       Agent.update(@state, fn state ->
         Map.update!(state, :tasks_calls, &(&1 + 1))
@@ -26,9 +32,17 @@ defmodule ScrypathOps.Test.CopyStubs.Posture do
       exit_index = Agent.get(@state, & &1.exit_index)
 
       cond do
-        exit_index in uids -> exit(:posture_backend_exit)
-        Enum.any?(boom_indexes, &(&1 in uids)) -> {:error, boom_reason}
-        true -> {:ok, %{results: Keyword.get(config, :meilisearch_tasks, [])}}
+        Agent.get(@state, &Map.get(&1, :hidden_history, false)) ->
+          {:error, {:task_history_not_visible, %{index_uid: List.first(uids)}}}
+
+        exit_index in uids ->
+          exit(:posture_backend_exit)
+
+        Enum.any?(boom_indexes, &(&1 in uids)) ->
+          {:error, boom_reason}
+
+        true ->
+          {:ok, %{results: Keyword.get(config, :meilisearch_tasks, [])}}
       end
     end
 
@@ -49,6 +63,14 @@ defmodule ScrypathOps.Test.CopyStubs.Posture do
 
   @doc "Registered name of the stub's Agent state."
   def state_name, do: @state
+
+  @doc """
+  Makes every schema's task read answer as it does for an API key that cannot see that index's
+  task history. Apply inside `with_stubs/1`, or after `start_agent/0`.
+  """
+  def hide_task_history! do
+    Agent.update(@state, &Map.put(&1, :hidden_history, true))
+  end
 
   @doc """
   Puts the allowlist, Meilisearch and sigra environment the Search health tests use and returns

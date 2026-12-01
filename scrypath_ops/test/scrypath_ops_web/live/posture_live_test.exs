@@ -12,6 +12,7 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
   alias ScrypathOpsWeb.Components.SearchHealth
   alias ScrypathOps.Test.CopyStubs.Posture, as: PostureStubs
   alias ScrypathOps.Test.CopyStubs.Posture.FakeClient, as: PostureFakeClient
+  alias ScrypathOps.Test.CopyStubs.UnreadQueue, as: UnreadQueueStubs
   alias ScrypathOps.Test.OpsPostA
   alias ScrypathOps.Test.OpsPostB
   alias ScrypathOps.Integrations.Sigra.OperatorContext
@@ -422,6 +423,133 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
 
       refute has_element?(lv, ".ops-verdict [data-sync-status]")
       assert has_element?(lv, ".ops-verdict[data-verdict-kind='warning']")
+    end
+  end
+
+  describe "an Oban queue that was not read" do
+    defmodule UnreadableQueueInspector do
+      def list_jobs(_schema_module, _config),
+        do: Application.fetch_env!(:scrypath_ops, :posture_queue_error)
+    end
+
+    setup do
+      Application.put_env(:scrypath_ops, :schema_allowlist, [OpsPostB])
+      UnreadQueueStubs.put_env!()
+      on_exit(fn -> Application.delete_env(:scrypath_ops, :posture_queue_error) end)
+    end
+
+    test "the row says Not observed, never Queue not used, and jobs are not called clear", %{
+      conn: conn
+    } do
+      {:ok, lv, html} = live(conn, ~p"/ops/health")
+
+      words = lv |> row_html("Test.OpsPostB") |> condition_words()
+      assert "Not observed" in words
+      refute "Queue not used" in words
+      refute html =~ "Queue not used"
+
+      assert has_element?(lv, ".ops-verdict", "No failed Meilisearch tasks found")
+      assert html =~ "Oban jobs were not read, so failed jobs are unknown."
+      refute html =~ "No sync failures found"
+      refute html =~ "No failed jobs or Meilisearch tasks were found."
+      refute has_element?(lv, ".ops-verdict [data-sync-status]")
+    end
+
+    test "evidence retained from a check that did not read the queue says Not observed", %{
+      conn: conn
+    } do
+      {:ok, lv, _html} = live(conn, ~p"/ops/health")
+
+      Agent.update(PostureStubs.state_name(), &Map.put(&1, :boom_indexes, ["postlv_ops_post_b"]))
+      lv |> element("#search-health-refresh") |> render_click()
+      row = row_html(lv, "Test.OpsPostB")
+
+      assert row =~ ~s(data-testid="posture-row-error")
+      assert "Not observed" in condition_words(row)
+      refute "Queue not used" in condition_words(row)
+      refute row =~ "Queue not used"
+    end
+
+    test "each Oban queue error renders its own sentence", %{conn: conn} do
+      Application.put_env(:scrypath_ops, :oban_inspector, UnreadableQueueInspector)
+
+      for {reason, sentence} <- [
+            {{:oban_queue_read_failed, %{exception: RuntimeError, code: nil}},
+             "Could not read the Oban queue."},
+            {{:oban_queue_not_observed, :no_running_instance}, "The Oban queue was not read."}
+          ] do
+        Application.put_env(:scrypath_ops, :posture_queue_error, {:error, reason})
+
+        {:ok, lv, _html} = live(conn, ~p"/ops/health")
+
+        assert has_element?(
+                 lv,
+                 "[data-testid='posture-row-error']",
+                 "Search health could not be checked: #{sentence} Refresh health to try again."
+               )
+      end
+    end
+  end
+
+  describe "a task history the key cannot see" do
+    test "each row says Not checked and why, and nothing is called clear", %{conn: conn} do
+      PostureStubs.hide_task_history!()
+
+      {:ok, lv, _html} = live(conn, ~p"/ops/health")
+      html = render_async(lv)
+
+      for short_name <- ["Test.OpsPostA", "Test.OpsPostB"] do
+        row = row_html(lv, short_name)
+
+        assert "Not checked" in condition_words(row)
+        refute row =~ ~s(data-sync-status="clear")
+
+        assert has_element?(
+                 lv,
+                 "[id='posture-ScrypathOps.#{short_name}'] [data-testid='posture-row-error']",
+                 "Search health could not be checked: This key cannot read the index's task history."
+               )
+      end
+
+      assert html =~ "Search health could not be fully checked"
+      refute html =~ "No sync failures found"
+    end
+  end
+
+  describe "a task history read in part" do
+    # Partial history is normal on a busy index, so the screen shows it as it shows a history
+    # read in full: no warning word, no extra text, no other styling.
+    test "the row renders exactly as it does for a history read in full" do
+      scenario =
+        ScrypathFixtures.Scenarios.get!(
+          :logistify_long_history,
+          ScrypathFixtures.preview_epoch()
+        )
+
+      [schema] = scenario.allowlist
+      {:ok, partial} = Scrypath.sync_status(schema, scenario.scrypath_opts)
+      assert partial.backend.truncated?
+
+      row_for = fn status ->
+        summary = Posture.build([{schema, {:ok, status}}], scenario.now, nil)
+
+        render_component(&SearchHealth.health_schema_row/1,
+          row: hd(summary.rows),
+          summary: summary,
+          mount_path: "/ops",
+          now: scenario.now
+        )
+      end
+
+      html = row_for.(partial)
+
+      assert html == row_for.(put_in(partial.backend.truncated?, false))
+      assert row_header_status(html) == "clear"
+      assert condition_words(html) == []
+
+      # Control: the comparison can fail. A failed task changes the row.
+      failed = put_in(partial.backend.failed, [partial.backend.last_succeeded])
+      refute html == row_for.(failed)
     end
   end
 
@@ -975,7 +1103,8 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
           :shopadelic_failed_journey,
           :shopadelic_settings_aligned,
           :wikily_first_delete_failed,
-          :logistify_history_over_limit_f1,
+          :logistify_long_history,
+          :logistify_unreadable_backend,
           :wikily_unconfigured
         ] do
       test "#{scenario_id}: each mounted row and the whole page equal the component output", %{

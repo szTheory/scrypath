@@ -265,14 +265,18 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
             <div>
               <dt>Last succeeded</dt>
               <dd>
-                <.ops_time
-                  id={"posture-time-queue-#{inspect(@mod)}"}
-                  dt={state_at(@status.queue.last_succeeded)}
-                  source_iso={state_source_iso(@status.queue.last_succeeded)}
-                  snapshot_at={source_ref(@summary, @mod, :queue)[:checked_at] || @now}
-                  state_text={queue_time_state_text(@status)}
-                  operational
-                />
+                <%= if @status.queue.observed? || Posture.queue_unused?(@status) do %>
+                  <.ops_time
+                    id={"posture-time-queue-#{inspect(@mod)}"}
+                    dt={state_at(@status.queue.last_succeeded)}
+                    source_iso={state_source_iso(@status.queue.last_succeeded)}
+                    snapshot_at={source_ref(@summary, @mod, :queue)[:checked_at] || @now}
+                    state_text={queue_time_state_text(@status)}
+                    operational
+                  />
+                <% else %>
+                  Queue <.ops_condition word="Not observed" />
+                <% end %>
               </dd>
             </div>
           </dl>
@@ -315,15 +319,19 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
         <div :for={source <- [:backend, :queue]}>
           <dt>{source_last_success_label(source)}</dt>
           <dd>
-            <.ops_time
-              id={"posture-time-retained-#{source}-#{inspect(@mod)}"}
-              dt={retained_state_at(@summary, @mod, source)}
-              source_iso={retained_source_iso(@summary, @mod, source)}
-              snapshot_at={retained_snapshot_at(@summary, @mod, source) || @now}
-              state_text={retained_state_text(@summary, @mod, source)}
-              retained_text={retained_evidence_text(@summary, @mod, source)}
-              operational
-            />
+            <%= if retained_unread_queue?(@summary, @mod, source) do %>
+              Queue <.ops_condition word="Not observed" />
+            <% else %>
+              <.ops_time
+                id={"posture-time-retained-#{source}-#{inspect(@mod)}"}
+                dt={retained_state_at(@summary, @mod, source)}
+                source_iso={retained_source_iso(@summary, @mod, source)}
+                snapshot_at={retained_snapshot_at(@summary, @mod, source) || @now}
+                state_text={retained_state_text(@summary, @mod, source)}
+                retained_text={retained_evidence_text(@summary, @mod, source)}
+                operational
+              />
+            <% end %>
           </dd>
         </div>
       </dl>
@@ -448,6 +456,8 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   defp time_state_text(%Scrypath.Operator.State{at: nil}), do: "Completion time unavailable"
   defp time_state_text(%Scrypath.Operator.State{}), do: ""
 
+  # Reached for an unobserved queue only when the sync mode does not use one: a queue that
+  # was not read renders the `Not observed` condition instead.
   defp queue_time_state_text(%{queue: %{observed?: false}}), do: "Queue not used"
 
   defp queue_time_state_text(%{queue: %{last_succeeded: nil}}),
@@ -465,6 +475,13 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   end
 
   defp source_ref(_summary, _schema, _source), do: nil
+
+  # The last check that read this row did not read its Oban queue, so there is no queue
+  # evidence to retain.
+  defp retained_unread_queue?(summary, schema, :queue),
+    do: match?(%{unused?: false}, source_ref(summary, schema, :queue))
+
+  defp retained_unread_queue?(_summary, _schema, :backend), do: false
 
   defp retained_state_at(summary, schema, source) do
     case source_ref(summary, schema, source) do
@@ -504,11 +521,17 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   defp fetch_error_copy({:invalid_task_payload, _details}),
     do: "The search backend returned an invalid task response."
 
-  defp fetch_error_copy({:task_history_truncated, _details}),
-    do: "Search task history exceeded its configured limit."
+  defp fetch_error_copy({:task_history_not_visible, _details}),
+    do: "This key cannot read the index's task history."
 
   defp fetch_error_copy({:unsupported_operator_backend, _backend}),
     do: "The configured search backend is not supported."
+
+  defp fetch_error_copy({:oban_queue_read_failed, _info}),
+    do: "Could not read the Oban queue."
+
+  defp fetch_error_copy({:oban_queue_not_observed, _reason}),
+    do: "The Oban queue was not read."
 
   defp fetch_error_copy(_reason),
     do: "A configured search health source could not be read."

@@ -1,14 +1,15 @@
 defmodule Mix.Tasks.Verify.Postgres do
   use Mix.Task
 
-  @shortdoc "Runs loader/backfill tests against a real Postgres (curated list)"
+  @shortdoc "Runs loader/backfill and Oban queue tests against a real Postgres (curated list)"
 
   @moduledoc """
   Runs a **fixed** set of `@moduletag :postgres` suites against a real Postgres.
 
   These suites prove that loader-routed backfill and full-key paging behave the
-  same on Postgres as they do on the SQLite sandbox repo. Each file runs in its
-  own `mix test` invocation and always receives `--include postgres`, because the
+  same on Postgres as they do on the SQLite sandbox repo, and that the operator
+  reads Oban jobs from a prefixed Postgres table. Each file runs in its own
+  `mix test` invocation and always receives `--include postgres`, because the
   test helper evaluates its exclude list once per VM.
 
   Use in CI (the `backend (required)` job provides a Postgres service) or locally
@@ -27,7 +28,8 @@ defmodule Mix.Tasks.Verify.Postgres do
   """
 
   @postgres_tests [
-    "test/scrypath/loader_backfill_postgres_test.exs"
+    "test/scrypath/loader_backfill_postgres_test.exs",
+    "test/scrypath/oban/inspect_postgres_test.exs"
   ]
 
   @impl true

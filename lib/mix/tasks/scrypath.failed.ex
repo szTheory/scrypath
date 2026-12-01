@@ -16,7 +16,9 @@ defmodule Mix.Tasks.Scrypath.Failed do
 
   ## Flags
 
-  - **`--json`** — print a single JSON document to stdout (no `Mix` shell lines).
+  - **`--json`** — print a single JSON document to stdout (no `Mix` shell lines). Its
+    `backend` object says whether the Meilisearch task history was cut, and its `queue`
+    object says whether the Oban queue was read and whether its history was cut.
   - **`--no-class-summary`** — hide the per-class rollup header on the default human path.
   """
 
@@ -37,35 +39,29 @@ defmodule Mix.Tasks.Scrypath.Failed do
       |> Keyword.drop([:json, :no_class_summary])
       |> OperatorTask.runtime_opts()
 
-    full_opts =
-      runtime_opts ++ OperatorTask.task_history_opt(opts) ++ OperatorTask.test_operator_opts()
+    history_opts = OperatorTask.task_history_opt(opts) ++ OperatorTask.test_operator_opts()
+    full_opts = runtime_opts ++ history_opts
 
-    if json? do
-      case Scrypath.failed_sync_work(schema, full_opts ++ [reason_class_counts: true]) do
-        {:ok, %FailedSyncWorkInspection{entries: rows}} ->
-          IO.puts(OperatorTask.failed_work_cli_json(schema, rows))
+    # The detailed call keeps the Meilisearch rows when the Oban queue was not read, and
+    # says that it was not, or that the task history was cut.
+    case Scrypath.failed_sync_work(schema, full_opts ++ [reason_class_counts: true]) do
+      {:ok, %FailedSyncWorkInspection{} = found} when json? ->
+        IO.puts(
+          OperatorTask.failed_work_cli_json(schema, found.entries, found.backend, found.queue)
+        )
 
-        {:ok, _} ->
-          OperatorTask.error!(
-            "scrypath.failed",
-            :unexpected_shape_for_json_path
-          )
+      {:ok, %FailedSyncWorkInspection{} = found} ->
+        render_opts =
+          [
+            include_class_summary: not no_class_summary?,
+            backend: found.backend,
+            queue: found.queue
+          ] ++ OperatorTask.history_limit_opt(history_opts)
 
-        {:error, reason} ->
-          OperatorTask.error!("scrypath.failed", reason)
-      end
-    else
-      case Scrypath.failed_sync_work(schema, full_opts) do
-        {:ok, failed_work} ->
-          Mix.shell().info(
-            OperatorTask.render_failed_work(schema, failed_work,
-              include_class_summary: not no_class_summary?
-            )
-          )
+        Mix.shell().info(OperatorTask.render_failed_work(schema, found.entries, render_opts))
 
-        {:error, reason} ->
-          OperatorTask.error!("scrypath.failed", reason)
-      end
+      {:error, reason} ->
+        OperatorTask.error!("scrypath.failed", reason)
     end
   end
 end

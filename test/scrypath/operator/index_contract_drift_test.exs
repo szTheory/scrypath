@@ -38,6 +38,22 @@ defmodule Scrypath.Operator.IndexContractDriftTest do
     end
   end
 
+  defmodule ExtraAttributes do
+    use Ecto.Schema
+
+    use Scrypath,
+      fields: [:rank, :category, :extra],
+      filterable: [:category],
+      sortable: [:rank],
+      settings: %{sortable_attributes: ["extra"], filterable_attributes: ["extra"]}
+
+    embedded_schema do
+      field(:rank, :integer)
+      field(:category, :string)
+      field(:extra, :string)
+    end
+  end
+
   defmodule StubClient do
     @moduledoc false
     def get_settings(_index, _config) do
@@ -99,6 +115,28 @@ defmodule Scrypath.Operator.IndexContractDriftTest do
       assert dims.sortable_attributes.match
       assert dims.faceting.match
       assert dims.settings.match
+    end
+
+    test "explicit extra sortable and filterable entries are not reported as only applied" do
+      # Written by hand as the server returns it for these settings.
+      put_stub(
+        {:ok,
+         %{
+           "searchableAttributes" => ["*"],
+           "filterableAttributes" => ["category", "extra"],
+           "sortableAttributes" => ["extra", "rank"],
+           "faceting" => %{
+             "maxValuesPerFacet" => 100,
+             "sortFacetValuesBy" => %{"*" => "alpha"}
+           }
+         }}
+      )
+
+      assert {:ok, %Report{dimensions: dims}} =
+               Scrypath.index_contract_drift(ExtraAttributes, base_opts())
+
+      assert dims.sortable_attributes.details == []
+      assert dims.filterable_attributes.details == []
     end
 
     test "an explicit applied field list still matches the projected fields" do

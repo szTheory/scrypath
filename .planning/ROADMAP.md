@@ -2,7 +2,7 @@
 
 ## Milestones
 
-- 🚧 **v1.50 Adopter-ready** — Phases 199–201 (3 phases, about 5 to 6 plans, 16 requirements; opened 2026-11-25; cut line after Phase 201; two Hex releases, each only on the maintainer's explicit yes) — scope: [v1.50-prep/SYNTHESIS.md](research/v1.50-prep/SYNTHESIS.md)
+- 🚧 **v1.50 Adopter-ready** — Phases 199–201 (3 phases, about 6 plans, 18 requirements; opened 2026-11-25; cut line after Phase 201; two Hex releases, each only on the maintainer's explicit yes) — scope: [v1.50-prep/SYNTHESIS.md](research/v1.50-prep/SYNTHESIS.md)
 - ✅ **v1.49 Catalog foundation** — Phases 195–197 (3 phases, 13 plans, 20 of 23 requirements; Phase 198 and SCALE-01 to SCALE-03 cut by the maintainer; shipped to `main` via PRs #171, #174, #177 and review PRs #180 to #186 plus the closeout; `tech_debt`; not released to Hex) — [archive](milestones/v1.49-ROADMAP.md)
 - ✅ **v1.48 Discovery and onboarding** — Phases 192–193 (2 phases, 6 plans, 13 of 16 requirements; Phase 194 and SITE-07 to SITE-09 cut at the entry-point checkpoint; shipped to `main` 2026-11-21 via PRs #160, #163, #164; `tech_debt`; Hex 0.3.20 carries Phase 192, the Phase 193 regroup waits for the next release) — [archive](milestones/v1.48-ROADMAP.md)
 - ✅ **v1.47 Brand completion** — Phases 188.1, 189–191 (4 phases, 8 plans, 18 of 18 requirements; shipped to `main` 2026-11-20 via PRs #149, #152, #153, #154; `tech_debt`; not released to Hex; website deployed) — [archive](milestones/v1.47-ROADMAP.md)
@@ -32,9 +32,9 @@ v1.48 Discovery and onboarding is archived ([audit](milestones/v1.48-MILESTONE-A
 
 ## Phases
 
-**Phase numbering continues from v1.49 (the first v1.50 phase is 199).** Plan cap is 5 per phase; the milestone stops and re-asks beyond 7 plans. Cut line after Phase 201: nothing further is built in v1.50 without the maintainer asking.
+**Phase numbering continues from v1.49 (the first v1.50 phase is 199).** Plan cap is 5 per phase; the milestone stops and re-asks beyond 7 plans (on 2026-11-30 the maintainer accepted about 8 for Phase 199's fifth plan, D-53). Cut line after Phase 201: nothing further is built in v1.50 without the maintainer asking.
 
-- [ ] **Phase 199: Documented path works** - reproduce first, then make the golden path's filtered and sorted search, `sortable:` settings, the Oban queue read and task history past 1,000 work against a keyed Meilisearch (2 to 3 plans)
+- [ ] **Phase 199: Documented path works** - reproduce first, then make the golden path's filtered and sorted search, `sortable:` settings, the Oban queue read and task history past 1,000 work against a keyed Meilisearch, plus the approved primary-key and reindex fixes (5 plans)
 - [ ] **Phase 200: Fresh-consumer walk** - a blind walk from the published package and HexDocs only, graded by a separate script, recorded unedited as maintainer-side friction evidence (1 plan; needs release point 1)
 - [ ] **Phase 201: Testing guide** - "Testing your app" with no new public API, the walk's documentation fixes, release point 2 and a rerun of failed walk tasks; **cut line** (about 2 plans)
 
@@ -53,21 +53,43 @@ FLOW-01, FLOW-02, FLOW-03 and FLOW-04 are not deliverables of one phase. They ar
 
 REL-01 is one requirement, mapped to Phase 201, met at two release points. Each point stops the run for the maintainer's explicit yes; neither is pre-authorized.
 
-- **Release point 1 (between Phase 199 and Phase 200).** Phase 199's `fix:` merges open the release PR (expected 0.3.22). The run stops after Phase 199 and asks. On a yes, the release PR is merged, the package publishes, and the release verification passes before Phase 200 starts. The walk needs the fixes as a **published** Hex package with its HexDocs: a git or path dependency does not satisfy the walk protocol. If Phase 199 ends with nothing that ships (every defect failed to reproduce and no guide changed), there is no release point 1 and the walk runs on 0.3.21. If the maintainer declines or defers the release, Phase 200 waits; it does not run against unreleased code.
-- **Release point 2 (inside Phase 201, before the rerun).** The testing guide and the walk's documentation fixes ship in HexDocs only through a Hex publish (expected 0.3.23). The run stops and asks; on a yes the package publishes and passes the release verification, and only then are the failed walk tasks rerun against it.
+- **Release point 1 (between Phase 199 and Phase 200).** Phase 199's `fix:` merges open the release PR (expected 0.4.0, not the earlier 0.3.22: `Scrypath.apply_settings/2` is new public API, approved 2026-11-30). The run stops after Phase 199 and asks. On a yes, the release PR is merged, the package publishes, and the release verification passes before Phase 200 starts. The walk needs the fixes as a **published** Hex package with its HexDocs: a git or path dependency does not satisfy the walk protocol. If Phase 199 ends with nothing that ships (every defect failed to reproduce and no guide changed), there is no release point 1 and the walk runs on 0.3.21. If the maintainer declines or defers the release, Phase 200 waits; it does not run against unreleased code.
+- **Release point 2 (inside Phase 201, before the rerun).** The testing guide and the walk's documentation fixes ship in HexDocs only through a Hex publish (expected 0.4.1). The run stops and asks; on a yes the package publishes and passes the release verification, and only then are the failed walk tasks rerun against it.
 
 ### Phase 199: Documented path works
 
 **Goal**: An adopter who follows the golden path, `getting-started.md` or `phoenix-walkthrough.md` against a keyed Meilisearch gets a working filtered and sorted search, and Scrypath's status, failed-work and reconcile calls tell the truth about the Oban queue and about long task histories.
 **Depends on**: Nothing (first phase of v1.50; the bearer-token fix already shipped in 0.3.21)
-**Requirements**: PATH-01, PATH-02, PATH-03, PATH-04, PATH-05, PATH-06, FLOW-01, FLOW-02, FLOW-03, FLOW-04 (FLOW-01 to FLOW-04 stand for every phase)
+**Requirements**: PATH-01, PATH-02, PATH-03, PATH-04, PATH-05, PATH-06, PATH-07, PATH-08, FLOW-01, FLOW-02, FLOW-03, FLOW-04 (FLOW-01 to FLOW-04 stand for every phase)
 **Success Criteria** (what must be TRUE; each is an executable check, recorded result or recorded decision):
   1. Each defect (golden-path search, `sortable:` and set comparison, unread Oban queue, history past 1,000 tasks) has a test that fails on current code, committed before its fix, and run against a keyed Meilisearch where it touches the server; a defect that does not reproduce is dropped and its passing evidence is recorded in the phase directory.
   2. A live test against a keyed Meilisearch runs the golden-path schema, settings step and filtered, sorted search exactly as `golden-path.md` writes them (the settings step waits for its task) and gets the expected hits; the same pattern in `getting-started.md` and `phoenix-walkthrough.md` is covered by the same test or a guide contract test, and a planted failure (settings step removed, or a filtered or sorted field left out of `fields:`) fails it.
   3. A captured settings payload contains the declared `sortable:` attributes with no explicit `settings:` override, an explicit `settings:` value is kept, and drift and reindex verification report no drift for two sortable attributes and stop words returned in reverse order; the upgrade note states the setting applies at the next settings apply or reindex.
   4. In Oban mode with no custom inspector, a discarded upsert job is returned by `failed_sync_work/2`, and with no running Oban instance the status reports the queue as not observed; an explicit inspector behaves as before.
-  5. With 1,200 succeeded tasks and one older failure, status, failed-work and reconcile calls return ok, include the failure and flag the history as partial, and an empty result never comes from a partial read (planted case). The five leads (second managed reindex, second promotion after cutover, retry by id ignoring the source, a settings diff naming a task that does not exist, reindex offered while one is pending) each have a recorded result; a reproduced lead is fixed with a failing-first test if small, otherwise handed to the maintainer in the phase's findings note.
-**Plans**: TBD (estimate 2 to 3, cap 5). Ends at release point 1: the run stops for the maintainer's yes before Phase 200.
+  5. With 1,200 succeeded tasks and one older failure, status, failed-work and reconcile calls return ok, include the failure and flag the history as partial, and an empty result never comes from a partial read (planted case). The five leads (second managed reindex, second promotion after cutover, retry by id ignoring the source, a settings diff naming a task that does not exist, reindex offered while one is pending) each have a recorded result; a reproduced lead is fixed with a failing-first test if small, otherwise handed to the maintainer in the phase's findings note. For failed-work calls the partial flag is carried by the `reason_class_counts: true` result and the Mix output; the plain list carries none (decided 2026-11-30).
+  6. On a fresh keyed index, a schema with a second attribute ending in `id` syncs its first record, and a schema with a non-`id` `document_id` keeps two records as two documents; the upgrade note says an index keyed on another field rejects writes.
+  7. A first managed reindex with no live index succeeds, a second reindex after it succeeds, a prepared index newer than live is not deleted and not offered for promotion over newer data, and a planted newer leftover is refused.
+**Decisions**: [199-CONTEXT.md](phases/199-documented-path-works/199-CONTEXT.md). Scope additions PATH-07, PATH-08 and the public `Scrypath.apply_settings/2` were approved by the maintainer on 2026-11-30.
+**Plans**: 4/5 plans executed (cap 5; five per the maintainer's planning answer D-53, which replaced the four of D-51; run one at a time). Ends at release point 1: the run stops for the maintainer's yes before Phase 200.
+
+Plans:
+**Wave 1**
+- [x] 199-01-PLAN.md — documented path: `Scrypath.apply_settings/2`, declared `sortable:` sent and set-aware drift, guides and README run as written, guide proof and list guard
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 199-02-PLAN.md — Oban queue reading: default reader or "not observed", new fields and errors, retry by id, Mix output, screen wording
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 199-03-PLAN.md — long task history: per-status windows, partial flags, hidden-history error, fixtures and screens
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 199-04-PLAN.md — reindex and promotion: primary key, first and repeat reindex with the claim, promotion by index age, findings, upgrade notes and release notes draft
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 199-05-PLAN.md — close and release point 1: full local mirror, rendered review of changed screens, the single PR, release PR at 0.4.0 and the release decision
+
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- Services: the plan starts the task-scoped p199-meili container and the p199 Postgres itself before its first keyed or Postgres run, and removes both at its end (docker ps -a --filter name=p199 -q prints nothing)
 
 ### Phase 200: Fresh-consumer walk
 
@@ -98,7 +120,7 @@ REL-01 is one requirement, mapped to Phase 201, met at two release points. Each 
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 199. Documented path works | 0/TBD | Not started | - |
+| 199. Documented path works | 4/5 | In Progress | - |
 | 200. Fresh-consumer walk | 0/TBD | Not started | - |
 | 201. Testing guide | 0/TBD | Not started | - |
 
