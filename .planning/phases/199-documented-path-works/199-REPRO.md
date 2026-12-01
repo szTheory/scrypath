@@ -529,3 +529,23 @@ SCRYPATH_MEILISEARCH_API_KEY=ci-only-throwaway-master-key`, with the toolchain e
 | `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | a sync mode that does not use the queue stays promotable | negative control (D-54) |
 | `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | known failed work keeps its own reason when the queue was not read | guard (D-54) |
 | `test/scrypath/live_operator_verification_test.exs` | reconcile_sync/2 reports target-index visibility without mutating the live index by default | guard; its setup now creates the live index first, because a report without one is unobserved |
+
+### Live cases added after the red commit
+
+Two live cases the plan asks for were not in the red commit. They were added in `e1f7b9ae16`, after the fixes,
+so they are not D-43 rows. Their failing run is by hand against an extracted copy of the red commit
+`a3a687ad71` with only the two cases added (`--only describe:"fresh install"`, keyed 1.15.2): exit 2, 5 tests,
+5 failures, the three original cases and these two.
+
+| Test file | Test | Failure on the unfixed code |
+|---|---|---|
+| `test/scrypath/reindex_live_test.exs` | a keyless empty index accepts the first write and takes the document id as its key | the write failed with `index_primary_key_multiple_candidates_found` |
+| `test/scrypath/reindex_live_test.exs` | a schema keyed by slug keeps both documents when the later record syncs first | the index's `primaryKey` was `"tenant_id"` |
+
+### Plan-level runs
+
+| ID | Command | Result |
+|---|---|---|
+| G14 | keyed `mix verify.backend` with Postgres | green on `58a551ff25` and again on `5ee52f246e`: live files 6, 7, 1, 1 and 10 tests, then `reindex_live_test.exs` with 8 on the first head and 10 on the second; Postgres 1 property and 15 tests, plus 5 |
+| G15 | `PGPORT=5434 mix verify.ops_ui` | green on `58a551ff25`: dependency boundary 3 tests; ScrypathOps 2 doctests and 848 tests, 0 failures |
+
