@@ -11,10 +11,27 @@ defmodule Scrypath.Config do
   @doc "Resolve runtime options by merging explicit opts over application defaults."
   @spec resolve!(keyword()) :: keyword()
   def resolve!(opts) when is_list(opts) do
+    opts
+    |> merge_sources()
+    |> Options.validate_runtime_options!()
+  end
+
+  @doc """
+  Puts `value` under `key` in the call options, unless the application defaults, the repo's
+  `:scrypath` config or the call options already set that key.
+
+  For a workflow whose own default differs from the schema default. Ask before `resolve!/1`,
+  which fills the schema defaults in.
+  """
+  @spec put_unless_configured(keyword(), atom(), term()) :: keyword()
+  def put_unless_configured(opts, key, value) when is_list(opts) and is_atom(key) do
+    if Keyword.has_key?(merge_sources(opts), key), do: opts, else: Keyword.put(opts, key, value)
+  end
+
+  defp merge_sources(opts) do
     Application.get_env(:scrypath, :defaults, [])
     |> Keyword.merge(per_repo_config(opts))
     |> Keyword.merge(opts)
-    |> Options.validate_runtime_options!()
   end
 
   @spec per_repo_config(keyword()) :: keyword()

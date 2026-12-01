@@ -117,6 +117,11 @@ defmodule Scrypath.Meilisearch do
     IndexManagement.create_index(schema_module, primary_key, config)
   end
 
+  @doc false
+  def ensure_live_index(schema_module, primary_key, config) do
+    IndexManagement.ensure_live_index(schema_module, primary_key, config)
+  end
+
   @spec swap_indexes(module(), keyword()) :: {:ok, map()} | {:error, term()}
   def swap_indexes(schema_module, config \\ []) do
     IndexManagement.swap_indexes(schema_module, config)

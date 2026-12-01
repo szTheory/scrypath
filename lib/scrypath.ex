@@ -474,6 +474,85 @@ defmodule Scrypath do
     Scrypath.Reindex.run(schema_module, opts)
   end
 
+  # The default per task wait in `apply_settings/2`. The 5,000 ms schema default is sized for
+  # one document write; a settings task on a populated index takes longer.
+  @apply_settings_timeout 60_000
+
+  @doc """
+  Applies a schema's index settings to its live Meilisearch index and waits until
+  the server has finished.
+
+  Run it before the first search, and again after you change `filterable:`,
+  `sortable:`, `faceting:` or `settings:` on the schema. Meilisearch rejects a
+  filter or sort on an attribute until the index settings list it, and syncing a
+  record sends the document only.
+
+  The call reads the live index. When the index does not exist, it creates it with
+  the schema's `document_id` field as primary key and waits. It then sends the same
+  resolved settings that `reindex/2` sends and waits for that task. Running it
+  again is safe. It needs no repo and does not sync any document.
+
+  Configuration is resolved as for sync and search: `config :scrypath, :defaults`
+  applies and options passed to the call win. When neither of those, nor the repo's
+  `:scrypath` config, sets `inline_timeout`, the call waits up to 60,000 ms for each
+  task. A timeout does not cancel the task on the server.
+
+  An API key needs the actions `indexes.get`, `indexes.create`, `settings.update`
+  and `tasks.get`.
+
+  ## Result
+
+      {:ok, %{index: name, settings: settings, task: %{uid: uid, status: :succeeded}}}
+
+  `settings` is the map sent to Meilisearch.
+
+  ## Errors
+
+  Errors from the HTTP client and the task wait are returned unchanged, for
+  example `{:error, {:task_failed, task}}`, `{:error, {:timeout, task}}`,
+  `{:error, {:http_error, status, body}}` and
+  `{:error, {:transport_error, exception}}`. A backend other than
+  `Scrypath.Meilisearch` returns
+  `{:error, {:unsupported_operator_backend, backend}}`.
+  """
+  @spec apply_settings(module(), keyword()) :: {:ok, map()} | {:error, term()}
+  def apply_settings(schema_module, opts \\ []) when is_list(opts) do
+    config =
+      opts
+      |> Scrypath.Config.put_unless_configured(:inline_timeout, @apply_settings_timeout)
+      |> Scrypath.Config.resolve!()
+
+    case Scrypath.Config.fetch_backend!(config) do
+      Scrypath.Meilisearch -> apply_live_settings(schema_module, config)
+      backend -> {:error, {:unsupported_operator_backend, backend}}
+    end
+  end
+
+  defp apply_live_settings(schema_module, config) do
+    index = Scrypath.Meilisearch.index_name(schema_module, config)
+    document_id = Scrypath.Schema.Metadata.document_id(schema_module)
+
+    with {:ok, live} <-
+           Scrypath.Meilisearch.ensure_live_index(schema_module, document_id, config),
+         :ok <- await_index_creation(live, config),
+         {:ok, %{settings: settings, task: task}} <-
+           Scrypath.Meilisearch.apply_settings(schema_module, index, config),
+         {:ok, task} <- Scrypath.Meilisearch.Tasks.wait_for_task(task, config) do
+      {:ok,
+       %{
+         index: index,
+         settings: Scrypath.Meilisearch.Settings.translate_settings(settings),
+         task: Scrypath.Operations.Task.to_public_sync(task)
+       }}
+    end
+  end
+
+  defp await_index_creation(:present, _config), do: :ok
+
+  defp await_index_creation(%{task: task}, config) do
+    with {:ok, _task} <- Scrypath.Meilisearch.Tasks.wait_for_task(task, config), do: :ok
+  end
+
   @spec sync_status(module(), keyword()) ::
           {:ok, Scrypath.Operator.Status.t()} | {:error, term()}
   def sync_status(schema_module, opts \\ []) do

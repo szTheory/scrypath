@@ -17,6 +17,11 @@ defmodule Scrypath.Meilisearch.Client do
     run_request(:post, "/indexes", [json: payload], config, index: index_name)
   end
 
+  @spec get_index(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
+  def get_index(index_name, config) do
+    run_request(:get, "/indexes/#{index_name}", [], config, index: index_name)
+  end
+
   @spec update_settings(String.t(), map(), keyword()) :: {:ok, map()} | {:error, term()}
   def update_settings(index_name, settings, config) when is_map(settings) do
     run_request(
