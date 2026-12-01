@@ -5,17 +5,17 @@ milestone_name: Adopter-ready
 current_phase: 199
 current_phase_name: Documented path works
 status: executing
-stopped_at: Completed 199-03-PLAN.md
-last_updated: "2026-12-01T04:52:19.587Z"
-last_activity: 2026-11-30
-last_activity_desc: Completed 199-03 (long task history)
-state_head: cb07cfa4a02bceabefcd965c9dc9bff7900c12b1
+stopped_at: Completed 199-04-PLAN.md
+last_updated: "2026-12-01T05:44:11.512Z"
+last_activity: 2026-12-01
+last_activity_desc: Completed 199-04 (reindex, promotion and primary key)
+state_head: 9a0a2a72bd0a49eb62daeefa5fdf1458e22dcaf0
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 5
-  completed_plans: 3
-  percent: 60
+  completed_plans: 4
+  percent: 80
 ---
 
 # Project State
@@ -25,16 +25,16 @@ progress:
 See [PROJECT](PROJECT.md), updated 2026-11-25.
 
 **Core value:** Make search indexing feel native to Ecto and ergonomic for Phoenix teams without hiding the operational realities of keeping search in sync.
-**Current focus:** v1.50 Adopter-ready; Phase 199 (the documented path works), plan 3 of 5 done.
+**Current focus:** v1.50 Adopter-ready; Phase 199 (the documented path works), plan 4 of 5 done.
 
 ## Current Position
 
 Phase: 199 (Documented path works) — EXECUTING
-Plan: 4 of 5
-Status: Executing Phase 199; 199-04 is next
-Last activity: 2026-11-30 — Completed 199-03 (long task history)
+Plan: 5 of 5
+Status: Executing Phase 199; 199-05 is next
+Last activity: 2026-12-01 — Completed 199-04 (reindex, promotion and primary key)
 
-Progress: [██████░░░░] 60%
+Progress: [████████░░] 80%
 
 ## Performance Metrics
 
@@ -61,6 +61,7 @@ Progress: [██████░░░░] 60%
 | Phase 199 P01 | 45 min | 4 tasks | 36 files |
 | Phase 199 P02 | 55 min | 4 tasks | 35 files |
 | Phase 199 P03 | 59 min | 3 tasks | 44 files |
+| Phase 199 P04 | 48 min | 4 tasks | 45 files |
 
 ## Accumulated Context
 
@@ -111,6 +112,9 @@ Full decision log lives in PROJECT.md, [V1.46-PREP.md](research/brand-and-catalo
 - [Phase 199]: 199-02: open question for the maintainer (finding N2): ScrypathOps offers promotion while the Oban queue was not read; recommended that 199-04 blocks it
 - [Phase 199]: 199-03: status, failed work and reconcile read the newest tasks of each Meilisearch status; a long history is flagged as partial instead of failing, and a history the key cannot see is an error (on the branch, not released)
 - [Phase 199]: 199-03: reconcile now succeeds past 1,000 tasks, so promotion is no longer blocked by that error; the branch stays unpushed until 199-04's promotion block (D-34) lands. Finding N4: a key limited to exact index names makes reconcile fail once the __reindex name has task history; documented in the guides
+- [Phase 199]: 199-04: managed reindex creates a missing live index and removes an older leftover through a claim; every write names the document id as primary key (on the branch, not released)
+- [Phase 199]: 199-04: reconcile decides cutover by index age and never recommends a reindex; ScrypathOps blocks promoting an index not newer than live and promotion while the Oban queue is unread
+- [Phase 199]: 199-04: finding N6 (not fixed, needs a scope yes, best decided before release point 1): a key limited to specific indexes cannot read a swap task, so reindex with cutover reports an error although the swap ran; guides say to use a key whose index list is *
 
 ### Pending Todos
 
@@ -147,10 +151,10 @@ Four v1.49 verification overrides were chosen by the maintainer on 2026-11-25 (1
 
 ## Session Continuity
 
-Last session: 2026-11-30
-Stopped at: Completed 199-03-PLAN.md
-Acting next: execute 199-04; the maintainer has one open yes or no (finding N2 in 199-FINDINGS.md, wanted before 199-04) and the release decision in 199-05
-Resume file: .planning/phases/199-documented-path-works/199-04-PLAN.md
+Last session: 2026-12-01T05:44:11.493Z
+Stopped at: Completed 199-04-PLAN.md
+Acting next: execute 199-05; the maintainer has the release decision there, and finding N6 in 199-FINDINGS.md (a key limited to specific indexes cannot confirm a swap) is worth a scope yes or no before it
+Resume file: .planning/phases/199-documented-path-works/199-05-PLAN.md
 Work location: main checkout, branch gsd/phase-199-documented-path-works (local, not pushed); no new worktrees
 
 ## Operator Next Steps
