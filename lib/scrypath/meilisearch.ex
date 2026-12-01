@@ -125,6 +125,9 @@ defmodule Scrypath.Meilisearch do
   @doc false
   def get_index(index_name, config), do: client(config).get_index(index_name, config)
 
+  @doc false
+  def delete_index(index_name, config), do: client(config).delete_index(index_name, config)
+
   @spec swap_indexes(module(), keyword()) :: {:ok, map()} | {:error, term()}
   def swap_indexes(schema_module, config \\ []) do
     IndexManagement.swap_indexes(schema_module, config)

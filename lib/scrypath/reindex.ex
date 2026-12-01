@@ -3,7 +3,9 @@ defmodule Scrypath.Reindex do
 
   require Logger
 
+  alias Scrypath.Meilisearch.IndexManagement
   alias Scrypath.Meilisearch.Settings
+  alias Scrypath.Meilisearch.TaskPayload
   alias Scrypath.Meilisearch.Tasks
   alias Scrypath.Operations
   alias Scrypath.Options
@@ -37,7 +39,8 @@ defmodule Scrypath.Reindex do
     # not the first Ecto key column (composite keys would collapse rows).
     document_id = Metadata.document_id(schema_module)
 
-    # Read before this run creates anything.
+    # Read before this run creates anything: what may be deleted is judged against the live
+    # index as it was.
     live_before = read_index(meilisearch, live_index, workflow_config)
 
     with :ok <-
@@ -48,6 +51,8 @@ defmodule Scrypath.Reindex do
              document_id,
              workflow_config
            ),
+         :ok <-
+           remove_older_leftover(live_before, live_index, meilisearch, workflow_config),
          {:ok, create_result} <-
            meilisearch.create_index(schema_module, document_id, workflow_config),
          {:ok, _create_result} <- maybe_wait_for_result_task(create_result, workflow_config),
@@ -206,6 +211,31 @@ defmodule Scrypath.Reindex do
 
       {:error, _reason} = error ->
         error
+    end
+  end
+
+  # A rebuild leaves the index it replaced under the target name, and the next one has to
+  # remove it. Only the default target name is ever removed, only when the live index existed
+  # before this run, and only when the leftover is not newer than it.
+  defp remove_older_leftover({:ok, live}, live_index, meilisearch, config) do
+    target = Keyword.fetch!(config, :target_index)
+
+    with true <- target == "#{live_index}__reindex",
+         {:ok, leftover} <- read_index(meilisearch, target, config),
+         {:ok, true} <- IndexManagement.not_newer?(leftover, live) do
+      delete_and_wait(target, meilisearch, config)
+    else
+      _keep -> :ok
+    end
+  end
+
+  defp remove_older_leftover(_live, _live_index, _meilisearch, _config), do: :ok
+
+  defp delete_and_wait(name, meilisearch, config) do
+    with {:ok, response} <- meilisearch.delete_index(name, config),
+         {:ok, task} <- TaskPayload.normalize(response),
+         {:ok, _task} <- Tasks.wait_for_task(task, config) do
+      :ok
     end
   end
 
