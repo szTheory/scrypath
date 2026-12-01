@@ -44,11 +44,12 @@ defmodule ScrypathOps.Test.CopySurfaces do
     "sync_drift.caught_up" => "Caught up.",
     "sync_drift.default" => ~s(aria-label="Related search views"),
     "sync_drift.promotion_accepted" => ~s(id="promotion-status-result"),
-    "sync_drift.promotion_blocked_not_newer" => "This index holds the previous data.",
+    "sync_drift.promotion_blocked_not_newer" => "After a cutover it holds the previous data",
     "sync_drift.promotion_blocked_queue" => "Promotion unavailable",
     "sync_drift.promotion_blocked_queue_unread" =>
       "Check that ScrypathOps can read the Oban queue",
     "sync_drift.promotion_queue_not_checked" => "Promotion available, queue not checked",
+    "sync_drift.promotion_ready" => "Ready for promotion",
     "sync_drift.queue_pending" => "Sync work is pending",
     "sync_drift.reconcile_error_retained" => ~s(id="sync-pipeline-error"),
     "sync_drift.recovery_queued" => "Refresh recovery status",
@@ -232,6 +233,16 @@ defmodule ScrypathOps.Test.CopySurfaces do
   def render("help.default", %{conn: conn}) do
     {:ok, _lv, html} = live(conn, "/ops/help")
     html
+  end
+
+  # /ops/sync-and-index with a prepared index that is newer than the live one and nothing pending:
+  # the promotion block in its ready state.
+  def render("sync_drift.promotion_ready", %{conn: conn}) do
+    SyncDriftStubs.with_stubs(fn ->
+      Agent.update(SyncDriftStubs.state_name(), &Map.put(&1, :ready, true))
+      {:ok, lv, _html} = live(conn, "/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+      render_async(lv)
+    end)
   end
 
   # /ops/sync-and-index with a prepared index that is not newer than the live one, which is how

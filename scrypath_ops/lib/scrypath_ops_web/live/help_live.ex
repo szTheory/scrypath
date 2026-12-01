@@ -161,9 +161,35 @@ defmodule ScrypathOpsWeb.HelpLive do
             A zero-downtime reindex builds a complete copy of the index, called the prepared index, while searches keep using the live one. When the prepared index is ready, promotion asks Meilisearch to swap the two, so searches move to the new index in one step.
           </p>
           <p>
-            Sync and index shows promotion only after it finds a prepared index for the selected schema. Promotion stays blocked while the checks find sync work pending or failed, while the reindex is still running, or while the settings differ from the schema. It always asks for confirmation.
-            Promote only after your reindex call has returned.
+            Sync and index shows promotion only after it finds a prepared index for the selected schema. Promotion stays blocked while the checks find sync work pending or failed, while Meilisearch has tasks pending for the prepared index, or while the settings differ from the schema. Between two backfill batches nothing is pending, so a reindex that is still running is not blocked. It always asks for confirmation.
           </p>
+          <p>
+            Before you promote a prepared index:
+          </p>
+          <ul id="promotion-advice-help" class="list-disc space-y-1 pl-5">
+            <li>
+              Promote only an index prepared by a
+              <.ops_inline_code>cutover?: false</.ops_inline_code>
+              run that returned <.ops_inline_code>{"{:ok, _}"}</.ops_inline_code>. The checks cannot tell a complete prepared index from a partial or empty one.
+            </li>
+            <li>
+              Do not promote while a swap may still be queued: after a reindex that timed out on the swap, after a promotion whose wait expired, or while a second operator may be promoting. Two processed swaps put the older data back.
+            </li>
+            <li>
+              After a run that returned an error, delete
+              <.ops_inline_code>&lt;live&gt;__reindex</.ops_inline_code>
+              before the next attempt. It can be partial or empty and is still offered for promotion.
+            </li>
+            <li>
+              On a fresh install, a plain
+              <.ops_inline_code>apply_settings/2</.ops_inline_code>
+              or
+              <.ops_inline_code>reindex/2</.ops_inline_code>
+              after a
+              <.ops_inline_code>cutover?: false</.ops_inline_code>
+              run creates a live index newer than the prepared one, and the next run can delete the prepared index. Run the first reindex with cutover on.
+            </li>
+          </ul>
           <p>
             With background sync, promotion also stays blocked when the Oban queue was not read. The exception is an Oban engine Scrypath doesn't read: promotion stays available there, the screen says the queue was not checked, and pending and failed sync jobs are unknown.
           </p>

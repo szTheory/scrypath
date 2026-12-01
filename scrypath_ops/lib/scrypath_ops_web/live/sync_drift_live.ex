@@ -1861,7 +1861,8 @@ defmodule ScrypathOpsWeb.SyncDriftLive do
     do: "A swap of these indexes is in progress."
 
   defp reindex_progress_copy(%{reindex: %{cutover: :completed}}),
-    do: "This index holds the previous data. Promoting it would put that data back."
+    do:
+      "This index is not newer than the live one. After a cutover it holds the previous data, and promoting it would put that data back. On a fresh install it can be the only built copy (see Help)."
 
   defp reindex_progress_copy(%{reindex: %{task_state: :failed}}),
     do: "The last reindex task for the prepared index failed."
@@ -2200,6 +2201,36 @@ defmodule ScrypathOpsWeb.SyncDriftLive do
           >
             {promotion_eligibility_copy(@promotion_notice)}
           </.ops_status>
+          <div id="promotion-advice" class="space-y-1 text-ops-body ops-muted">
+            <p class="font-semibold">Before you promote</p>
+            <ul class="list-disc space-y-1 pl-5">
+              <li>
+                Promote only an index prepared by a
+                <.ops_inline_code>cutover?: false</.ops_inline_code>
+                run that returned <.ops_inline_code>{"{:ok, _}"}</.ops_inline_code>. These checks cannot tell a complete prepared index from a partial or empty one.
+              </li>
+              <li>
+                Do not promote while a swap may still be queued: after a reindex that timed out on the swap, after a promotion whose wait expired, or while a second operator may be promoting.
+              </li>
+              <li>
+                After a run that returned an error, delete
+                <.ops_inline_code>{reindex_index(@reconcile_result, :target_index)}</.ops_inline_code>
+                before the next attempt.
+              </li>
+              <li>
+                On a fresh install, a plain
+                <.ops_inline_code>apply_settings/2</.ops_inline_code>
+                or
+                <.ops_inline_code>reindex/2</.ops_inline_code>
+                after a
+                <.ops_inline_code>cutover?: false</.ops_inline_code>
+                run creates a live index newer than the prepared one, and the next run can delete the prepared index.
+              </li>
+            </ul>
+            <.ops_help_link href={"#{@mount_path}/help#reindexing"}>
+              About zero-downtime reindexing
+            </.ops_help_link>
+          </div>
           <.ops_button
             id="promote-target-index"
             phx-click="confirm_swap_live"

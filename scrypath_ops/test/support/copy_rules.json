@@ -187,6 +187,33 @@
       "surfaces": ["sync_drift.promotion_blocked_queue"]
     },
     {
+      "id": "promotion-advice",
+      "rule": "Every promotion state and Help say when a prepared index is safe to promote.",
+      "glossary": "Sync and index",
+      "forbidden": [
+        {"text": "Promote only after your reindex call has returned", "match": "literal", "case": "insensitive"},
+        {"text": "while the reindex is still running", "match": "literal", "case": "insensitive"}
+      ],
+      "required": [
+        {"text": "cutover?: false", "match": "literal", "case": "sensitive"},
+        {"text": "{:ok, _}", "match": "literal", "case": "sensitive"},
+        {"text": "may still be queued", "match": "literal", "case": "sensitive"},
+        {"text": "returned an error", "match": "literal", "case": "sensitive"},
+        {"text": "fresh install", "match": "literal", "case": "sensitive"},
+        {"text": "can delete the prepared index", "match": "literal", "case": "sensitive"}
+      ],
+      "allowed_in": [],
+      "source_scope": [],
+      "surfaces": [
+        "help.default",
+        "sync_drift.promotion_ready",
+        "sync_drift.promotion_blocked_not_newer",
+        "sync_drift.promotion_blocked_queue",
+        "sync_drift.promotion_blocked_queue_unread",
+        "sync_drift.promotion_queue_not_checked"
+      ]
+    },
+    {
       "id": "retry-queued-not-accepted",
       "rule": "After a retry the host application's queue holds the job: say Retry queued, never accepted.",
       "glossary": "Retry queued",
