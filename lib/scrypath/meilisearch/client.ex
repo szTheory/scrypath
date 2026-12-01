@@ -58,14 +58,17 @@ defmodule Scrypath.Meilisearch.Client do
     )
   end
 
+  # Every write names the primary key. Without it the server guesses one from the first
+  # documents an index receives, which can fail the write or merge two records into one.
   @spec upsert_documents(String.t(), [Document.t()], keyword()) :: {:ok, map()} | {:error, term()}
   def upsert_documents(index_name, documents, config) when is_list(documents) do
     document_id_field = Keyword.get(config, :document_id_field, :id)
+    {params, config} = join_params(config, primaryKey: to_string(document_id_field))
 
     run_request(
       :post,
       "/indexes/#{index_name}/documents",
-      [json: Enum.map(documents, &document_payload(&1, document_id_field))],
+      [json: Enum.map(documents, &document_payload(&1, document_id_field)), params: params],
       config,
       index: index_name
     )
@@ -150,6 +153,17 @@ defmodule Scrypath.Meilisearch.Client do
       config,
       operation: :multi_search
     )
+  end
+
+  # Moves the caller's `req_options[:params]` into the request's own params, where `extra`
+  # wins. Left in place, `Req` would join the two with `Keyword.merge/2`, which accepts only
+  # atom-keyed keyword lists.
+  defp join_params(config, extra) do
+    {given, req_options} = config |> Keyword.get(:req_options, []) |> Keyword.pop(:params, [])
+    replaced = Enum.map(extra, fn {name, _value} -> to_string(name) end)
+    kept = Enum.reject(given, fn {name, _value} -> to_string(name) in replaced end)
+
+    {kept ++ extra, Keyword.put(config, :req_options, req_options)}
   end
 
   defp run_request(method, path, req_opts, config, extra_metadata) do

@@ -37,7 +37,18 @@ defmodule Scrypath.Reindex do
     # not the first Ecto key column (composite keys would collapse rows).
     document_id = Metadata.document_id(schema_module)
 
-    with {:ok, create_result} <-
+    # Read before this run creates anything.
+    live_before = read_index(meilisearch, live_index, workflow_config)
+
+    with :ok <-
+           create_missing_live(
+             live_before,
+             meilisearch,
+             schema_module,
+             document_id,
+             workflow_config
+           ),
+         {:ok, create_result} <-
            meilisearch.create_index(schema_module, document_id, workflow_config),
          {:ok, _create_result} <- maybe_wait_for_result_task(create_result, workflow_config),
          {:ok, settings_result} <-
@@ -157,6 +168,49 @@ defmodule Scrypath.Reindex do
   defp verify_result_tag({:error, {:settings_drift, _}}), do: :drift
   defp verify_result_tag({:error, :index_not_found}), do: :index_not_found
   defp verify_result_tag({:error, _}), do: :other_error
+
+  # What the server holds under `name` right now.
+  defp read_index(meilisearch, name, config) do
+    case meilisearch.get_index(name, config) do
+      {:ok, index} -> {:ok, index}
+      {:error, {:http_error, 404, _body}} -> :absent
+      {:error, _reason} -> :unreadable
+    end
+  end
+
+  # A first rebuild has no live index, and the cutover swap needs one. It is created empty
+  # before the target, so the target is the newer of the two. When another writer creates it
+  # first, it is there, which is all this step needs. `apply_settings/2` keeps that failed
+  # create as an error.
+  defp create_missing_live(:absent, meilisearch, schema_module, document_id, config) do
+    if Keyword.get(config, :cutover?) do
+      with {:ok, live} <- meilisearch.ensure_live_index(schema_module, document_id, config) do
+        await_live(live, config)
+      end
+    else
+      :ok
+    end
+  end
+
+  defp create_missing_live(_live, _meilisearch, _schema_module, _document_id, _config), do: :ok
+
+  defp await_live(:present, _config), do: :ok
+
+  defp await_live(created, config) do
+    case maybe_wait_for_result_task(created, config) do
+      {:ok, _created} ->
+        :ok
+
+      {:error, {:task_failed, task}} = error ->
+        if error_code(task) == "index_already_exists", do: :ok, else: error
+
+      {:error, _reason} = error ->
+        error
+    end
+  end
+
+  defp error_code(%{raw: %{"error" => %{"code" => code}}}), do: code
+  defp error_code(_task), do: nil
 
   defp maybe_cutover(schema_module, config, meilisearch) do
     if Keyword.get(config, :cutover?) do
