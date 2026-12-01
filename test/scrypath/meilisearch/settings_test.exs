@@ -615,6 +615,177 @@ defmodule Scrypath.Meilisearch.SettingsTest do
     end
   end
 
+  describe "declared sortable attributes (D-15)" do
+    defmodule TwoSortables do
+      use Ecto.Schema
+
+      use Scrypath, fields: [:title, :rank], sortable: [:title, :rank]
+
+      embedded_schema do
+        field(:title, :string)
+        field(:rank, :integer)
+      end
+    end
+
+    defmodule NoSortables do
+      use Ecto.Schema
+
+      use Scrypath, fields: [:title], settings: %{searchable_attributes: ["title"]}
+
+      embedded_schema do
+        field(:title, :string)
+      end
+    end
+
+    defp sortable_wire(schema, config) do
+      schema
+      |> Settings.resolve(config)
+      |> Settings.translate_settings()
+      |> Map.get("sortableAttributes", :not_sent)
+    end
+
+    test "declared sortable fields are sent without a settings: override" do
+      assert sortable_wire(TwoSortables, []) == ["title", "rank"]
+    end
+
+    test "explicit entries stay in order and declared names are appended, in every spelling" do
+      spellings = [
+        :sortable_attributes,
+        "sortable_attributes",
+        :sortableAttributes,
+        "sortableAttributes"
+      ]
+
+      for key <- spellings, merge <- [:replace, :deep] do
+        config = [settings: %{key => ["zeta", "title"]}, settings_merge: merge]
+
+        assert sortable_wire(TwoSortables, config) == ["zeta", "title", "rank"],
+               "spelling #{inspect(key)}, merge #{merge}"
+      end
+    end
+
+    test "atom entries count as the declared name and are not appended twice" do
+      config = [settings: %{sortable_attributes: [:rank]}]
+
+      assert sortable_wire(TwoSortables, config) == [:rank, "title"]
+    end
+
+    test "an explicit empty list or nil still gets the declared names" do
+      for value <- [[], nil] do
+        config = [settings: %{sortable_attributes: value}]
+
+        assert sortable_wire(TwoSortables, config) == ["title", "rank"],
+               "value #{inspect(value)}"
+      end
+    end
+
+    test "an explicit wildcard is kept with the declared names appended" do
+      config = [settings: %{sortable_attributes: ["*"]}]
+
+      assert sortable_wire(TwoSortables, config) == ["*", "title", "rank"]
+    end
+
+    test "a schema that declares no sortable: sends no sortable key" do
+      assert sortable_wire(NoSortables, []) == :not_sent
+      assert sortable_wire(NoSortables, settings: %{synonyms: %{}}) == :not_sent
+    end
+
+    test "a schema that declares no sortable: keeps an explicit value as written" do
+      config = [settings: %{sortable_attributes: ["rank"]}]
+
+      assert sortable_wire(NoSortables, config) == ["rank"]
+    end
+  end
+
+  describe "set-valued settings and atom names in drift (D-16)" do
+    defmodule ServerOrderSchema do
+      use Ecto.Schema
+
+      use Scrypath,
+        fields: [:title, :rank],
+        sortable: [:title, :rank],
+        settings: %{stop_words: ["the", "a"]}
+
+      embedded_schema do
+        field(:title, :string)
+        field(:rank, :integer)
+      end
+    end
+
+    # The applied side is written by hand, as Meilisearch returns it: strings, with these sets
+    # in the server's own order. A stub that echoes the declared values would prove nothing.
+    test "verify_applied accepts the order the server stores sortables and stop words in" do
+      server = %{
+        "sortableAttributes" => ["rank", "title"],
+        "stopWords" => ["a", "the"]
+      }
+
+      config = [
+        meilisearch_client: __MODULE__.VerifyStubClient,
+        __stub_response__: {:ok, server}
+      ]
+
+      assert :ok = Settings.verify_applied(ServerOrderSchema, "posts_v2", config)
+    end
+
+    test "order and duplicates do not drift for the five set-valued keys" do
+      declared = %{
+        "sortableAttributes" => ["title", "rank", "title"],
+        "stopWords" => ["the", "a"],
+        "separatorTokens" => ["|", "&"],
+        "nonSeparatorTokens" => ["#", "@"],
+        "dictionary" => ["J. R. R.", "E. B."]
+      }
+
+      applied = %{
+        "sortableAttributes" => ["rank", "title"],
+        "stopWords" => ["a", "the"],
+        "separatorTokens" => ["&", "|"],
+        "nonSeparatorTokens" => ["@", "#"],
+        "dictionary" => ["E. B.", "J. R. R."]
+      }
+
+      assert Settings.compute_drift(declared, applied) == []
+    end
+
+    test "a set-valued key still drifts when the members differ" do
+      assert [{"stopWords", ["the", "a"], ["a"]}] =
+               Settings.compute_drift(%{"stopWords" => ["the", "a"]}, %{"stopWords" => ["a"]})
+    end
+
+    test "atom names match the strings the server returns, nested included" do
+      declared = %{
+        "rankingRules" => [:words, :typo],
+        "distinctAttribute" => :title,
+        "typoTolerance" => %{"disableOnAttributes" => [:title], :enabled => true}
+      }
+
+      applied = %{
+        "rankingRules" => ["words", "typo"],
+        "distinctAttribute" => "title",
+        "typoTolerance" => %{"disableOnAttributes" => ["title"], "enabled" => true}
+      }
+
+      assert Settings.compute_drift(declared, applied) == []
+    end
+
+    test "rankingRules order still drifts" do
+      assert [{"rankingRules", ["words", "typo"], ["typo", "words"]}] =
+               Settings.compute_drift(
+                 %{"rankingRules" => ["words", "typo"]},
+                 %{"rankingRules" => ["typo", "words"]}
+               )
+    end
+
+    test "searchableAttributes order still drifts" do
+      assert [{"searchableAttributes", ["title", "body"], ["body", "title"]}] =
+               Settings.compute_drift(
+                 %{"searchableAttributes" => ["title", "body"]},
+                 %{"searchableAttributes" => ["body", "title"]}
+               )
+    end
+  end
+
   describe "FACET-07 facet-derived filterableAttributes in resolve/2" do
     test "FacetableMovie gets granular facetSearch objects for declared facet attrs" do
       resolved = Settings.resolve(FacetableMovie, [])

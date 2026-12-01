@@ -582,6 +582,19 @@ defmodule Scrypath.DocsContractTest do
     assert File.regular?("docs/releasing.md")
   end
 
+  test "golden path owns the settings step" do
+    assert_contains_all(@guides["guides/golden-path.md"], [
+      "## Apply index settings",
+      "Scrypath.apply_settings(MyApp.Blog.Post)"
+    ])
+  end
+
+  test "relevance tuning owns the upgrade note for 0.3.21 and earlier" do
+    assert_contains_all(@guides["guides/relevance-tuning.md"], [
+      "Upgrading from 0.3.21 or earlier"
+    ])
+  end
+
   test "ARCHITECTURE preserves the operational semantics contract" do
     assert_contains_all(@architecture, [
       "create target -> apply settings -> backfill -> optional cutover",

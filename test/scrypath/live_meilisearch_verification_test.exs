@@ -1,10 +1,30 @@
 defmodule Scrypath.LiveMeilisearchVerificationTest do
   use ExUnit.Case, async: false
 
+  alias Scrypath.Meilisearch.Settings
+  alias Scrypath.Meilisearch.Tasks
   alias Scrypath.TestSupport.IntegrationRepo
   alias Scrypath.TestSupport.MeilisearchIntegration
 
   @moduletag :integration
+
+  # Sortables declared out of alphabetical order, and stop words the server will store sorted.
+  defmodule SortedPost do
+    use Ecto.Schema
+
+    use Scrypath,
+      fields: [:title, :body, :status, :inserted_at],
+      filterable: [:status],
+      sortable: [:title, :inserted_at],
+      settings: %{stop_words: ["the", "a"]}
+
+    schema "posts" do
+      field(:title, :string)
+      field(:body, :string)
+      field(:status, :string)
+      field(:inserted_at, :utc_datetime)
+    end
+  end
 
   setup_all do
     database = MeilisearchIntegration.setup_repo!()
@@ -151,5 +171,103 @@ defmodule Scrypath.LiveMeilisearchVerificationTest do
              )
 
     assert Enum.sort(Enum.map(hits, & &1["external_id"])) == ["ext-1", "ext-2"]
+  end
+
+  describe "declared sortables and server-ordered settings" do
+    setup do
+      prefix = MeilisearchIntegration.unique_prefix("scrypath-sorted")
+      live = "#{prefix}_sorted_post"
+
+      on_exit(fn -> MeilisearchIntegration.delete_indexes([live, "#{live}__reindex"]) end)
+
+      MeilisearchIntegration.insert_posts!([
+        sorted_row(21, "Alpha", ~U[2026-01-01 00:00:00Z]),
+        sorted_row(22, "Bravo", ~U[2026-01-03 00:00:00Z]),
+        sorted_row(23, "Charlie", ~U[2026-01-02 00:00:00Z])
+      ])
+
+      config = [
+        backend: Scrypath.Meilisearch,
+        index_prefix: prefix,
+        meilisearch_url: MeilisearchIntegration.meilisearch_url!(),
+        meilisearch_api_key: MeilisearchIntegration.meilisearch_api_key(),
+        inline_poll_interval: 100,
+        inline_timeout: 10_000
+      ]
+
+      %{live: live, config: config}
+    end
+
+    test "declared sortables reach the live index and a sorted search returns their order", %{
+      live: live,
+      config: config
+    } do
+      apply_and_wait!(SortedPost, live, config)
+      sync_sorted!(config)
+
+      assert {:ok, result} =
+               Scrypath.search(
+                 SortedPost,
+                 "",
+                 config ++ [repo: IntegrationRepo, sort: [desc: :inserted_at]]
+               )
+
+      assert Enum.map(result.records, & &1.id) == [22, 23, 21]
+    end
+
+    test "settings the server stores in its own order are not reported as drift", %{
+      live: live,
+      config: config
+    } do
+      apply_and_wait!(SortedPost, live, config)
+
+      assert :ok = Settings.verify_applied(SortedPost, live, Scrypath.Config.resolve!(config))
+      assert {:ok, report} = Scrypath.index_contract_drift(SortedPost, config)
+
+      for {name, dimension} <- report.dimensions do
+        assert dimension.details == [], "contract drift in #{name}"
+      end
+    end
+
+    test "a managed reindex with cutover succeeds on an existing live index", %{
+      config: config
+    } do
+      sync_sorted!(config)
+
+      assert {:ok, %{cutover: true, documents: documents}} =
+               Scrypath.reindex(
+                 SortedPost,
+                 config ++ [repo: IntegrationRepo, batch_size: 10, cutover?: true]
+               )
+
+      assert documents >= 3
+
+      assert {:ok, result} =
+               Scrypath.search(
+                 SortedPost,
+                 "",
+                 config ++ [repo: IntegrationRepo, sort: [asc: :title]]
+               )
+
+      assert Enum.map(result.records, & &1.id) == [21, 22, 23]
+    end
+  end
+
+  defp sorted_row(id, title, inserted_at) do
+    %{id: id, title: title, body: "Sorted body", status: "published", inserted_at: inserted_at}
+  end
+
+  defp apply_and_wait!(schema, index, config) do
+    resolved = Scrypath.Config.resolve!(config)
+
+    assert {:ok, %{task: task}} = Scrypath.Meilisearch.apply_settings(schema, index, resolved)
+    assert {:ok, _task} = Tasks.wait_for_task(task, resolved)
+  end
+
+  defp sync_sorted!(config) do
+    records = IntegrationRepo.all(SortedPost)
+
+    assert {:ok, %{status: :completed}} =
+             Scrypath.sync_records(SortedPost, records, config ++ [sync_mode: :inline])
   end
 end

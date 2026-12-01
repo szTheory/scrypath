@@ -655,6 +655,24 @@ defmodule Scrypath.ReindexTest do
       meilisearch_url: "http://localhost:7700"
     ]
 
+    test "atom ranking_rules match the rule names the server returns" do
+      # The server answers with strings. Written by hand: the echoing client above would answer
+      # with the declared atoms and pass on any comparison.
+      server_wire = %{
+        "rankingRules" => ["words", "typo", "proximity", "attribute", "sort", "exactness"]
+      }
+
+      assert {:ok, %{settings_applied: true}} =
+               Scrypath.reindex(
+                 ReindexRankingFullSchema,
+                 @base ++
+                   [
+                     target_index: "atom_rules_posts",
+                     __get_settings_response__: {:ok, server_wire}
+                   ]
+               )
+    end
+
     test "settings drift blocks cutover" do
       drift_opts =
         @base ++

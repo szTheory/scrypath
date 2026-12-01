@@ -69,6 +69,83 @@ defmodule Scrypath.TestSupport.MeilisearchIntegration do
     "#{prefix}-#{System.unique_integer([:positive])}"
   end
 
+  # Unique across test runs as well as within one. A persistent server keeps task history after
+  # an index is deleted, so a reused prefix would inherit an earlier run's tasks.
+  def unique_prefix(prefix \\ "scrypath-it") do
+    "#{prefix}-#{System.os_time(:millisecond)}-#{System.unique_integer([:positive])}"
+  end
+
+  # For tests that only prove something against a server that checks keys. They fail here, with
+  # the way to start one; they never skip.
+  def require_keyed_server! do
+    case meilisearch_api_key() do
+      nil ->
+        raise ~S"""
+        This test needs a keyed Meilisearch server and SCRYPATH_MEILISEARCH_API_KEY is not set.
+        Start a throwaway one, then run the test against it:
+
+          docker run -d --rm --name p199-meili -p 127.0.0.1:7700:7700 -e MEILI_ENV=production \
+            -e MEILI_NO_ANALYTICS=true -e MEILI_MASTER_KEY=ci-only-throwaway-master-key \
+            getmeili/meilisearch:v1.15
+
+          SCRYPATH_INTEGRATION=1 SCRYPATH_MEILISEARCH_URL=http://127.0.0.1:7700 \
+            SCRYPATH_MEILISEARCH_API_KEY=ci-only-throwaway-master-key \
+            mix test --include integration <test file>
+        """
+
+      key ->
+        key
+    end
+  end
+
+  # Neither helper prints a response body: it would carry the new key.
+  def create_scoped_key!(actions, indexes) when is_list(actions) and is_list(indexes) do
+    body = %{
+      "description" => "scrypath integration test (scoped)",
+      "actions" => actions,
+      "indexes" => indexes,
+      "expiresAt" => DateTime.utc_now() |> DateTime.add(3600) |> DateTime.to_iso8601()
+    }
+
+    case request(:post, "/keys", body) do
+      {:ok, %{status: 201, body: %{"uid" => uid, "key" => key}}} -> %{uid: uid, key: key}
+      {:ok, %{status: status}} -> raise "could not create a scoped key: HTTP #{status}"
+      {:error, _reason} -> raise "could not create a scoped key: transport error"
+    end
+  end
+
+  def delete_key!(uid) do
+    case request(:delete, "/keys/#{uid}") do
+      {:ok, %{status: 204}} -> :ok
+      {:ok, %{status: status}} -> raise "could not delete a scoped key: HTTP #{status}"
+      {:error, _reason} -> raise "could not delete a scoped key: transport error"
+    end
+  end
+
+  # The HTTP status the server answers one request with under a given key.
+  def status_with_key(method, path, key) do
+    req = Req.new(base_url: meilisearch_url!(), auth: {:bearer, key}, retry: false)
+
+    {:ok, %Req.Response{status: status}} = Req.request(req, method: method, url: path)
+    status
+  end
+
+  def fetch_index!(index_name) do
+    case request(:get, "/indexes/#{index_name}") do
+      {:ok, %{status: 200, body: body}} -> body
+      {:ok, %{status: status}} -> raise "failed to fetch index #{index_name}: HTTP #{status}"
+      {:error, _reason} -> raise "failed to fetch index #{index_name}: transport error"
+    end
+  end
+
+  def index_tasks!(index_name) do
+    case request(:get, "/tasks?indexUids=#{index_name}&limit=100") do
+      {:ok, %{status: 200, body: %{"results" => results}}} -> results
+      {:ok, %{status: status}} -> raise "failed to list tasks of #{index_name}: HTTP #{status}"
+      {:error, _reason} -> raise "failed to list tasks of #{index_name}: transport error"
+    end
+  end
+
   def delete_indexes(indexes) when is_list(indexes) do
     Enum.each(indexes, &delete_index/1)
   end
@@ -205,7 +282,7 @@ defmodule Scrypath.TestSupport.MeilisearchIntegration do
     {:ok, _task} = Tasks.wait_for_task(%{uid: task_uid, status: "enqueued"}, config)
   end
 
-  defp request(method, path) do
+  defp request(method, path, body \\ nil) do
     authorization =
       case meilisearch_api_key() do
         nil -> []
@@ -218,7 +295,9 @@ defmodule Scrypath.TestSupport.MeilisearchIntegration do
         headers: [{"content-type", "application/json"}] ++ authorization
       )
 
-    case Req.request(req, method: method, url: path) do
+    payload = if body, do: [json: body], else: []
+
+    case Req.request(req, [method: method, url: path] ++ payload) do
       {:ok, %Req.Response{status: status, body: body}} -> {:ok, %{status: status, body: body}}
       {:error, reason} -> {:error, reason}
     end
