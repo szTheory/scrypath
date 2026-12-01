@@ -4,6 +4,7 @@ defmodule Scrypath.Operator.ReconcileTest do
   alias Scrypath.Operator.Reconcile
   alias Scrypath.Operator.RecoveryAction
   alias Scrypath.Operator.ReasonClassCounts
+  alias Scrypath.TestSupport.MeilisearchTaskHistory, as: History
 
   defmodule ReconcileMeilisearchClient do
     def get_settings(_index, _config) do
@@ -201,6 +202,64 @@ defmodule Scrypath.Operator.ReconcileTest do
     assert result.mode == :oban
     assert_received {:oban_insert, job}
     assert job.worker == "Scrypath.Oban.DeleteWorker"
+  end
+
+  describe "history past 1,000 tasks" do
+    test "reconcile returns the older failure, flags its status and keeps the counts shape" do
+      assert {:ok, %Reconcile{} = report} =
+               history_reconcile(meilisearch_tasks: History.long_history())
+
+      assert [%{id: 1, state: :failed}] = report.failed_work
+      assert [%{id: 1}] = report.status.backend.failed
+      assert %{truncated?: true, truncated_lists: []} = report.status.backend
+      assert %ReasonClassCounts{total: 1} = report.failed_work_counts
+
+      assert report.failed_work_counts |> Map.from_struct() |> Map.keys() |> Enum.sort() ==
+               [:by_class, :total, :version]
+    end
+
+    test "reindex visibility reads one task per status, whatever the history limit" do
+      target = "tenant_searchable_post__reindex"
+
+      history = [
+        History.task(1, "failed", index: target) | History.tasks(2..6, "succeeded", index: target)
+      ]
+
+      assert {:ok, %Reconcile{} = report} =
+               history_reconcile(meilisearch_tasks: history, task_history_limit: 5_000)
+
+      assert report.reindex.observed?
+      assert report.reindex.task_state == :failed
+      assert report.reindex.last_task.id == 6
+
+      # Cutting these reads is how they work, so it never marks the report partial.
+      assert %{truncated?: false, truncated_lists: []} = report.status.backend
+
+      reads = Enum.filter(History.received_reads(), &(&1[:index_uids] == [target]))
+
+      assert Enum.map(reads, &{&1[:statuses], &1[:limit]}) == [
+               {"enqueued,processing", 1},
+               {"failed", 1},
+               {"canceled", 1},
+               {"succeeded", 1}
+             ]
+    end
+
+    defp history_reconcile(opts) do
+      Scrypath.reconcile_sync(
+        SearchablePost,
+        Keyword.merge(
+          [
+            backend: Scrypath.Meilisearch,
+            sync_mode: :manual,
+            index_prefix: "tenant",
+            meilisearch_url: "http://localhost:7700",
+            meilisearch_client: History.Client
+          ],
+          opts
+        )
+      )
+    end
   end
 
   describe "index_contract_drift opt-in (Phase 27)" do

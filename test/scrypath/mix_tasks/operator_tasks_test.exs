@@ -8,18 +8,14 @@ defmodule Scrypath.MixTasks.OperatorTasksTest do
   alias Scrypath.Operator.FailedWork
   alias Scrypath.Operator.State
   alias Scrypath.Operator.Status
+  alias Scrypath.TestSupport.MeilisearchTaskHistory, as: History
 
   defmodule TaskMeilisearchClient do
-    def tasks(filters, _config) do
-      tasks =
-        Application.get_env(:scrypath, :operator_task_test_meilisearch_tasks, [])
-        |> Enum.filter(fn task ->
-          index_uid = task["indexUid"] || task[:indexUid] || task["index_uid"] || task[:index_uid]
-          type = task["type"] || task[:type]
-          index_uid in filters[:index_uids] and type in filters[:types]
-        end)
+    alias Scrypath.TestSupport.MeilisearchTaskHistory
 
-      {:ok, %{results: tasks}}
+    def tasks(filters, _config) do
+      tasks = Application.get_env(:scrypath, :operator_task_test_meilisearch_tasks, [])
+      {:ok, MeilisearchTaskHistory.page(tasks, filters)}
     end
   end
 
@@ -631,6 +627,103 @@ defmodule Scrypath.MixTasks.OperatorTasksTest do
                        {:oban_queue_not_observed, :no_running_instance}
                      )
                    end
+    end
+  end
+
+  describe "task history in Mix output" do
+    @partial "Backend history: partial (read the newest 1000 tasks of each status)"
+
+    test "status and reconcile say when the backend history is complete" do
+      put_history([failed_task(403)])
+
+      for name <- ["scrypath.status", "scrypath.reconcile"] do
+        output = run_task(name, ["SearchablePost", "--sync-mode", "manual"])
+
+        assert output =~ "Backend history: complete\n"
+        refute output =~ "Backend history: partial"
+      end
+
+      assert run_task("scrypath.failed", ["SearchablePost", "--sync-mode", "manual"]) =~
+               "Backend history: complete\n"
+    end
+
+    test "status and reconcile say a long history is partial and that both lists are complete" do
+      put_history(History.long_history())
+
+      for name <- ["scrypath.status", "scrypath.reconcile"] do
+        output = run_task(name, ["SearchablePost", "--sync-mode", "manual"])
+
+        assert output =~ @partial <> "; pending and failed lists are complete\n"
+        refute output =~ "+"
+      end
+    end
+
+    test "scrypath.failed says every failed task was read when only other history was cut" do
+      put_history(History.long_history())
+
+      output = run_task("scrypath.failed", ["SearchablePost", "--sync-mode", "manual"])
+
+      assert output =~ "Failed work: 1\n"
+      assert output =~ @partial <> "; every failed task was read\n"
+    end
+
+    test "a cut failed list prints its count with a plus" do
+      put_history(History.tasks(1..1_001, "failed"))
+      args = ["SearchablePost", "--sync-mode", "manual"]
+
+      status = run_task("scrypath.status", args)
+      assert status =~ "Backend failed: 1000+\n"
+      assert status =~ "Backend pending: 0\n"
+      assert status =~ @partial <> "\n"
+
+      for name <- ["scrypath.failed", "scrypath.reconcile"] do
+        output = run_task(name, args)
+
+        assert output =~ "Failed work: 1000+\n"
+        assert output =~ @partial <> "\n"
+      end
+    end
+
+    test "a cut pending list prints its count with a plus" do
+      put_history(History.tasks(1..2, "enqueued"))
+
+      output =
+        run_task("scrypath.status", [
+          "SearchablePost",
+          "--sync-mode",
+          "manual",
+          "--task-history-limit",
+          "1"
+        ])
+
+      assert output =~ "Backend pending: 1+\n"
+      assert output =~ "Backend failed: 0\n"
+      assert output =~ "Backend history: partial (read the newest 1 tasks of each status)\n"
+    end
+
+    test "scrypath.failed --json carries a backend object" do
+      put_history(History.long_history())
+
+      output =
+        run_task("scrypath.failed", ["SearchablePost", "--sync-mode", "manual", "--json"])
+
+      assert %{"backend" => backend, "queue" => %{}} = Jason.decode!(output)
+      assert backend == %{"truncated" => true, "truncated_lists" => []}
+    end
+
+    test "hidden history prints a readable message" do
+      assert_raise Mix.Error,
+                   ~r/scrypath.status failed: the API key cannot see the task history of index tenant_searchable_post/,
+                   fn ->
+                     OperatorTask.error!(
+                       "scrypath.status",
+                       {:task_history_not_visible, %{index_uid: "tenant_searchable_post"}}
+                     )
+                   end
+    end
+
+    defp put_history(tasks) do
+      Application.put_env(:scrypath, :operator_task_test_meilisearch_tasks, tasks)
     end
   end
 

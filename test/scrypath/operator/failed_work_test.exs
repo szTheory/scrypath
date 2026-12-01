@@ -5,6 +5,7 @@ defmodule Scrypath.Operator.FailedWorkTest do
   alias Scrypath.Operator.FailedWork
   alias Scrypath.Operator.ReasonClassCounts
   alias Scrypath.Operator.RecoveryAction
+  alias Scrypath.TestSupport.MeilisearchTaskHistory, as: History
 
   defmodule FailedWorkMeilisearchClient do
     def tasks(_filters, config) do
@@ -685,6 +686,93 @@ defmodule Scrypath.Operator.FailedWorkTest do
 
       assert length(es) == c.total
       assert c.version == 1
+    end
+  end
+
+  describe "history past 1,000 tasks" do
+    test "the detailed result returns the older failure and says the history is partial" do
+      assert {:ok, %FailedSyncWorkInspection{} = inspection} =
+               history_failed_work(
+                 meilisearch_tasks: History.long_history(),
+                 reason_class_counts: true
+               )
+
+      assert [%FailedWork{id: 1, state: :failed}] = inspection.entries
+
+      assert %{backend: %{truncated?: true, truncated_lists: []}} =
+               Map.from_struct(inspection)
+    end
+
+    test "the plain list returns the older failure" do
+      assert {:ok, [%FailedWork{id: 1, state: :failed}]} =
+               history_failed_work(meilisearch_tasks: History.long_history())
+    end
+
+    test "a cut failed window is named even when no row is left in the list" do
+      pages = %{
+        "failed" => %{"results" => [History.task(5, "failed")], "next" => 4},
+        "canceled" => %{"results" => [History.task(5, "canceled")], "next" => nil}
+      }
+
+      assert {:ok, %FailedSyncWorkInspection{entries: []} = inspection} =
+               history_failed_work(
+                 meilisearch_tasks: pages,
+                 task_history_limit: 1,
+                 reason_class_counts: true
+               )
+
+      assert %{backend: backend} = Map.from_struct(inspection)
+      assert backend.truncated?
+      assert :failed in backend.truncated_lists
+    end
+
+    test "cancelled tasks never count toward the failed list" do
+      history = [History.task(1, "failed") | History.tasks(2..1_002, "canceled")]
+
+      assert {:ok, %FailedSyncWorkInspection{} = inspection} =
+               history_failed_work(meilisearch_tasks: history, reason_class_counts: true)
+
+      assert [%FailedWork{id: 1}] = inspection.entries
+
+      assert %{backend: %{truncated?: true, truncated_lists: []}} =
+               Map.from_struct(inspection)
+    end
+
+    test "a history that was read in full is not flagged" do
+      assert {:ok, %FailedSyncWorkInspection{} = inspection} =
+               history_failed_work(
+                 meilisearch_tasks: History.tasks(1..2, "failed"),
+                 reason_class_counts: true
+               )
+
+      assert %{backend: %{truncated?: false, truncated_lists: []}} =
+               Map.from_struct(inspection)
+    end
+
+    test "a hand-built inspection defaults to a complete backend history" do
+      inspection = %FailedSyncWorkInspection{
+        entries: [],
+        counts: FailedWork.reason_class_counts([])
+      }
+
+      assert %{backend: %{truncated?: false, truncated_lists: []}} =
+               Map.from_struct(inspection)
+    end
+
+    defp history_failed_work(opts) do
+      Scrypath.failed_sync_work(
+        SearchablePost,
+        Keyword.merge(
+          [
+            backend: Scrypath.Meilisearch,
+            sync_mode: :manual,
+            index_prefix: "tenant",
+            meilisearch_url: "http://localhost:7700",
+            meilisearch_client: History.Client
+          ],
+          opts
+        )
+      )
     end
   end
 

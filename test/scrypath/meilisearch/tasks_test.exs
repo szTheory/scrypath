@@ -3,6 +3,9 @@ defmodule Scrypath.Meilisearch.TasksTest do
 
   alias Scrypath.Operations.Task, as: OperationTask
   alias Scrypath.Meilisearch.Tasks
+  alias Scrypath.TestSupport.MeilisearchTaskHistory, as: History
+
+  @posts "tenant_posts"
 
   defmodule SequencedClient do
     def task(task_uid, config) do
@@ -15,14 +18,41 @@ defmodule Scrypath.Meilisearch.TasksTest do
       end)
     end
 
+    # Ignores the status filter, like an older stand-in or a proxy that drops it.
     def tasks(filters, config) do
       send(self(), {:client_tasks, filters, config})
-
-      case Keyword.get(config, :task_pages) do
-        nil -> {:ok, %{results: Keyword.get(config, :task_history, [])}}
-        agent -> Agent.get_and_update(agent, fn [page | rest] -> {page, rest} end)
-      end
+      {:ok, %{results: Keyword.get(config, :task_history, [])}}
     end
+  end
+
+  # The task being watched fails right after the first window request is answered.
+  defmodule FinishingClient do
+    alias Scrypath.TestSupport.MeilisearchTaskHistory
+
+    def tasks(filters, config) do
+      send(self(), {:task_read, filters})
+
+      Agent.get_and_update(Keyword.fetch!(config, :history), fn tasks ->
+        answer = MeilisearchTaskHistory.page(tasks, filters)
+        {{:ok, answer}, Enum.map(tasks, &%{&1 | "status" => "failed"})}
+      end)
+    end
+  end
+
+  # A server that returns one task per page, whatever limit was asked for.
+  defmodule OnePerPageClient do
+    alias Scrypath.TestSupport.MeilisearchTaskHistory
+
+    def tasks(filters, config) do
+      tasks = Keyword.fetch!(config, :meilisearch_tasks)
+      {:ok, MeilisearchTaskHistory.page(tasks, Keyword.put(filters, :limit, 1))}
+    end
+  end
+
+  # What a key scoped to other indexes gets: the total, and none of the tasks.
+  defmodule HiddenHistoryClient do
+    def tasks(_filters, _config),
+      do: {:ok, %{"results" => [], "total" => 3, "from" => nil, "next" => nil}}
   end
 
   setup do
@@ -80,12 +110,13 @@ defmodule Scrypath.Meilisearch.TasksTest do
       }
     ]
 
-    assert {:ok, [%OperationTask{} = first, %OperationTask{} = second]} =
+    assert {:ok, tasks} =
              Tasks.list_sync_tasks("tenant_posts",
                meilisearch_client: SequencedClient,
                task_history: task_history
              )
 
+    assert [%OperationTask{} = first, %OperationTask{} = second] = Enum.sort_by(tasks, & &1.id)
     assert first.id == 401
     assert first.state == :enqueued
     assert first.reference.index_uid == "tenant_posts"
@@ -120,11 +151,14 @@ defmodule Scrypath.Meilisearch.TasksTest do
       }
     ]
 
-    assert {:ok, [%OperationTask{} = first, %OperationTask{} = second, %OperationTask{} = third]} =
+    assert {:ok, tasks} =
              Tasks.list_index_tasks("tenant_posts__reindex",
                meilisearch_client: SequencedClient,
                task_history: task_history
              )
+
+    assert [%OperationTask{} = first, %OperationTask{} = second, %OperationTask{} = third] =
+             Enum.sort_by(tasks, & &1.id)
 
     assert first.metadata.type == "indexCreation"
     assert second.metadata.type == "settingsUpdate"
@@ -134,75 +168,112 @@ defmodule Scrypath.Meilisearch.TasksTest do
 
     assert_received {:client_tasks, filters, _config}
     assert filters[:index_uids] == ["tenant_posts__reindex"]
-    assert "indexSwap" in filters[:types]
+    assert "indexCreation" in filters[:types]
+    assert "settingsUpdate" in filters[:types]
     assert "documentDeletion" in filters[:types]
   end
 
-  test "task history paginates until the configured cap" do
-    {:ok, pages} =
-      Agent.start_link(fn ->
-        [
-          {:ok,
-           %{
-             "results" => [
-               %{
-                 "uid" => 601,
-                 "status" => "failed",
-                 "type" => "documentDeletion",
-                 "indexUid" => "tenant_posts"
-               }
-             ],
-             "next" => 600
-           }},
-          {:ok,
-           %{
-             "results" => [
-               %{
-                 "uid" => 600,
-                 "status" => "succeeded",
-                 "type" => "documentAdditionOrUpdate",
-                 "indexUid" => "tenant_posts"
-               }
-             ],
-             "next" => nil
-           }}
-        ]
-      end)
+  describe "history windows" do
+    test "a task that finishes between two window requests appears exactly once" do
+      {:ok, history} = Agent.start_link(fn -> [History.task(5, "processing", index: @posts)] end)
 
-    assert {:ok, [%OperationTask{id: 601}, %OperationTask{id: 600}]} =
-             Tasks.list_sync_tasks("tenant_posts",
-               meilisearch_client: SequencedClient,
-               task_pages: pages,
-               task_history_limit: 2
-             )
-  end
+      assert {:ok, [%OperationTask{id: 5, state: :failed}]} =
+               Tasks.list_sync_tasks(@posts,
+                 meilisearch_client: FinishingClient,
+                 history: history
+               )
 
-  test "task history signals truncation at the configured cap" do
-    {:ok, pages} =
-      Agent.start_link(fn ->
-        [
-          {:ok,
-           %{
-             "results" => [
-               %{
-                 "uid" => 701,
-                 "status" => "failed",
-                 "type" => "documentDeletion",
-                 "indexUid" => "tenant_posts"
-               }
-             ],
-             "next" => 700
-           }}
-        ]
-      end)
+      # Task state only moves forward, so the unfinished window has to be read first.
+      assert Enum.map(History.received_reads(), & &1[:statuses]) ==
+               ["enqueued,processing", "failed", "canceled", "succeeded"]
+    end
 
-    assert {:error,
-            {:task_history_truncated, %{index_uid: "tenant_posts", limit: 1, observed: 1}}} =
-             Tasks.list_sync_tasks("tenant_posts",
-               meilisearch_client: SequencedClient,
-               task_pages: pages,
-               task_history_limit: 1
-             )
+    test "1,001 newer cancelled tasks never hide one older failure" do
+      history = [
+        History.task(1, "failed", index: @posts)
+        | History.tasks(2..1_002, "canceled", index: @posts)
+      ]
+
+      assert {:ok, tasks} =
+               Tasks.list_sync_tasks(@posts,
+                 meilisearch_client: History.Client,
+                 meilisearch_tasks: history
+               )
+
+      assert %OperationTask{state: :failed} = Enum.find(tasks, &(&1.id == 1))
+      assert Enum.count(tasks, &(&1.state == :cancelled)) == 1_000
+    end
+
+    test "each window follows next until it reaches its cap" do
+      assert {:ok, [%OperationTask{id: 3}, %OperationTask{id: 2}]} =
+               Tasks.list_sync_tasks(@posts,
+                 meilisearch_client: OnePerPageClient,
+                 meilisearch_tasks: History.tasks(1..3, "succeeded", index: @posts),
+                 task_history_limit: 2
+               )
+    end
+
+    test "a cut failed window marks the history partial and names :failed" do
+      assert {:ok, status} =
+               Scrypath.sync_status(SearchablePost,
+                 backend: Scrypath.Meilisearch,
+                 sync_mode: :manual,
+                 index_prefix: "tenant",
+                 meilisearch_url: "http://localhost:7700",
+                 meilisearch_client: History.Client,
+                 meilisearch_tasks: History.tasks(1..2, "failed"),
+                 task_history_limit: 1
+               )
+
+      assert %{truncated?: true, truncated_lists: [:failed]} = status.backend
+      assert [%{id: 2}] = status.backend.failed
+    end
+
+    test "no read asks for index swap tasks" do
+      assert {:ok, []} =
+               Tasks.list_index_tasks(@posts,
+                 meilisearch_client: History.Client,
+                 meilisearch_tasks: []
+               )
+
+      reads = History.received_reads()
+
+      refute Enum.any?(reads, &("indexSwap" in &1[:types]))
+      assert length(reads) == 4
+    end
+
+    test "a first page with no results but a total above zero is hidden history, not empty" do
+      assert {:error, {:task_history_not_visible, %{index_uid: @posts}}} =
+               Tasks.list_sync_tasks(@posts,
+                 meilisearch_client: HiddenHistoryClient
+               )
+    end
+
+    test "hidden history in a later window is not reported as empty either" do
+      assert {:error, {:task_history_not_visible, %{index_uid: @posts}}} =
+               Tasks.list_sync_tasks(@posts,
+                 meilisearch_client: History.Client,
+                 meilisearch_tasks: %{"succeeded" => %{"results" => [], "total" => 2}}
+               )
+    end
+
+    test "an empty answer without a total is an empty history" do
+      assert {:ok, []} =
+               Tasks.list_sync_tasks(@posts,
+                 meilisearch_client: History.Client,
+                 meilisearch_tasks: %{}
+               )
+    end
+
+    test "a task outside a window's own statuses is dropped" do
+      stray = History.task(9, "succeeded", index: @posts)
+
+      assert {:ok, []} =
+               Tasks.list_sync_tasks(@posts,
+                 meilisearch_client: History.Client,
+                 meilisearch_tasks: %{"failed" => %{"results" => [stray], "next" => nil}}
+               )
+    end
   end
 
   test "backend task failure returns a distinct failure shape", %{task_responses: agent} do

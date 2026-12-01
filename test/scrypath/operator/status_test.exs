@@ -3,6 +3,7 @@ defmodule Scrypath.Operator.StatusTest do
 
   alias Scrypath.Operator.State
   alias Scrypath.Operator.Status
+  alias Scrypath.TestSupport.MeilisearchTaskHistory, as: History
 
   defmodule StatusMeilisearchClient do
     def tasks(filters, config) do
@@ -221,6 +222,70 @@ defmodule Scrypath.Operator.StatusTest do
              truncated?: false,
              truncated_lists: []
            } = status.queue
+  end
+
+  describe "history past 1,000 tasks" do
+    test "status returns the older failure and flags the history partial" do
+      assert {:ok, status} = history_status(meilisearch_tasks: History.long_history())
+
+      assert [%State{id: 1, state: :failed}] = status.backend.failed
+      assert %{truncated?: true, truncated_lists: []} = status.backend
+      assert status.backend.pending == []
+      assert %State{id: 1_201, state: :completed} = status.backend.last_succeeded
+    end
+
+    test "a history that was read in full is not flagged" do
+      assert {:ok, status} =
+               history_status(meilisearch_tasks: History.tasks(1..2, "failed"))
+
+      assert %{truncated?: false, truncated_lists: []} = status.backend
+    end
+
+    test "a cut pending window stays named when its task finished before the read ended" do
+      pages = %{
+        "enqueued,processing" => %{"results" => [History.task(5, "processing")], "next" => 4},
+        "succeeded" => %{"results" => [History.task(5, "succeeded")], "next" => nil}
+      }
+
+      assert {:ok, status} =
+               history_status(meilisearch_tasks: pages, task_history_limit: 1)
+
+      assert status.backend.pending == []
+      assert %{truncated?: true, truncated_lists: [:pending]} = status.backend
+    end
+
+    test "a cut canceled window names the failed list" do
+      assert {:ok, status} =
+               history_status(
+                 meilisearch_tasks: History.tasks(1..2, "canceled"),
+                 task_history_limit: 1
+               )
+
+      assert [%State{id: 2, state: :failed}] = status.backend.failed
+      assert %{truncated?: true, truncated_lists: [:failed]} = status.backend
+    end
+
+    test "a hand-built status says its history is complete" do
+      status = Status.new(schema: SearchablePost, mode: :manual, index: "tenant_searchable_post")
+
+      assert %{truncated?: false, truncated_lists: []} = status.backend
+    end
+
+    defp history_status(opts) do
+      Scrypath.sync_status(
+        SearchablePost,
+        Keyword.merge(
+          [
+            backend: Scrypath.Meilisearch,
+            sync_mode: :manual,
+            index_prefix: "tenant",
+            meilisearch_url: "http://localhost:7700",
+            meilisearch_client: History.Client
+          ],
+          opts
+        )
+      )
+    end
   end
 
   test "completed task state preserves validated source ISO precision and offset" do

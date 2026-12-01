@@ -138,6 +138,34 @@ defmodule Scrypath.TestSupport.MeilisearchIntegration do
     end
   end
 
+  # One raw request the server accepts as a task, for seeding states Scrypath's own write
+  # path cannot produce. Returns the task's uid.
+  def submit_task!(path, body) do
+    case request(:post, path, body) do
+      {:ok, %{status: 202, body: %{"taskUid" => uid}}} -> uid
+      {:ok, %{status: status}} -> raise "POST #{path} was not accepted: HTTP #{status}"
+      {:error, _reason} -> raise "POST #{path} failed: transport error"
+    end
+  end
+
+  # Waits until the server has finished the task, successfully or not, and returns it.
+  def await_finished_task!(uid, timeout \\ @timeout) do
+    wait_until!(
+      fn ->
+        case request(:get, "/tasks/#{uid}") do
+          {:ok, %{status: 200, body: %{"status" => status} = task}}
+          when status not in ["enqueued", "processing"] ->
+            task
+
+          _other ->
+            false
+        end
+      end,
+      System.monotonic_time(:millisecond) + timeout,
+      "task #{uid} did not finish in #{timeout} ms"
+    )
+  end
+
   def index_tasks!(index_name) do
     case request(:get, "/tasks?indexUids=#{index_name}&limit=100") do
       {:ok, %{status: 200, body: %{"results" => results}}} -> results
