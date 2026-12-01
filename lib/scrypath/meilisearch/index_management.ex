@@ -56,15 +56,18 @@ defmodule Scrypath.Meilisearch.IndexManagement do
   # each index. A swap moves `createdAt` with the documents, so a prepared index that is not
   # newer than the live one holds older data. `:unknown` when either time is missing or
   # unreadable.
-  @spec not_newer?(map(), map()) :: {:ok, boolean()} | :unknown
-  def not_newer?(%{"createdAt" => target}, %{"createdAt" => live}) do
-    with {:ok, target} <- timestamp(target),
+  # Takes what a read returned, so anything that is not an index with a time is `:unknown`.
+  @spec not_newer?(term(), term()) :: {:ok, boolean()} | :unknown
+  def not_newer?(target, live) do
+    with %{"createdAt" => target} <- target,
+         %{"createdAt" => live} <- live,
+         {:ok, target} <- timestamp(target),
          {:ok, live} <- timestamp(live) do
       {:ok, DateTime.compare(target, live) != :gt}
+    else
+      _missing_or_unreadable -> :unknown
     end
   end
-
-  def not_newer?(_target, _live), do: :unknown
 
   # One server time. Nanoseconds are cut to microseconds.
   @spec timestamp(term()) :: {:ok, DateTime.t()} | :unknown
