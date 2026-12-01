@@ -119,8 +119,10 @@ To mutate, request one explicit action from the report:
 
 ```bash
 mix scrypath.reconcile MyApp.Blog.Post --action retry --id 601 --backend meilisearch --sync-mode oban --index-prefix tenant
-mix scrypath.reconcile MyApp.Blog.Post --action backfill --backend meilisearch --sync-mode manual --index-prefix tenant
+mix scrypath.reconcile MyApp.Blog.Post --action backfill --repo MyApp.Repo --batch-size 500 --backend meilisearch --sync-mode manual --index-prefix tenant
 ```
+
+A backfill needs `--repo` (or a configured repo) and `--batch-size`. A missing one stops the task with a message naming it.
 
 That keeps `Scrypath.reconcile_sync/2` honest: it reports first and only mutates when you ask for a concrete action.
 

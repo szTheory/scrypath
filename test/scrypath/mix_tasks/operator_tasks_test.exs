@@ -843,6 +843,26 @@ defmodule Scrypath.MixTasks.OperatorTasksTest do
       end
     end
 
+    test "the backfill action receives only options the backfill schema accepts" do
+      resolved =
+        Scrypath.Config.resolve!(
+          repo: BackfillRepo,
+          oban: RecordingOban,
+          oban_queue: :search_sync,
+          otp_app: :scrypath
+        )
+
+      filtered = OperatorTask.backfill_opts(resolved, 500)
+
+      for key <- [:sync_mode, :oban, :oban_queue, :otp_app, :max_schemas] do
+        refute Keyword.has_key?(filtered, key), "#{key} reached the backfill options"
+      end
+
+      assert filtered[:batch_size] == 500
+      assert filtered[:repo] == BackfillRepo
+      assert is_list(Scrypath.Options.validate_backfill_options!(filtered))
+    end
+
     # A guard: this passes before the fix too, and keeps a mistyped switch from being ignored.
     test "an unknown option fails with a plain message" do
       argv = guide_backfill_argv() ++ ["--bogus-switch", "1"]
