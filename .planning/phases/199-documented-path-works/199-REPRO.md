@@ -43,7 +43,9 @@ SCRYPATH_INTEGRATION=1 SCRYPATH_MEILISEARCH_URL=http://127.0.0.1:7700 \
 git restore --source=HEAD --staged --worktree -- lib
 ```
 
-Result: `pending`.
+Result on the committed head `13a17e82f4`: exit 0 from the check; the run on the red tree exited 2 with
+239 tests, 56 assertion failures and no compile error, and `lib/` was restored. Every red row below names
+one of those numbered failures.
 
 ### Green commands
 
@@ -52,7 +54,7 @@ SCRYPATH_MEILISEARCH_API_KEY=ci-only-throwaway-master-key`, with the toolchain e
 
 | ID | Command | Result |
 |---|---|---|
-| G1 | `mix test test/scrypath/apply_settings_test.exs` and `KEYED mix test test/scrypath/guide_path_live_test.exs --only describe:"apply_settings/2 against a keyed server"` | pending |
+| G1 | `mix test test/scrypath/apply_settings_test.exs` and `KEYED mix test test/scrypath/guide_path_live_test.exs --only describe:"apply_settings/2 against a keyed server"` | green on `13a17e82f4`: 10 and 2 tests, 0 failures |
 | G2 | `mix test test/scrypath/meilisearch/settings_test.exs test/scrypath/operator/index_contract_drift_test.exs test/scrypath/reindex_test.exs test/scrypath/apply_settings_test.exs` and `KEYED mix test --include integration test/scrypath/live_meilisearch_verification_test.exs` | pending |
 | G3 | `mix test test/release test/scrypath/docs_contract_test.exs test/scrypath/readme_contract_test.exs test/mix/tasks/scrypath_settings_diff_test.exs` and `KEYED mix test --include integration test/scrypath/guide_path_live_test.exs` | pending |
 
@@ -80,8 +82,8 @@ SCRYPATH_MEILISEARCH_API_KEY=ci-only-throwaway-master-key`, with the toolchain e
 | 01-18 | PATH-02 | `test/release/guide_path_contract_test.exs` | the Phoenix example's Post projects every filterable and sortable attribute | offline contract | `d419989d16` | `e1d824696f` | R1 | 2 | example `Post`: `{:not_projected, …, :sortable, [:inserted_at]}` | reproduced | pending (T3) | G3 |
 | 01-19 | PATH-02 | `test/scrypath/docs_contract_test.exs` | relevance tuning owns the upgrade note for 0.3.21 and earlier | offline contract | `d419989d16` | `e1d824696f` | R1 | 2 | `expected docs to include "Upgrading from 0.3.21 or earlier"` | reproduced | pending (T3) | G3 |
 | 01-20 | PATH-02 | `test/scrypath/guide_path_live_test.exs` | the documented release command applies settings with no application started | absent feature | `d419989d16` | `e1d824696f` | R1 | 2 | `expected exactly one bash fence containing "bin/my_app eval" in guides/golden-path.md, found 0` | absent, not counted | pending (T3) | G3 |
-| 01-21 | PATH-02 | `test/scrypath/apply_settings_test.exs` | creates a missing live index keyed on document_id, applies the settings and waits | absent feature | `d419989d16` | `e1d824696f` | R1 | 2 | `function Scrypath.apply_settings/2 is undefined or private` (all 10 tests of the file) | absent, not counted | pending (T1) | G1 |
-| 01-22 | PATH-02 | `test/scrypath/guide_path_live_test.exs` | creates the missing live index keyed on the document id and waits | absent feature | `d419989d16` | `e1d824696f` | R1 | 2 | `function Scrypath.apply_settings/1 is undefined or private` (the rerun test the same) | absent, not counted | pending (T1) | G1 |
+| 01-21 | PATH-02 | `test/scrypath/apply_settings_test.exs` | creates a missing live index keyed on document_id, applies the settings and waits | absent feature | `d419989d16` | `e1d824696f` | R1 | 2 | `function Scrypath.apply_settings/2 is undefined or private` (all 10 tests of the file) | absent, not counted | `13a17e82f4` | G1 |
+| 01-22 | PATH-02 | `test/scrypath/guide_path_live_test.exs` | creates the missing live index keyed on the document id and waits | absent feature | `d419989d16` | `e1d824696f` | R1 | 2 | `function Scrypath.apply_settings/1 is undefined or private` (the rerun test the same) | absent, not counted | `13a17e82f4` | G1 |
 | 01-23 | PATH-03 | `test/scrypath/meilisearch/settings_test.exs` | declared sortable fields are sent without a settings: override | behavioral | `d419989d16` | `e1d824696f` | R1 | 2 | payload sortable key `:not_sent`, expected `["title", "rank"]` | reproduced | pending (T2) | G2 |
 | 01-24 | PATH-03 | `test/scrypath/live_meilisearch_verification_test.exs` | declared sortables reach the live index and a sorted search returns their order | behavioral | `d419989d16` | `e1d824696f` | R1 | 2 | HTTP 400 `invalid_search_sort`: attribute `inserted_at` is not sortable | reproduced | pending (T2) | G2 |
 | 01-25 | PATH-03 | `test/scrypath/meilisearch/settings_test.exs` | explicit entries stay in order and declared names are appended, in every spelling | behavioral | `d419989d16` | `e1d824696f` | R1 | 2 | declared names missing beside explicit ones (first: `:sortable_attributes`, `:replace`) | reproduced | pending (T2) | G2 |
@@ -96,6 +98,9 @@ SCRYPATH_MEILISEARCH_API_KEY=ci-only-throwaway-master-key`, with the toolchain e
 | 01-34 | PATH-03 | `test/scrypath/reindex_test.exs` | atom ranking_rules match the rule names the server returns | behavioral | `d419989d16` | `e1d824696f` | R1 | 2 | managed reindex returns `{:error, {:settings_drift, [{"rankingRules", [:words, …], …}]}}` | reproduced | pending (T2) | G2 |
 | 01-35 | PATH-03 | `test/scrypath/operator/index_contract_drift_test.exs` | explicit extra sortable and filterable entries are not reported as only applied | behavioral | `d419989d16` | `e1d824696f` | R1 | 2 | `[only_applied: "extra"]`, expected `[]` | reproduced | pending (T2) | G2 |
 | 01-36 | PATH-06 (lead 4) | `test/release/mix_task_reference_contract_test.exs` | every mix scrypath task named in lib/, guides/ and docs/ ships | offline contract | `d419989d16` | `e1d824696f` | R1 | 2 | `[{"lib/mix/tasks/scrypath.settings.diff.ex", "scrypath.reindex"}]` | reproduced | pending (T3) | G3 |
+
+Row 01-02 also covers "the guide's publish example is what its search then returns", which fails on the
+red tree with the same HTTP 401.
 
 Rows 01-01 to 01-03 stop at the first broken step of the guide. The defects behind that step (no settings
 step, `:status` and `:inserted_at` not projected, page 2) cannot be observed from the guide alone on the

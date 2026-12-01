@@ -21,7 +21,11 @@ defmodule Scrypath.Options do
     sortable: [
       type: {:list, :atom},
       default: [],
-      doc: "Fields that later search APIs may expose as sorts."
+      doc:
+        "Fields that later search APIs may expose as sorts. `Scrypath.apply_settings/2` and " <>
+          "`Scrypath.reindex/2` send these names as `sortableAttributes`, together with any " <>
+          "`sortable_attributes` entries under `settings:`. Sorting works once the settings " <>
+          "are applied to the index."
     ],
     settings: [
       type: {:custom, __MODULE__, :validate_settings, []},

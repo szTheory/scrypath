@@ -17,7 +17,6 @@ defmodule ScrypathFixtures.AppliedSettings do
   """
 
   alias Scrypath.Meilisearch.Settings
-  alias Scrypath.Schema.Metadata
   alias ScrypathFixtures.Logistify.Shipment
   alias ScrypathFixtures.Recordings
   alias ScrypathFixtures.Shopadelic.Product
@@ -57,17 +56,10 @@ defmodule ScrypathFixtures.AppliedSettings do
   def fetch(_meilisearch_url, _index),
     do: {:error, {:http_error, 404, Recordings.body!("19-settings-unknown-index-404")}}
 
-  # The recorded default, with the settings the schema declares written over it. The drift report
-  # compares two declarations with the applied settings: the filterable attributes the settings
-  # resolver computes, and the `sortable:` list on the schema. Scrypath's own settings apply sends
-  # only the first (finding F4), so an index whose sortable attributes match was set up with them
-  # under `settings:` as well, which is what "aligned" means here.
+  # The recorded default, with the settings an apply of the schema would send written over it.
   defp aligned(schema) do
     declared = schema |> Settings.resolve([]) |> Settings.translate_settings()
-    sortable = schema |> Metadata.sortable() |> Enum.map(&Atom.to_string/1)
 
-    Recordings.default_settings()
-    |> Map.merge(declared)
-    |> Map.put("sortableAttributes", sortable)
+    Map.merge(Recordings.default_settings(), declared)
   end
 end

@@ -11,6 +11,9 @@ defmodule Scrypath.Meilisearch.Settings do
 
   @hot_apply_allowlist [:synonyms, :stop_words, :typo_tolerance]
 
+  # Meilisearch stores these as sets and answers in its own order.
+  @set_valued_keys ~w(sortableAttributes stopWords separatorTokens nonSeparatorTokens dictionary)
+
   @spec resolve(module(), keyword()) :: map()
   def resolve(schema_module, config) do
     declared =
@@ -32,6 +35,7 @@ defmodule Scrypath.Meilisearch.Settings do
     schema_module
     |> merge_declared_filterable_attributes(merged)
     |> merge_faceting_filterable_attributes(schema_module)
+    |> merge_declared_sortable_attributes(schema_module)
   end
 
   defp merge_declared_filterable_attributes(schema_module, settings) do
@@ -78,6 +82,31 @@ defmodule Scrypath.Meilisearch.Settings do
         |> Enum.map(&facet_filterable_object/1)
 
       Map.put(settings, :filterable_attributes, converted ++ appended)
+    end
+  end
+
+  # Declared `sortable:` names are always sent. Explicit `sortable_attributes` entries stay as
+  # written and in order, and each declared name not already among them is appended. A schema
+  # without `sortable:` gets no key here, so a value set on the server survives an apply.
+  defp merge_declared_sortable_attributes(settings, schema_module) do
+    case Scrypath.Schema.Metadata.sortable(schema_module) do
+      [] ->
+        settings
+
+      declared ->
+        explicit = settings |> Map.get(:sortable_attributes) |> List.wrap()
+
+        present =
+          for entry <- explicit, is_atom(entry) or is_binary(entry), into: MapSet.new() do
+            to_string(entry)
+          end
+
+        appended =
+          declared
+          |> Enum.map(&to_string/1)
+          |> Enum.reject(&MapSet.member?(present, &1))
+
+        Map.put(settings, :sortable_attributes, explicit ++ appended)
     end
   end
 
@@ -384,7 +413,8 @@ defmodule Scrypath.Meilisearch.Settings do
 
   @doc """
   Reads applied Meilisearch settings via `Client.get_settings/2`, compares key-by-key
-  against the declared+translated wire form, and returns drift if any.
+  against the declared+translated wire form, and returns drift if any. See
+  `compute_drift/2` for what counts as equal.
 
   Returns:
 
@@ -420,18 +450,49 @@ defmodule Scrypath.Meilisearch.Settings do
     end
   end
 
+  # Both sides compare with atoms written as strings, nested values included, and keys are
+  # reported as strings. The set-valued keys ignore order and duplicates; every other key is
+  # exact and ordered. Only declared keys are compared.
   @doc false
-  @spec compute_drift(map(), map()) :: [{binary() | atom(), term(), term()}]
+  @spec compute_drift(map(), map()) :: [{binary(), term(), term()}]
   def compute_drift(declared_wire, applied_wire)
       when is_map(declared_wire) and is_map(applied_wire) do
+    applied = stringify_atoms(applied_wire)
+
     declared_wire
+    |> stringify_atoms()
     |> Enum.reduce([], fn {key, declared_value}, acc ->
-      case Map.fetch(applied_wire, key) do
-        {:ok, ^declared_value} -> acc
-        {:ok, applied_value} -> [{key, declared_value, applied_value} | acc]
-        :error -> [{key, declared_value, :not_present} | acc]
+      case Map.fetch(applied, key) do
+        {:ok, applied_value} ->
+          if same_setting?(key, declared_value, applied_value),
+            do: acc,
+            else: [{key, declared_value, applied_value} | acc]
+
+        :error ->
+          [{key, declared_value, :not_present} | acc]
       end
     end)
     |> Enum.reverse()
   end
+
+  defp same_setting?(key, declared, applied)
+       when key in @set_valued_keys and is_list(declared) and is_list(applied),
+       do: MapSet.new(declared) == MapSet.new(applied)
+
+  defp same_setting?(_key, declared, applied), do: declared === applied
+
+  # Not a JSON round trip: a term JSON cannot carry passes through and shows up as drift.
+  defp stringify_atoms(value) when value in [nil, true, false], do: value
+  defp stringify_atoms(value) when is_atom(value), do: Atom.to_string(value)
+  defp stringify_atoms(value) when is_list(value), do: Enum.map(value, &stringify_atoms/1)
+  defp stringify_atoms(value) when is_struct(value), do: value
+
+  defp stringify_atoms(value) when is_map(value) do
+    Map.new(value, fn {key, nested} -> {stringify_key(key), stringify_atoms(nested)} end)
+  end
+
+  defp stringify_atoms(value), do: value
+
+  defp stringify_key(key) when is_atom(key), do: Atom.to_string(key)
+  defp stringify_key(key), do: key
 end
