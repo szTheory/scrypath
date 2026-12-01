@@ -5,17 +5,17 @@ milestone_name: Adopter-ready
 current_phase: 199
 current_phase_name: Documented path works
 status: executing
-stopped_at: Completed 199-01-PLAN.md
-last_updated: "2026-12-01T02:44:35.117Z"
+stopped_at: Completed 199-02-PLAN.md
+last_updated: "2026-12-01T03:51:08.076Z"
 last_activity: 2026-11-30
-last_activity_desc: Completed 199-01 (documented path)
-state_head: 7a2f2935d265eb81e8ae224c885922b59ad4b088
+last_activity_desc: Completed 199-02 (Oban queue observation)
+state_head: 1e9f1b9070b0238de30c17d07a360ecf3fe23256
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 5
-  completed_plans: 1
-  percent: 20
+  completed_plans: 2
+  percent: 40
 ---
 
 # Project State
@@ -25,16 +25,16 @@ progress:
 See [PROJECT](PROJECT.md), updated 2026-11-25.
 
 **Core value:** Make search indexing feel native to Ecto and ergonomic for Phoenix teams without hiding the operational realities of keeping search in sync.
-**Current focus:** v1.50 Adopter-ready; Phase 199 (the documented path works), plan 1 of 5 done.
+**Current focus:** v1.50 Adopter-ready; Phase 199 (the documented path works), plan 2 of 5 done.
 
 ## Current Position
 
 Phase: 199 (Documented path works) — EXECUTING
-Plan: 2 of 5
-Status: Executing Phase 199; 199-02 is next
-Last activity: 2026-11-30 — Completed 199-01 (documented path)
+Plan: 3 of 5
+Status: Executing Phase 199; 199-03 is next
+Last activity: 2026-11-30 — Completed 199-02 (Oban queue observation)
 
-Progress: [██░░░░░░░░] 20%
+Progress: [████░░░░░░] 40%
 
 ## Performance Metrics
 
@@ -59,6 +59,7 @@ Progress: [██░░░░░░░░] 20%
 | Phase 197 P03 | 21m | 3 tasks | 16 files |
 | Phase 197 P04 | 24m | 3 tasks | 15 files |
 | Phase 199 P01 | 45 min | 4 tasks | 36 files |
+| Phase 199 P02 | 55 min | 4 tasks | 35 files |
 
 ## Accumulated Context
 
@@ -105,6 +106,8 @@ Full decision log lives in PROJECT.md, [V1.46-PREP.md](research/brand-and-catalo
 - [Phase 199]: 199-01: Scrypath.apply_settings/2 added on the branch (not released); it creates a missing live index keyed on document_id and defaults to a 60 s task wait only when no source sets inline_timeout
 - [Phase 199]: 199-01: IndexManagement.ensure_live_index/3 returns {:ok, :present} or the create result with its task, for 199-04 to reuse
 - [Phase 199]: 199-01: plan verify commands that pair --include integration with --only describe run the whole file; leave the include off, SCRYPATH_INTEGRATION=1 already enables the tag
+- [Phase 199]: 199-02: :oban status and failed work read the running Oban instance (Basic and Lite) or say the queue was not observed; the plain failed list errors when it was not read (on the branch, not released)
+- [Phase 199]: 199-02: open question for the maintainer (finding N2): ScrypathOps offers promotion while the Oban queue was not read; recommended that 199-04 blocks it
 
 ### Pending Todos
 
@@ -142,9 +145,9 @@ Four v1.49 verification overrides were chosen by the maintainer on 2026-11-25 (1
 ## Session Continuity
 
 Last session: 2026-11-30
-Stopped at: Completed 199-01-PLAN.md
-Acting next: execute 199-02; no maintainer action is needed until the release decision in 199-05
-Resume file: .planning/phases/199-documented-path-works/199-02-PLAN.md
+Stopped at: Completed 199-02-PLAN.md
+Acting next: execute 199-03; the maintainer has one open yes or no (finding N2 in 199-FINDINGS.md, wanted before 199-04) and the release decision in 199-05
+Resume file: .planning/phases/199-documented-path-works/199-03-PLAN.md
 Work location: main checkout, branch gsd/phase-199-documented-path-works (local, not pushed); no new worktrees
 
 ## Operator Next Steps
