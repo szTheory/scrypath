@@ -49,6 +49,7 @@ Read these before upgrading.
 **Writes and reindex**
 
 * **Every document write sends the schema's `document_id` as primary key.** An index that is keyed on another field now rejects writes with `index_primary_key_already_exists` and has to be rebuilt.
+* **Promoting during a running reindex is still not blocked.** It can leave older data live, even though `Scrypath.reindex/2` returns success. Promote only after your reindex call has returned.
 * **A first managed reindex creates the live index** when there is none. Searches return nothing until the swap.
 * **Reindex deletes an older leftover prepared index** (`<live>__reindex`) at the start of the next run, when it is no newer than the live index. After a cutover that index holds the previous data: copy it first if you keep it as a rollback copy. A deleted index cannot be recovered.
 * **A short-lived empty claim index appears** during that cleanup.
@@ -72,7 +73,7 @@ Read these before upgrading.
 
 **ScrypathOps (source checkout, not in the Hex package)**
 
-* The screen no longer allows promoting old data back: a prepared index that is not newer than the live one is blocked.
+* The screen blocks a prepared index that is not newer than the live one, so that index age rule no longer lets it promote old data back. It does not block promotion during a running reindex (see above).
 * With `sync_mode: :oban`, promotion is blocked while the Oban queue was not read, for example where ScrypathOps runs without that Oban instance.
 * On an Oban engine other than Basic or Lite, promotion stays available and the screen says the queue was not checked. Pending and failed sync jobs are unknown there, so check your Oban jobs before you promote. The other promotion blocks still apply.
 
