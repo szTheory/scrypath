@@ -148,3 +148,5 @@ end
 - `fields:` must include the tenant field (or Scrypath will emit an IO warning and auto-inject it).
 - `filterable:` must include the tenant field so Meilisearch accepts it in queries.
 - `tenant_field:` declares the attribute explicitly, enabling the safety guarantees discussed in this guide.
+
+Scrypath sends the schema's `document_id` as the index primary key with every write, so Meilisearch does not have to guess between `id` and another attribute ending in `id`, such as the tenant field.

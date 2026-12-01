@@ -101,11 +101,23 @@ mix scrypath.reconcile MyApp.Blog.Post --backend meilisearch --sync-mode oban --
 
 By default it is report-first. It prints drift signals, failed-work count, a **`Failed work by class:`** rollup aligned with the same rows, recommended actions, and target-index visibility when a rebuild is in progress. It prints the same `Backend history:` line as `mix scrypath.status`. When older failed or cancelled Meilisearch tasks, or failed or retrying jobs, were left out, the count line reads `Failed work: N+`.
 
+The `Reindex` lines describe the prepared index, `<index>__reindex` unless you pass `--target-index`:
+
+- `Reindex cutover: completed` means it is not newer than the live index. It holds the previous data, or it was never newer than what is live, so promoting it would put older data back. `not_started` means it is newer.
+- `Reindex task state:` covers the tasks queued since that index was created. Older history under the same name does not count.
+- When either index cannot be read, the report shows the prepared index as not observed: the state reads `pending` while a task is queued and `idle` otherwise.
+
+Recommended actions are retries and a backfill. A reindex is never recommended; while the prepared index has queued work, no backfill is recommended either. Run `Scrypath.reindex/2` from your application when the index settings or document shape changed.
+
+ScrypathOps blocks promoting a prepared index that is not newer than the live one. With `sync_mode: :oban` it also blocks promotion while the Oban queue was not read, because queued and failed sync jobs are then unknown. `:inline` and `:manual` mode are not affected.
+
+An API key for reconcile needs `tasks.get` and `indexes.get`, and it must cover `<index>__reindex` as well as the schema's index: a key limited to exact index names needs both names.
+
 To mutate, request one explicit action from the report:
 
 ```bash
 mix scrypath.reconcile MyApp.Blog.Post --action retry --id 601 --backend meilisearch --sync-mode oban --index-prefix tenant
-mix scrypath.reconcile MyApp.Blog.Post --action reindex --backend meilisearch --sync-mode manual --index-prefix tenant
+mix scrypath.reconcile MyApp.Blog.Post --action backfill --backend meilisearch --sync-mode manual --index-prefix tenant
 ```
 
 That keeps `Scrypath.reconcile_sync/2` honest: it reports first and only mutates when you ask for a concrete action.
@@ -139,6 +151,8 @@ The task history behavior below needs Scrypath 0.4.0 or later.
 - **`task_history_limit` is now per status.** It keeps the newest N tasks of each status (default 1,000), not N tasks in total.
 - **Results say when they are partial.** `status.backend` has `truncated?` and `truncated_lists`, and the detailed failed-work result has a `backend` map with the same two keys. The plain failed list carries no marker. Mix tasks add a `Backend history:` line, print a cut count as `1000+`, and `mix scrypath.failed --json` adds a `backend` object. `mix scrypath.reconcile` prints `Failed work: N+` in place of `Failed work count:` when a failed list was cut.
 - **New error for hidden history.** An API key that cannot see the index's task history now returns `{:error, {:task_history_not_visible, %{index_uid: uid}}}`. Earlier versions showed an empty history. Give the key the schema's index, and for reconcile also `<index>__reindex`, or an index pattern that covers both.
+- **Reconcile compares index ages.** `Reindex cutover: completed` now means the prepared index is not newer than the live one, old task history no longer marks a new prepared index failed, and reconcile needs `indexes.get`.
+- **Reconcile no longer recommends a reindex.** Asking for it with `--action` fails with `no reindex action is available for this report`. The reindex changes are in [Drift recovery](drift-recovery.md#upgrading-from-0-3-21-or-earlier).
 
 The queue changes in the same release are in [Sync modes and visibility](sync-modes-and-visibility.md#what-status-and-failed-work-read).
 

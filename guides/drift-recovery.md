@@ -25,7 +25,7 @@ Use backfill when the live index contract is still correct and you need to repai
 
 Use managed reindex when the contract changed, settings changed, or you no longer trust the live index contents.
 
-`Scrypath.reconcile_sync/2` does not heal anything by default. It returns drift signals plus explicit recovery actions so the caller can choose retry, backfill, or reindex deliberately.
+`Scrypath.reconcile_sync/2` does not heal anything by default. It returns drift signals plus explicit recovery actions: retries and a backfill. It never recommends a reindex. Read the report, then choose retry, backfill, or reindex deliberately.
 
 ### Managed reindex result
 
@@ -61,7 +61,7 @@ result.cutover
 
 **Action** — Run `Scrypath.sync_status/2` on `YOUR_SCHEMA` with your runtime config. If the index is missing or never completed a successful backfill, run `Scrypath.backfill/2` for that schema (or your app’s wrapper) with the same `backend`, `index_prefix`, and credentials you use in production. Use `mix scrypath.status` in CI or a shell with `MIX_ENV` loaded to confirm queue and backend posture when `sync_mode` is `:oban`.
 
-**Verify** — Re-run search against `http://localhost:7700` (or your cluster URL) and confirm hit counts move. `mix scrypath.reconcile` stays report-first: use it to print recommended actions, then apply `Scrypath.backfill/2` or `Scrypath.reindex/2` explicitly if the reconcile output says so.
+**Verify** — Re-run search against `http://localhost:7700` (or your cluster URL) and confirm hit counts move. `mix scrypath.reconcile` stays report-first: use it to print recommended actions, then apply the retry or the backfill it lists. Run `Scrypath.reindex/2` yourself when the index settings or document shape changed.
 
 ## Stale results after sync success
 
@@ -127,11 +127,45 @@ result.cutover
 
 **Symptom** — A long `Scrypath.reindex/2` run paused, dual-write confusion, or operators are unsure which index UID is live.
 
-**Diagnosis** — Reindex is intentionally multi-step (create target, apply settings, backfill, optional cutover). A stall is often visible in Meilisearch tasks or in Oban backlog for enqueue modes; multi-index apps should confirm which schema/index pair the cutover targets ([multi-index-search.md](multi-index-search.md)).
+**Diagnosis** — Reindex is intentionally multi-step (create target, apply settings, backfill, optional cutover). A stall is often visible in Meilisearch tasks or in Oban backlog for enqueue modes; multi-index apps should confirm which schema/index pair the cutover targets ([multi-index-search.md](multi-index-search.md)). If the call returned `task_not_found` after the backfill and your API key is limited to specific indexes, the swap may well have run: Meilisearch 1.15 does not show a swap task to such a key. Check which index holds the new data before you act, and run reindex with cutover with a key whose index list is `*`.
 
-**Action** — Inspect `Scrypath.sync_status/2` for `YOUR_SCHEMA`, then `Scrypath.failed_sync_work/2` for blocking failures. Clear retryable work with `Scrypath.retry_sync_work/2` or `mix scrypath.retry` where appropriate. If the reindex should restart from a clean plan, call `Scrypath.reindex/2` again with the same explicit options your runbook uses (do not invent new verbs).
+**Action** — Inspect `Scrypath.sync_status/2` for `YOUR_SCHEMA`, then `Scrypath.failed_sync_work/2` for blocking failures. Clear retryable work with `Scrypath.retry_sync_work/2` or `mix scrypath.retry` where appropriate. Before you restart a reindex, make sure that no other run is still building: wait for the call to return, or stop the process that runs it.
+
+**When a rerun works.** The next `Scrypath.reindex/2` call removes the leftover `<live>__reindex` index itself and then builds again, when all of these hold:
+
+- the live index exists;
+- the leftover is no newer than the live index, which is how it reads after a cutover (it holds the previous data);
+- the run uses the default target name, so no `target_index:`;
+- the API key can create, read and delete indexes whose names start with the live index name (`indexes.create`, `indexes.get` and `indexes.delete` on a pattern such as `<live>*`).
+
+While it removes the leftover, a short-lived empty index named `<live>__reindex__claim_<number>` appears. Only one run can create it, so two runs cannot delete each other's build.
+
+**When to delete the leftover by hand.** Delete it yourself, after checking that no run is still building, when:
+
+- the leftover is newer than the live index: a build that failed or is still running, or one prepared with `cutover?: false` and never promoted. The call refuses with `index_already_exists` and deletes nothing;
+- the API key is limited to exact index names. It cannot create the claim index, so the call refuses the same way;
+- a `<live>__reindex__claim_<number>` index is left over, from a run that crashed or whose delete had an unknown outcome (a timeout or a lost connection), or from a key without `indexes.delete`. Such a leftover is not removed automatically again.
+
+Delete `<live>__reindex` and any `<live>__reindex__claim_*` index, then call the reindex with the same explicit options your runbook uses.
+
+After a first build that failed on Scrypath 0.3.21 or earlier, when there was no live index yet, the leftover goes on the second rerun: the first rerun creates the live index and still refuses, because it deletes nothing when the live index was missing before it started.
 
 **Verify** — Confirm the active index UID in config matches the index your app queries. Run `mix scrypath.reconcile` before and after to keep decisions explicit.
+
+## Upgrading from 0.3.21 or earlier
+
+The behavior below needs Scrypath 0.4.0 or later.
+
+- **Every document write names the primary key.** Upserts, backfill included, send the schema's `document_id` as the index primary key. An index that is keyed on another field now rejects writes with `index_primary_key_already_exists` and has to be rebuilt.
+- **A first managed reindex works.** With cutover on and no live index, `Scrypath.reindex/2` creates an empty live index keyed on `document_id` before it builds. Searches return nothing until the swap.
+- **Reindex removes an older leftover.** At the start of a run it deletes a `<live>__reindex` index that is no newer than the live index. After a cutover that index holds the previous data, so copy it first if you keep it as a rollback copy. A deleted index cannot be recovered.
+- **A short-lived empty claim index appears** during that cleanup.
+- **A key limited to exact index names** cannot create the claim index, so the rerun refuses as before and you delete the leftover by hand.
+- **A crash or an unknown delete outcome** between the claim and the delete leaves the leftover for manual deletion. See [Stuck reindex mid-cutover](#stuck-reindex-mid-cutover).
+- **Reconcile reads index ages.** A prepared index that is not newer than the live one reports `cutover: :completed`. Reconcile never recommends a reindex.
+- **ScrypathOps no longer promotes old data back.** It blocks a prepared index that is not newer than the live one, and, with `sync_mode: :oban`, blocks promotion while the Oban queue was not read.
+- **API keys need more actions.** Reconcile needs `indexes.get`. Reindex needs `indexes.get` and, to remove a leftover, `indexes.delete`; reindex with cutover and promotion need `indexes.swap`. Meilisearch 1.15 does not show a swap task to a key that is limited to specific indexes: the swap runs, but waiting for it fails with `task_not_found`. Run reindex with cutover and promotion with a key whose index list is `*`.
+- **Test doubles.** A module you pass as `meilisearch_client:` needs `get_index/2` for reconcile and reindex, and `delete_index/2` for reindex.
 
 ## Version or restore mismatch
 

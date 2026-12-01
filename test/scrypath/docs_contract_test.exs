@@ -632,6 +632,18 @@ defmodule Scrypath.DocsContractTest do
     ])
   end
 
+  test "drift recovery says when a rerun works and owns the reindex upgrade note" do
+    assert_contains_all(@guides["guides/drift-recovery.md"], [
+      "## Upgrading from 0.3.21 or earlier",
+      "0.4.0 or later",
+      "**When a rerun works.**",
+      "**When to delete the leftover by hand.**",
+      "`<live>__reindex__claim_*`",
+      "index_primary_key_already_exists",
+      "It never recommends a reindex."
+    ])
+  end
+
   test "ARCHITECTURE preserves the operational semantics contract" do
     assert_contains_all(@architecture, [
       "create target -> apply settings -> backfill -> optional cutover",
