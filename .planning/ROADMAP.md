@@ -70,11 +70,11 @@ REL-01 is one requirement, mapped to Phase 201, met at two release points. Each 
   6. On a fresh keyed index, a schema with a second attribute ending in `id` syncs its first record, and a schema with a non-`id` `document_id` keeps two records as two documents; the upgrade note says an index keyed on another field rejects writes.
   7. A first managed reindex with no live index succeeds, a second reindex after it succeeds, a prepared index newer than live is not deleted and not offered for promotion over newer data, and a planted newer leftover is refused.
 **Decisions**: [199-CONTEXT.md](phases/199-documented-path-works/199-CONTEXT.md). Scope additions PATH-07, PATH-08 and the public `Scrypath.apply_settings/2` were approved by the maintainer on 2026-11-30.
-**Plans**: 5 plans (cap 5; five per the maintainer's planning answer D-53, which replaced the four of D-51; run one at a time). Ends at release point 1: the run stops for the maintainer's yes before Phase 200.
+**Plans**: 1/5 plans executed (cap 5; five per the maintainer's planning answer D-53, which replaced the four of D-51; run one at a time). Ends at release point 1: the run stops for the maintainer's yes before Phase 200.
 
 Plans:
 **Wave 1**
-- [ ] 199-01-PLAN.md — documented path: `Scrypath.apply_settings/2`, declared `sortable:` sent and set-aware drift, guides and README run as written, guide proof and list guard
+- [x] 199-01-PLAN.md — documented path: `Scrypath.apply_settings/2`, declared `sortable:` sent and set-aware drift, guides and README run as written, guide proof and list guard
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 199-02-PLAN.md — Oban queue reading: default reader or "not observed", new fields and errors, retry by id, Mix output, screen wording
@@ -120,7 +120,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 199. Documented path works | 0/5 | Planned | - |
+| 199. Documented path works | 1/5 | In Progress | - |
 | 200. Fresh-consumer walk | 0/TBD | Not started | - |
 | 201. Testing guide | 0/TBD | Not started | - |
 

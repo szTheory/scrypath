@@ -10,8 +10,8 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 ### Documented path works (Phase 199)
 
 - [ ] **PATH-01**: Each defect below is first reproduced by a failing test against current code; one that does not reproduce is dropped, with the evidence recorded.
-- [ ] **PATH-02**: The golden path's filtered and sorted search, and the same pattern in `getting-started.md` and `phoenix-walkthrough.md`, works as written against a real keyed Meilisearch: filtered and sorted attributes are in the projected fields and the guide has a settings step that waits for the task.
-- [ ] **PATH-03**: Declared `sortable:` attributes reach Meilisearch, and drift and reindex verification compare sortable attributes and stop words as sets. The upgrade note says the setting applies at the next settings apply or reindex, and explicit `settings:` values are kept.
+- [x] **PATH-02**: The golden path's filtered and sorted search, and the same pattern in `getting-started.md` and `phoenix-walkthrough.md`, works as written against a real keyed Meilisearch: filtered and sorted attributes are in the projected fields and the guide has a settings step that waits for the task.
+- [x] **PATH-03**: Declared `sortable:` attributes reach Meilisearch, and drift and reindex verification compare sortable attributes and stop words as sets. The upgrade note says the setting applies at the next settings apply or reindex, and explicit `settings:` values are kept.
 - [ ] **PATH-04**: In Oban sync mode without a custom inspector, status and failed-work calls read the host's Oban jobs, or report the queue as not observed; they never report an empty observed queue without reading it. A discarded job is returned by `failed_sync_work/2` in a test with no inspector.
 - [ ] **PATH-05**: Status, failed-work and reconcile calls succeed on an index with more than 1,000 tasks and say when the history they show is partial; an empty result never comes from a partial read.
 - [ ] **PATH-06**: The leads from prep notes B and D are each checked and recorded: a second managed reindex, a second promotion after cutover, retry by id ignoring the source, a settings diff naming a task that does not exist, and reindex offered while one is pending. A reproduced one is fixed if small, otherwise handed to the maintainer.
@@ -60,8 +60,8 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | PATH-01 | Phase 199 | Pending |
-| PATH-02 | Phase 199 | Pending |
-| PATH-03 | Phase 199 | Pending |
+| PATH-02 | Phase 199 | Complete |
+| PATH-03 | Phase 199 | Complete |
 | PATH-04 | Phase 199 | Pending |
 | PATH-05 | Phase 199 | Pending |
 | PATH-06 | Phase 199 | Pending |
