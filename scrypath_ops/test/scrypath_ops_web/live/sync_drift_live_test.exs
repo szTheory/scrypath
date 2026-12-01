@@ -418,6 +418,114 @@ defmodule ScrypathOpsWeb.SyncDriftLiveTest do
     end
   end
 
+  describe "promotion on an unsupported Oban engine" do
+    setup do
+      Agent.update(
+        :sync_drift_live_test_state,
+        &Map.merge(&1, %{ready: true, task_status: "succeeded"})
+      )
+
+      UnreadQueueStubs.put_unsupported_engine!()
+      on_exit(&UnreadQueueStubs.remove_unsupported_engine/0)
+    end
+
+    test "the screen says the queue was not checked and never calls the checks clear", %{
+      conn: conn
+    } do
+      {:ok, lv, _html} = live(conn, ~p"/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+      html = render_async(lv)
+
+      # The reason comes from Scrypath's own queue reader, not from injected assigns.
+      assert %{observed?: false, not_observed_reason: :unsupported_engine} =
+               :sys.get_state(lv.pid).socket.assigns.reconcile_result.status.queue
+
+      assert has_element?(
+               lv,
+               "#index-promotion [data-status-kind='warning']",
+               "Promotion available, queue not checked"
+             )
+
+      assert has_element?(
+               lv,
+               "#index-promotion [data-status-kind='warning']",
+               "Scrypath doesn't read this Oban engine, so pending and failed sync jobs are unknown. Check your Oban jobs before you promote."
+             )
+
+      refute has_element?(lv, "#index-promotion [data-status-kind='success']")
+      assert has_element?(lv, "button#promote-target-index:not([disabled])")
+      refute_checks_called_clear(html)
+    end
+
+    test "the operator can confirm the promotion and the swap is sent", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+      render_async(lv)
+
+      assert has_element?(lv, "button#promote-target-index:not([disabled])")
+
+      lv |> element("button#promote-target-index") |> render_click()
+      assert has_element?(lv, "#confirm-index-promotion")
+      refute_checks_called_clear(render(lv))
+
+      lv |> form("#confirm-index-promotion form") |> render_submit()
+
+      assert Agent.get(:sync_drift_live_test_state, & &1.swap_calls) == 1
+      assert has_element?(lv, "#promotion-status-result")
+
+      html = render_async(lv)
+      refute html =~ "Index promotion blocked"
+      refute_checks_called_clear(html)
+    end
+
+    # Guard: failed work blocked promotion before an unsupported engine stopped blocking.
+    test "guard: known failed work still blocks, and the notice and flash say why", %{
+      conn: conn
+    } do
+      Application.put_env(:scrypath_ops, :meilisearch_tasks, [
+        %{
+          "uid" => 55,
+          "status" => "failed",
+          "type" => "documentAdditionOrUpdate",
+          "indexUid" => "sdv_ops_post_a",
+          "error" => %{"code" => "invalid_document_id", "message" => "invalid document id"}
+        }
+      ])
+
+      {:ok, lv, _html} = live(conn, ~p"/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+      render_async(lv)
+
+      assert has_element?(lv, "#index-promotion", "Resolve failed sync work first.")
+      assert has_element?(lv, "button#promote-target-index[disabled]")
+
+      html = render_click(lv, "confirm_swap_live", %{})
+      assert html =~ "Index promotion blocked: resolve failed sync work first."
+      refute has_element?(lv, "#confirm-index-promotion")
+      refute Agent.get(:sync_drift_live_test_state, & &1.swap_called)
+      refute_checks_called_clear(html)
+    end
+
+    test "a settings difference still blocks with its own reason", %{conn: conn} do
+      Agent.update(
+        :sync_drift_live_test_state,
+        &Map.put(&1, :applied_settings, %{
+          "searchableAttributes" => ["other"],
+          "filterableAttributes" => [],
+          "sortableAttributes" => []
+        })
+      )
+
+      {:ok, lv, _html} = live(conn, ~p"/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+      render_async(lv)
+
+      assert has_element?(lv, "#index-promotion", "Resolve contract differences first.")
+      assert has_element?(lv, "button#promote-target-index[disabled]")
+
+      html = render_click(lv, "confirm_swap_live", %{})
+      assert html =~ "Index promotion blocked: resolve contract differences first."
+      refute Agent.get(:sync_drift_live_test_state, & &1.swap_called)
+      refute_checks_called_clear(html)
+    end
+  end
+
   describe "E-07 and E-08 promotion dialog" do
     test "the page keeps Promote target index as an outline button and holds no Plum button", %{
       conn: conn
@@ -2233,6 +2341,15 @@ defmodule ScrypathOpsWeb.SyncDriftLiveTest do
   end
 
   defp blocked_count(text), do: length(String.split(text, "blocked")) - 1
+
+  # No rendered text, flash included, may say or imply that the checks came back clear.
+  defp refute_checks_called_clear(html) do
+    text = html |> LazyHTML.from_fragment() |> LazyHTML.text()
+
+    refute text =~ ~r/\bclear\b/i
+    refute text =~ "Caught up"
+    refute text =~ "Ready for promotion"
+  end
 
   # The Sync and index page rendered through the LiveView's own render/1 over the given assigns, as a
   # parsed fragment (a route cannot reach every recovery state, so a mounted view's assigns are

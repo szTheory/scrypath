@@ -237,16 +237,66 @@ defmodule ScrypathOps.PromotionEligibilityTest do
     assert {:blocked, :prepared_index_not_newer} = PromotionEligibility.evaluate(context)
   end
 
+  # An unsupported engine is the one unread queue that does not block (below).
   test "an Oban queue that was not read blocks promotion" do
-    for reason <- [:no_running_instance, :unsupported_engine, :oban_not_available, nil] do
-      context =
-        ready_context()
-        |> put_in([:reconcile, :status, :queue, :observed?], false)
-        |> put_in([:reconcile, :status, :queue, :not_observed_reason], reason)
-
-      assert {:blocked, :oban_queue_not_observed} = PromotionEligibility.evaluate(context),
+    for reason <- [:no_running_instance, :oban_not_available, :an_unrecognized_reason, nil] do
+      assert {:blocked, :oban_queue_not_observed} =
+               reason |> unread_queue_context() |> PromotionEligibility.evaluate(),
              inspect(reason)
     end
+  end
+
+  test "a queue not read because the Oban engine is not supported leaves promotion available" do
+    context = unread_queue_context(:unsupported_engine)
+
+    assert :eligible = PromotionEligibility.evaluate(context)
+
+    status =
+      struct!(
+        Scrypath.Operator.Status,
+        Map.merge(context.reconcile.status, %{schema: OpsPostA, mode: :oban, index: "posts_live"})
+      )
+
+    assert :eligible =
+             context |> put_in([:reconcile, :status], status) |> PromotionEligibility.evaluate()
+  end
+
+  test "the checks after the queue still block on an unsupported Oban engine" do
+    context = unread_queue_context(:unsupported_engine)
+
+    unknown_cutover = put_in(context.reconcile.reindex.cutover, :unknown)
+
+    assert {:blocked, :reconcile_not_current} = PromotionEligibility.evaluate(unknown_cutover)
+
+    mismatch = put_in(context.drift.dimensions.fields.match, false)
+
+    assert {:blocked, :contract_mismatch} = PromotionEligibility.evaluate(mismatch)
+  end
+
+  # Guard: passes before and after an unsupported engine stops blocking.
+  test "guard: known pending, failed and not-newer work still blocks on an unsupported engine" do
+    for {path, value, reason} <- [
+          {[:reconcile, :status, :backend, :pending], [:pending], :backend_work_pending},
+          {[:reconcile, :status, :queue, :pending], [:pending], :queue_work_pending},
+          {[:reconcile, :status, :queue, :retrying], [:retrying], :queue_work_pending},
+          {[:reconcile, :status, :backend, :failed], [:failed], :failed_work},
+          {[:reconcile, :status, :queue, :failed], [:failed], :failed_work},
+          {[:reconcile, :failed_work], [%{id: 1, state: :failed}], :failed_work},
+          {[:reconcile, :drift_signals], [:failed_sync_work], :failed_work},
+          {[:reconcile, :reindex, :task_state], :pending, :reindex_pending},
+          {[:reconcile, :reindex, :cutover], :pending, :cutover_pending},
+          {[:reconcile, :reindex, :cutover], :completed, :prepared_index_not_newer}
+        ] do
+      context = :unsupported_engine |> unread_queue_context() |> put_in(path, value)
+
+      assert {:blocked, ^reason} = PromotionEligibility.evaluate(context), inspect(path)
+    end
+  end
+
+  defp unread_queue_context(reason) do
+    ready_context()
+    |> put_in([:reconcile, :status, :queue, :observed?], false)
+    |> put_in([:reconcile, :status, :queue, :not_observed_reason], reason)
   end
 
   test "a queue section that does not say it was read blocks promotion" do
