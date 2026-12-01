@@ -304,3 +304,78 @@ Confirmed before the merge (17:45 UTC): #201 open; head `5bacb9ebe742ca6f4fb6528
 `chore(main): release scrypath 0.4.0`; the six required checks pass on that head; `origin/main` still at
 `f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4`, so nothing was merged after #200. The advisory `deep-quality`
 check is the one red.
+
+## Published release 0.4.0
+
+#201 was squash-merged at 17:46:09 UTC with `--match-head-commit 5bacb9ebe742ca6f4fb652887ddb46491adb65a6` as
+`51fbde348f7ef55a6c9cb9f4a17dc8acd192b33c`. Its tree is identical to the pull request head. The tag
+`scrypath-v0.4.0` points at that commit and the GitHub release was published at 17:46:30 UTC.
+
+### Publish job (Release Please run 46707004076)
+
+| Job or step | Result | Seconds |
+|---|---|---|
+| `release-please` (job 142855773839) | pass | 23 |
+| `publish-hex` (job 142856067805) | **pass** | 292 |
+| step: workspace clean | pass | 90 |
+| step: release contract gate (`mix verify.package`, 147 tests, 0 failures) | pass | 114 |
+| step: Hex dry run | pass | 49 |
+| step: publish to Hex (published 17:51:11 UTC) | pass | 5 |
+| step: `mix verify.release_publish` | pass (its HexDocs step cannot fail, finding N25) | 16 |
+| step: `mix verify.release_parity` | pass | 1 |
+
+Package checksum, the same in the publish log, the Hex API and the smoke's lock file:
+`d09af38eccaea36b6bc4ba2edde89a05f8d6d423aa9a08e6b61c03628001f959`. Hex reports docs present and no
+retirement.
+
+### Local verification after publish
+
+Run from the main checkout on `gsd/phase-199-close` (`origin/main` at `51fbde34` plus planning records),
+Elixir 1.19.0 and OTP 28.5, after `git fetch --tags`.
+
+| Command | Result |
+|---|---|
+| `mix verify.release_publish 0.4.0` | exit 0 (7 s): Hex lists 0.4.0 and a throwaway consumer compiles against it. Its HexDocs step proves nothing (N25) |
+| `mix verify.release_parity 0.4.0` | exit 0: the tag and the Hex tarball agree on `lib/`, `guides/` and `docs/` |
+| `curl -fsS https://hexdocs.pm/scrypath/0.4.0/golden-path.html \| grep -c 'Apply index settings'`, as the plan wrote it | **0, exit 1**: hexdocs.pm answers 301 and curl without `-L` reads only the redirect |
+| the same with `curl -fsSL` | HTTP 200 at `https://scrypath.hexdocs.pm/0.4.0/golden-path.html`; count 1 (the section heading). The page also holds `apply_settings` and `~> 0.4` |
+| control: the same for 0.3.21 | HTTP 200, count 0 |
+| control: the same for 9.9.9 | HTTP 404 |
+| the two header images the tagged README pins on `raw.githubusercontent.com` | HTTP 200, `image/svg+xml`. The rendered hex.pm package page was not opened |
+
+### Keyed Hex smoke
+
+A fresh task-scoped `p199-meili` container (Meilisearch 1.15.2, production mode, keyed; a request without a
+key answered 401; no index before the run), then:
+
+```bash
+SMOKE_SCRYPATH=0.4.0 SCRYPATH_MEILISEARCH_URL=http://127.0.0.1:7700 \
+  SCRYPATH_MEILISEARCH_API_KEY=ci-only-throwaway-master-key \
+  elixir .planning/phases/199-documented-path-works/199-hex-smoke.exs
+```
+
+`MIX_INSTALL_DIR` was also set to a new empty directory, so nothing came from an earlier install. Exit 0 in
+8 s. Resolved from Hex: scrypath 0.4.0, ecto 3.15.0, ecto_sql 3.15.0, ecto_sqlite3 0.26.0, req 0.7.5. Last
+lines of the output:
+
+```
+scrypath 0.4.0 installed from Hex
+ordered ids: [4, 1, 2]
+sync_status: ok
+```
+
+The ids are the expected published-only, newest-first order from the golden path read out of the installed
+package. No index was left on the server. The container was then removed; no `p199` container, volume,
+network or image exists. `docker system df` afterwards:
+
+```
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          252       49        102.1GB   57.09GB (55%)
+Containers      59        11        7.64GB    7.095GB (92%)
+Local Volumes   211       77        41.96GB   16.62GB (39%)
+Build Cache     223       0         25.41GB   16.9GB
+```
+
+What this does not show: one operating system and Elixir version, SQLite in place of Postgres, one
+Meilisearch version, and only the golden path calls. The walk by a fresh consumer is Phase 200.
+

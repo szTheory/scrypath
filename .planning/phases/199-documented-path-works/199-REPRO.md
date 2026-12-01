@@ -5,6 +5,19 @@ records what failed, on which commit, with which command, and which commit turne
 records its own SHA: a row's SHA is written after the commit exists and lands with the next commit. No
 recorded SHA is rebased, amended or force-pushed afterwards.
 
+## Where these commits live
+
+The commits named below reached `main` as one squash commit, pull request
+[#200](https://github.com/szTheory/scrypath/pull/200), so they are not ancestors of `main`. GitHub keeps
+the pull request head. To get them in any clone:
+
+```bash
+git fetch origin refs/pull/200/head
+```
+
+On 2026-12-01 that ref resolved to `ac21717a6b3c2f60f37692c086a20e67cd81e219`, and every commit SHA written in
+this file was an ancestor of it.
+
 ## How to read a row
 
 | Kind | Meaning | Counted as a reproduced defect |
