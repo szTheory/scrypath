@@ -303,7 +303,19 @@ row; the existing prepared-target tests cover the read.
 - Red SHA (`test(199-03): long task history fails on current code`): `9d8c20ae2b1b321b80926c24b12b69ef0777b6ff`
 - Fix SHAs: `d107222d863a87853b8b27a6f0a31000f8cd0db6` (the four-window read, wired through status; `git merge-base --is-ancestor
   9d8c20ae2b d107222d86` exits 0). `812097eb35` (failed work, reconcile, Mix output and guides; the same ancestor check exits
-  0). The fixtures and ScrypathOps commit follows these and has no red row here
+  0). `33255258` (fixtures and ScrypathOps; the
+  same ancestor check exits 0) has no red row: it carries the fixtures and screens along with the library
+  change. `812097eb35` also adds one assertion to the live test (the detailed result's `backend` flag), which
+  the red commit left out so that the first fix could turn the live describe green
+
+Last code head of the plan: `2f768709`. After `33255258` it changes only the root task fake (the red commit's
+version failed strict Credo), two guides and the fixtures README. On that head these passed: `mix
+verify.core --exclude integration --exclude docs_contract` (6 properties, 1475 tests, 0 failures, 130
+excluded; docs and the build without Oban), the keyed `mix verify.backend` with Postgres (live files 6, 7, 1,
+1 and 10 tests; Postgres 1 property and 15 tests, plus 5), the docs, README and release contract tests (288
+tests, 3 excluded), `mix verify.package` (146 tests), Dialyzer (0 errors) and nine focused ScrypathOps files
+(336 tests). `PGPORT=5434 mix verify.ops_ui` started on `33255258` and passed (dependency boundary 3 tests;
+ScrypathOps 2 doctests and 839 tests); `35faec7c` and `89cb2fe9` were committed while it ran.
 
 ### Runs on the unfixed code
 
