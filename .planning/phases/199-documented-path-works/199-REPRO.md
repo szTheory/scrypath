@@ -145,8 +145,8 @@ with no error.
 - Base SHA (branch head before the plan): `f50cf9b59dab3219469ab970e4fff43f88c69c75`
 - Red SHA (`test(199-02): unread Oban queue and retry lookup fail on current code`): `9fcb5b0354bf815d3877a58b5b24d8cff3007f38`
 - Fix SHAs: `01268160a4` (the reader, wired through status and failed work), `4e86f1ab5a` (bounds, errors,
-  safe fields, the plain-list rule and retry by id). `git merge-base --is-ancestor 9fcb5b0354 <fix>` exits 0
-  for each.
+  safe fields, the plain-list rule and retry by id), `65ea637b76` (Mix output, Mix task callers and guides).
+  `git merge-base --is-ancestor 9fcb5b0354 <fix>` exits 0 for each.
 
 ### Red check R2
 
@@ -183,7 +183,7 @@ name that never fired. U2 is the run of the corrected files on unfixed `lib/`.
 |---|---|---|
 | G4 | `mix test test/scrypath/oban/inspect_test.exs --only describe:"default reader"` | green on `01268160a4`: 9 tests, 0 failures (18 excluded) |
 | G5 | `mix test test/scrypath/oban test/scrypath/operator test/scrypath/mix_tasks/operator_tasks_test.exs` | on `4e86f1ab5a`: as written exit 2, 255 tests, the only 10 failures being rows 02-38 to 02-47 (Mix output, fixed in the next commit); with `--exclude "describe:queue observation in Mix output"` 244 tests, 0 failures (16 excluded) |
-| G6 | `mix test test/scrypath/mix_tasks/operator_tasks_test.exs test/scrypath/docs_contract_test.exs test/release` | pending |
+| G6 | `mix test test/scrypath/mix_tasks/operator_tasks_test.exs test/scrypath/docs_contract_test.exs test/release` | green on `65ea637b76`: 289 tests, 0 failures (3 excluded) |
 | G7 | `SCRYPATH_POSTGRES_URL=postgres://postgres:postgres@127.0.0.1:5434 mix test --include postgres test/scrypath/oban/inspect_postgres_test.exs` | green on `4e86f1ab5a`: 5 tests, 0 failures |
 
 ### Red rows
@@ -227,16 +227,16 @@ name that never fired. U2 is the run of the corrected files on unfixed `lib/`.
 | 02-35 | PATH-06 (lead 3) | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.retry retries the Oban job when a Meilisearch task has the same id | behavioral | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | `(Mix.Error) scrypath.retry failed: not_retryable` | reproduced | `4e86f1ab5a` | G5 |
 | 02-36 | PATH-06 (lead 3) | `test/scrypath/mix_tasks/operator_tasks_test.exs` | the one retryable row wins whatever the order | behavioral | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | the Meilisearch row was returned instead of the retryable Oban row | reproduced | `4e86f1ab5a` | G5 |
 | 02-37 | PATH-06 (lead 3) | `test/scrypath/mix_tasks/operator_tasks_test.exs` | two retryable rows with one id raise and name both sources | behavioral | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | `Expected exception Mix.Error but nothing was raised` | reproduced | `4e86f1ab5a` | G5 |
-| 02-38 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.status says the queue was not observed and gives unknown counts | behavioral | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | printed `Queue observed: yes` and zero counts with no running instance | reproduced | pending | pending |
-| 02-39 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.failed keeps the Meilisearch rows and says the queue was not observed | behavioral | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | the failed list never mentions the unread queue | reproduced | pending | pending |
-| 02-40 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.reconcile says the queue was not observed | behavioral | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | the report never mentions the unread queue | reproduced | pending | pending |
-| 02-41 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.retry says the queue was not observed when it finds no row | behavioral | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | message was only `no failed work found for id 999` | reproduced | pending | pending |
-| 02-42 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.status says when the queue history it read is complete | absent feature | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | no `Queue history:` line | absent, not counted | pending | pending |
-| 02-43 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | a cut queue list prints its count with a plus and the history as partial | absent feature | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | printed `Queue pending: 500` for a list marked cut | absent, not counted | pending | pending |
-| 02-44 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | each not-observed reason has plain wording | absent feature | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | printed `Queue observed: no` without a reason | absent, not counted | pending | pending |
-| 02-45 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.failed --json carries a queue object | absent feature | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | the JSON document has no `queue` key | absent, not counted | pending | pending |
-| 02-46 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | a failed queue read prints a readable message | absent feature | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | the message was the inspected error tuple | absent, not counted | pending | pending |
-| 02-47 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | a not-observed error prints a readable message | absent feature | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | the message was the inspected error tuple | absent, not counted | pending | pending |
+| 02-38 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.status says the queue was not observed and gives unknown counts | behavioral | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | printed `Queue observed: yes` and zero counts with no running instance | reproduced | `65ea637b76` | G6 |
+| 02-39 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.failed keeps the Meilisearch rows and says the queue was not observed | behavioral | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | the failed list never mentions the unread queue | reproduced | `65ea637b76` | G6 |
+| 02-40 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.reconcile says the queue was not observed | behavioral | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | the report never mentions the unread queue | reproduced | `65ea637b76` | G6 |
+| 02-41 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.retry says the queue was not observed when it finds no row | behavioral | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | message was only `no failed work found for id 999` | reproduced | `65ea637b76` | G6 |
+| 02-42 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.status says when the queue history it read is complete | absent feature | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | no `Queue history:` line | absent, not counted | `65ea637b76` | G6 |
+| 02-43 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | a cut queue list prints its count with a plus and the history as partial | absent feature | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | printed `Queue pending: 500` for a list marked cut | absent, not counted | `65ea637b76` | G6 |
+| 02-44 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | each not-observed reason has plain wording | absent feature | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | printed `Queue observed: no` without a reason | absent, not counted | `65ea637b76` | G6 |
+| 02-45 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.failed --json carries a queue object | absent feature | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | the JSON document has no `queue` key | absent, not counted | `65ea637b76` | G6 |
+| 02-46 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | a failed queue read prints a readable message | absent feature | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | the message was the inspected error tuple | absent, not counted | `65ea637b76` | G6 |
+| 02-47 | PATH-04 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | a not-observed error prints a readable message | absent feature | `f50cf9b59d` | `9fcb5b0354` | R2 | 2 | the message was the inspected error tuple | absent, not counted | `65ea637b76` | G6 |
 
 ### Guards and negative controls (pass on the red tree)
 
@@ -250,3 +250,41 @@ name that never fired. U2 is the run of the corrected files on unfixed `lib/`.
 | `test/scrypath/operator/failed_work_test.exs` | the tests that were already there, all with an explicit inspector or a mode without a queue | guard |
 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | with no retryable row the first match is kept | guard |
 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.status keeps its queue lines in manual mode | guard |
+
+### Screen rows (D-33)
+
+These are follow-on states, not base defects: on the base head the library never reported an Oban queue as
+unread, so the screens could not reach them. They show what the screens claimed once it did. Red SHA is the
+test-only commit `test(199-02): ScrypathOps screens misreport an Oban queue that was not read`, which holds
+the screen tests and one test stub on top of the new library, with the screens unchanged.
+
+S1, run on that committed tree from `scrypath_ops/`:
+
+```bash
+PGPORT=5434 mix test test/scrypath_ops_web/live/posture_live_test.exs \
+  test/scrypath_ops_web/live/control_room_live_test.exs \
+  test/scrypath_ops_web/live/failed_sync_live_test.exs \
+  test/scrypath_ops_web/live/sync_drift_live_test.exs
+```
+
+Result on `4abfc00428`: exit 2, 179 tests, 8 failures, no compile error.
+
+G8 is S1 plus `test/scrypath_ops/fixtures_round_trip_test.exs`, `test/scrypath_ops/fixtures_check_test.exs`
+and `test/scrypath_ops_web/copy_rules_contract_test.exs`: pending.
+
+| ID | Requirement | Test file | Test | Kind | Base SHA | Red SHA | Command | Exit | Trimmed failing assertion | Verdict | Fix SHA | Green command |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 02-S1 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/control_room_live_test.exs` | the verdict does not say no failed sync jobs were found | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | no `No failed Meilisearch tasks found` verdict: the control room still said no sync failures were found | shown, not counted | pending | pending |
+| 02-S2 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/posture_live_test.exs` | the row says Not observed, never Queue not used, and jobs are not called clear | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | the page said `Queue not used` for a queue that was not read | shown, not counted | pending | pending |
+| 02-S3 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/posture_live_test.exs` | evidence retained from a check that did not read the queue says Not observed | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | conditions `["Not checked"]` only: the retained queue evidence read `Queue not used` | shown, not counted | pending | pending |
+| 02-S4 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/posture_live_test.exs` | each Oban queue error renders its own sentence | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | only the generic sentence about an unreadable source | shown, not counted | pending | pending |
+| 02-S5 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/failed_sync_live_test.exs` | each Oban queue error renders as a load error | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | the not-observed error had no sentence of its own | shown, not counted | pending | pending |
+| 02-S6 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/failed_sync_live_test.exs` | failed Meilisearch tasks stay listed, and a schema with none says the queue was not read | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | a schema with an unread queue and no rows showed no panel at all | shown, not counted | pending | pending |
+| 02-S7 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/failed_sync_live_test.exs` | with no rows it is a partial result, never an empty success | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | the page showed an empty success with the queue unread | shown, not counted | pending | pending |
+| 02-S8 | PATH-04 | `scrypath_ops/test/scrypath_ops_web/live/sync_drift_live_test.exs` | the sync check says waiting and failed jobs are unknown | follow-on screen state | `f50cf9b59d` | `4abfc00428` | S1 | 2 | the page said `This sync mode has no queue to check.` | shown, not counted | pending | pending |
+
+Guards that already pass on `4abfc00428` (the screens rendered these without crashing): the control room and
+Sync and index cases that render each new error, and `inline mode with no rows is still an empty success` on
+Failed sync. On Sync and index the detailed failed-work call cannot be told apart from the plain one by a
+rendered state (both leave a prepared-target check unconfirmed when the queue is unread), so it has no red
+row; the existing prepared-target tests cover the read.

@@ -57,7 +57,15 @@
       ],
       "allowed_in": [],
       "source_scope": ["**"],
-      "surfaces": ["control_room.default", "posture.shopadelic_degraded", "sync_drift.default"]
+      "surfaces": [
+        "control_room.default",
+        "control_room.unread_oban_queue",
+        "failed_sync.unread_queue",
+        "posture.shopadelic_degraded",
+        "posture.unread_oban_queue",
+        "sync_drift.default",
+        "sync_drift.unread_oban_queue"
+      ]
     },
     {
       "id": "last-succeeded",
@@ -76,6 +84,7 @@
         "control_room.refresh_retained_degraded",
         "posture.default",
         "posture.shopadelic_degraded",
+        "posture.unread_oban_queue",
         "sync_drift.reconcile_error_retained"
       ]
     },
@@ -89,7 +98,13 @@
       "required": [],
       "allowed_in": [],
       "source_scope": [],
-      "surfaces": ["control_room.refresh_no_prior", "posture.failed_row_retained"]
+      "surfaces": [
+        "control_room.refresh_no_prior",
+        "control_room.unread_oban_queue",
+        "failed_sync.unread_queue",
+        "posture.failed_row_retained",
+        "sync_drift.unread_oban_queue"
+      ]
     },
     {
       "id": "pending-aggregate",
@@ -113,7 +128,11 @@
         "sync_drift.promotion_blocked_queue",
         "failed_sync.delete_confirmation",
         "failed_sync.scoped_load_error",
-        "posture.shopadelic_degraded"
+        "posture.shopadelic_degraded",
+        "control_room.unread_oban_queue",
+        "failed_sync.unread_queue",
+        "posture.unread_oban_queue",
+        "sync_drift.unread_oban_queue"
       ]
     },
     {
@@ -230,7 +249,10 @@
       "surfaces": [
         "control_room.refresh_retained",
         "control_room.refresh_retained_degraded",
-        "control_room.refresh_no_prior"
+        "control_room.refresh_no_prior",
+        "control_room.unread_oban_queue",
+        "failed_sync.unread_queue",
+        "sync_drift.unread_oban_queue"
       ]
     },
     {
@@ -259,12 +281,16 @@
       "surfaces": [
         "control_room.healthy",
         "control_room.refresh_retained",
+        "control_room.unread_oban_queue",
         "failed_sync.scoped_load_error",
+        "failed_sync.unread_queue",
         "posture.default",
         "posture.shopadelic_degraded",
+        "posture.unread_oban_queue",
         "sync_drift.caught_up",
         "sync_drift.recovery_unavailable",
-        "sync_drift.recovery_verified"
+        "sync_drift.recovery_verified",
+        "sync_drift.unread_oban_queue"
       ]
     },
     {

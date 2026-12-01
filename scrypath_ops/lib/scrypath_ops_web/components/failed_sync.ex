@@ -119,7 +119,11 @@ defmodule ScrypathOpsWeb.Components.FailedSync do
       role="alert"
       data-testid="failed-sync-load-error"
     >
-      <p>
+      <p :if={unread_queue?(reason)}>
+        {OperatorSelection.canonical(mod)}: The Oban queue was not read, so failed jobs are unknown.
+        Check the Oban configuration, then refresh.
+      </p>
+      <p :if={not unread_queue?(reason)}>
         {OperatorSelection.canonical(mod)} couldn't be checked, so its failures aren't listed.
         Check backend and queue configuration, then refresh.
       </p>
@@ -604,6 +608,11 @@ defmodule ScrypathOpsWeb.Components.FailedSync do
   end
 
   defp job_args(_row), do: nil
+
+  # A queue that was not read is reported as unknown failed jobs; every other error means
+  # the schema could not be checked.
+  defp unread_queue?({:oban_queue_not_observed, _reason}), do: true
+  defp unread_queue?(_reason), do: false
 
   defp load_error_text(reason), do: inspect(reason, pretty: true)
 

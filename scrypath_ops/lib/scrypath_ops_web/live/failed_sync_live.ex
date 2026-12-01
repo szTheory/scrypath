@@ -259,9 +259,24 @@ defmodule ScrypathOpsWeb.FailedSyncLive do
 
   defp load_schema(mod, opts) do
     case Scrypath.failed_sync_work(mod, opts) do
-      {:ok, %FailedSyncWorkInspection{entries: entries}} -> {:ok, entries}
-      {:ok, rows} when is_list(rows) -> {:ok, rows}
-      {:error, reason} -> {:error, reason}
+      # No rows and a queue that was not read is not an empty queue: it shows as a partial
+      # result. `:sync_mode` means the schema does not use the queue.
+      {:ok,
+       %FailedSyncWorkInspection{
+         entries: [],
+         queue: %{observed?: false, not_observed_reason: reason}
+       }}
+      when reason != :sync_mode ->
+        {:error, {:oban_queue_not_observed, reason}}
+
+      {:ok, %FailedSyncWorkInspection{entries: entries}} ->
+        {:ok, entries}
+
+      {:ok, rows} when is_list(rows) ->
+        {:ok, rows}
+
+      {:error, reason} ->
+        {:error, reason}
     end
   rescue
     exception -> {:error, {:exception, Exception.message(exception)}}

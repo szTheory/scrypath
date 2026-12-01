@@ -991,7 +991,11 @@ defmodule ScrypathOpsWeb.SyncDriftLive do
   defp read_expected_effects(schema, receipt, opts) do
     source_id = get_in(receipt, [:source_failure, :id])
 
-    with {:ok, rows} when is_list(rows) <- Scrypath.failed_sync_work(schema, opts),
+    # The detailed call keeps the Meilisearch rows when the Oban queue was not read; a
+    # source job that is not among the rows stays unconfirmed.
+    detailed_opts = Keyword.put(opts, :reason_class_counts, true)
+
+    with {:ok, %{entries: rows}} <- Scrypath.failed_sync_work(schema, detailed_opts),
          row when not is_nil(row) <- Enum.find(rows, &(to_string(&1.id) == to_string(source_id))),
          recovery when not is_nil(recovery) <- Scrypath.Operator.FailedWork.recovery_action(row),
          payload when is_map(payload) <- get_in(recovery.reference, [:payload]) do
@@ -1625,6 +1629,9 @@ defmodule ScrypathOpsWeb.SyncDriftLive do
   defp unobserved_queue_copy(:manual),
     do:
       "Manual sync: your app sends changes when it calls Scrypath, so there's no queue to check."
+
+  defp unobserved_queue_copy(:oban),
+    do: "The Oban queue was not read, so waiting and failed jobs are unknown."
 
   defp unobserved_queue_copy(_mode), do: "This sync mode has no queue to check."
 
