@@ -28,9 +28,9 @@ mix scrypath.status MyApp.Blog.Post --backend meilisearch --sync-mode oban --ind
 
 Use it when you need a quick read on backend pending work, backend failures, last successful visibility, and queue backlog in `:oban` mode.
 
-The backend lines come from the [Meilisearch task history](sync-modes-and-visibility.md#backend-task-history), read one status at a time. A `Backend history:` line always follows the counts:
+The backend lines come from the [Meilisearch task history](sync-modes-and-visibility.md#backend-task-history) of document additions and deletions, read one status at a time. A `Backend history:` line always follows the counts:
 
-- `Backend history: complete` means every task Meilisearch still retains for the index was read.
+- `Backend history: complete` means every such task Meilisearch still retains for the index was read.
 - `Backend history: partial (read the newest N tasks of each status)` means older tasks were left out. This is normal on a busy index and does not mean something is wrong.
 - A cut list prints its count as `1000+`. When the history is partial but neither the pending nor the failed list was cut, the line ends with `; pending and failed lists are complete`.
 
@@ -99,7 +99,7 @@ An id is unique only within its source, so a Meilisearch task and an Oban job ca
 mix scrypath.reconcile MyApp.Blog.Post --backend meilisearch --sync-mode oban --index-prefix tenant
 ```
 
-By default it is report-first. It prints drift signals, failed-work count, a **`Failed work by class:`** rollup aligned with the same rows, recommended actions, and target-index visibility when a rebuild is in progress. It prints the same `Backend history:` line as `mix scrypath.status`. When the count is a lower bound because a list was cut, its line reads `Failed work: N+`.
+By default it is report-first. It prints drift signals, failed-work count, a **`Failed work by class:`** rollup aligned with the same rows, recommended actions, and target-index visibility when a rebuild is in progress. It prints the same `Backend history:` line as `mix scrypath.status`. When older failed or cancelled Meilisearch tasks, or failed or retrying jobs, were left out, the count line reads `Failed work: N+`.
 
 To mutate, request one explicit action from the report:
 
@@ -137,7 +137,7 @@ The task history behavior below needs Scrypath 0.4.0 or later.
 
 - **A long task history no longer fails.** Earlier versions returned `{:error, {:task_history_truncated, _}}` from status, failed-work and reconcile calls once an index had more than 1,000 tasks. That error is gone, and the calls succeed.
 - **`task_history_limit` is now per status.** It keeps the newest N tasks of each status (default 1,000), not N tasks in total.
-- **Results say when they are partial.** `status.backend` has `truncated?` and `truncated_lists`, and the detailed failed-work result has a `backend` map with the same two keys. The plain failed list carries no marker. Mix tasks add a `Backend history:` line, print a cut count as `1000+`, and `mix scrypath.failed --json` adds a `backend` object. `mix scrypath.reconcile` prints `Failed work: N+` in place of `Failed work count:` when the count is a lower bound.
+- **Results say when they are partial.** `status.backend` has `truncated?` and `truncated_lists`, and the detailed failed-work result has a `backend` map with the same two keys. The plain failed list carries no marker. Mix tasks add a `Backend history:` line, print a cut count as `1000+`, and `mix scrypath.failed --json` adds a `backend` object. `mix scrypath.reconcile` prints `Failed work: N+` in place of `Failed work count:` when a failed list was cut.
 - **New error for hidden history.** An API key that cannot see the index's task history now returns `{:error, {:task_history_not_visible, %{index_uid: uid}}}`. Earlier versions showed an empty history. Give the key the schema's index, and for reconcile also `<index>__reindex`, or an index pattern that covers both.
 
 The queue changes in the same release are in [Sync modes and visibility](sync-modes-and-visibility.md#what-status-and-failed-work-read).

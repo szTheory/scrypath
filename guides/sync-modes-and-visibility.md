@@ -54,7 +54,7 @@ Scrypath dedupes the ids and documents you pass and sends them in chunks of at m
 
 ## Backend task history
 
-In every sync mode, `Scrypath.sync_status/2`, `Scrypath.failed_sync_work/2`, `Scrypath.reconcile_sync/2` and the Mix tasks that wrap them read the Meilisearch task history for the schema's index. They read one status at a time, newest first: unfinished tasks (`enqueued` and `processing`), then `failed`, `canceled` and `succeeded`, at most 1,000 of each. `task_history_limit:` (in Mix, `--task-history-limit`) changes that number. A long run of successful or cancelled tasks never pushes a failure out of the read.
+In every sync mode, `Scrypath.sync_status/2`, `Scrypath.failed_sync_work/2`, `Scrypath.reconcile_sync/2` and the Mix tasks that wrap them read the Meilisearch task history for the schema's index. Status and failed work cover document additions and deletions. Tasks are read one status at a time, newest first: unfinished tasks (`enqueued` and `processing`), then `failed`, `canceled` and `succeeded`, at most 1,000 of each. `task_history_limit:` (in Mix, `--task-history-limit`) changes that number. A long run of successful or cancelled tasks never pushes a failure out of the read.
 
 A read that leaves older tasks out is not an error. It is marked:
 
