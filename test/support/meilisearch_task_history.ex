@@ -26,11 +26,17 @@ defmodule Scrypath.TestSupport.MeilisearchTaskHistory do
     limit = Keyword.get(filters, :limit, 20)
     from = Keyword.get(filters, :from)
 
+    wanted = [
+      {"indexUid", Keyword.get(filters, :index_uids)},
+      {"type", Keyword.get(filters, :types)},
+      {"status", statuses(filters)}
+    ]
+
     matching =
       tasks
-      |> Enum.filter(&matches?(&1["indexUid"], Keyword.get(filters, :index_uids)))
-      |> Enum.filter(&matches?(&1["type"], Keyword.get(filters, :types)))
-      |> Enum.filter(&matches?(&1["status"], statuses(filters)))
+      |> Enum.filter(fn task ->
+        Enum.all?(wanted, fn {key, allowed} -> matches?(task[key], allowed) end)
+      end)
       |> Enum.sort_by(& &1["uid"], :desc)
 
     remaining = if from, do: Enum.filter(matching, &(&1["uid"] <= from)), else: matching
