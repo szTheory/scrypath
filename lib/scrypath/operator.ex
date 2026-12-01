@@ -47,12 +47,13 @@ defmodule Scrypath.Operator do
     end
   end
 
-  defp failed_sync_work_result(%{rows: rows, queue: queue}, true, _mode) do
+  defp failed_sync_work_result(%{rows: rows} = found, true, _mode) do
     {:ok,
      %FailedSyncWorkInspection{
        entries: rows,
        counts: FailedWork.reason_class_counts(rows),
-       queue: queue
+       backend: found.backend,
+       queue: found.queue
      }}
   end
 

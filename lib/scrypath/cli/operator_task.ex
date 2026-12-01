@@ -1,12 +1,17 @@
 defmodule Scrypath.CLI.OperatorTask do
   @moduledoc false
 
+  alias Scrypath.Meilisearch.Tasks
   alias Scrypath.Operator.FailedWork
   alias Scrypath.Operator.ReasonClassCounts
   alias Scrypath.Operator.Reconcile
   alias Scrypath.Operator.RecoveryAction
   alias Scrypath.Operator.State
   alias Scrypath.Operator.Status
+
+  # Ends a partial-history line when none of the printed lists was cut.
+  @status_lists_complete "; pending and failed lists are complete"
+  @failed_list_complete "; every failed task was read"
 
   @runtime_keys [
     :backend,
@@ -143,26 +148,34 @@ defmodule Scrypath.CLI.OperatorTask do
     end
   end
 
-  def render_status(%Status{} = status) do
+  @doc false
+  # The `history_limit:` the renderers print, for the options a task reads history with.
+  def history_limit_opt(operator_opts), do: [history_limit: Tasks.history_limit(operator_opts)]
+
+  def render_status(%Status{} = status, opts \\ []) do
     ([
        "Schema: #{inspect(status.schema)}",
        "Mode: #{status.mode}",
        "Index: #{status.index}",
-       "Backend pending: #{length(status.backend.pending)}",
-       "Backend failed: #{length(status.backend.failed)}",
-       "Backend last succeeded: #{format_state(status.backend.last_succeeded)}"
+       "Backend pending: #{list_count(status.backend, :pending)}",
+       "Backend failed: #{list_count(status.backend, :failed)}",
+       "Backend last succeeded: #{format_state(status.backend.last_succeeded)}",
+       backend_history_line(status.backend, opts, @status_lists_complete)
      ] ++ queue_status_lines(status))
     |> Enum.join("\n")
   end
 
   def render_failed_work(schema, failed_work, opts \\ []) do
     include_summary? = Keyword.get(opts, :include_class_summary, true)
+    backend = Keyword.get(opts, :backend, %{})
+    queue = Keyword.get(opts, :queue)
 
     header =
       [
         "Schema: #{inspect(schema)}",
-        "Failed work: #{length(failed_work)}"
-      ] ++ queue_observation_lines(Keyword.get(opts, :queue))
+        "Failed work: #{failed_work_count(failed_work, backend, queue)}",
+        backend_history_line(backend, opts, @failed_list_complete)
+      ] ++ queue_observation_lines(queue)
 
     rollup =
       if include_summary? and failed_work != [] do
@@ -180,13 +193,13 @@ defmodule Scrypath.CLI.OperatorTask do
   end
 
   @doc false
-  def failed_work_cli_json(schema, failed_work, queue) when is_list(failed_work) do
+  def failed_work_cli_json(schema, failed_work, backend, queue) when is_list(failed_work) do
     failed_work
-    |> failed_work_public_map(schema, queue)
+    |> failed_work_public_map(schema, backend, queue)
     |> Jason.encode!()
   end
 
-  defp failed_work_public_map(failed_work, schema, queue) do
+  defp failed_work_public_map(failed_work, schema, backend, queue) do
     counts = FailedWork.reason_class_counts(failed_work)
 
     %{
@@ -197,7 +210,15 @@ defmodule Scrypath.CLI.OperatorTask do
         "total" => counts.total,
         "by_class" => reason_class_counts_to_string_map(counts)
       },
+      "backend" => backend_public_map(backend),
       "queue" => queue_public_map(queue)
+    }
+  end
+
+  defp backend_public_map(backend) do
+    %{
+      "truncated" => backend.truncated?,
+      "truncated_lists" => Enum.map(backend.truncated_lists, &Atom.to_string/1)
     }
   end
 
@@ -250,7 +271,7 @@ defmodule Scrypath.CLI.OperatorTask do
     |> Enum.join("\n")
   end
 
-  def render_reconcile_report(%Reconcile{} = report) do
+  def render_reconcile_report(%Reconcile{} = report, opts \\ []) do
     retry_ids =
       report.failed_work
       |> Enum.filter(&match?(%RecoveryAction{}, FailedWork.recovery_action(&1)))
@@ -271,7 +292,8 @@ defmodule Scrypath.CLI.OperatorTask do
        "Mode: #{report.mode}",
        "Index: #{report.index}",
        "Drift signals: #{format_list(report.drift_signals)}",
-       "Failed work count: #{length(report.failed_work)}"
+       reconcile_failed_work_line(report),
+       backend_history_line(report.status.backend, opts, @status_lists_complete)
      ] ++
        queue_observation_lines(report.status.queue) ++
        rollup ++
@@ -377,9 +399,9 @@ defmodule Scrypath.CLI.OperatorTask do
   defp queue_status_lines(%Status{mode: mode, queue: queue}) do
     [
       queue_observed_line(queue),
-      "Queue pending: #{queue_count(queue, :pending)}",
-      "Queue retrying: #{queue_count(queue, :retrying)}",
-      "Queue failed: #{queue_count(queue, :failed)}",
+      "Queue pending: #{list_count(queue, :pending)}",
+      "Queue retrying: #{list_count(queue, :retrying)}",
+      "Queue failed: #{list_count(queue, :failed)}",
       "Queue last succeeded: #{format_queue_success(queue)}"
     ] ++ if(mode == :oban, do: queue_history_lines(queue), else: [])
   end
@@ -402,10 +424,41 @@ defmodule Scrypath.CLI.OperatorTask do
 
   defp queue_history_lines(_queue), do: []
 
-  # A cut list holds only the newest jobs, so its length is a lower bound.
-  defp queue_count(queue, list) do
-    count = length(Map.fetch!(queue, list))
-    if list in Map.get(queue, :truncated_lists, []), do: "#{count}+", else: "#{count}"
+  # A cut list holds only the newest entries, so its length is a lower bound.
+  defp list_count(section, list) do
+    count = length(Map.fetch!(section, list))
+    if list in Map.get(section, :truncated_lists, []), do: "#{count}+", else: "#{count}"
+  end
+
+  # Failed work comes from the failed Meilisearch tasks and from the failed and retrying
+  # queue jobs, so a cut in any of those makes the count a lower bound.
+  defp failed_work_count(failed_work, backend, queue) do
+    cut? =
+      :failed in Map.get(backend, :truncated_lists, []) or
+        Enum.any?([:failed, :retrying], &(&1 in Map.get(queue || %{}, :truncated_lists, [])))
+
+    if cut?, do: "#{length(failed_work)}+", else: "#{length(failed_work)}"
+  end
+
+  defp reconcile_failed_work_line(%Reconcile{} = report) do
+    count = failed_work_count(report.failed_work, report.status.backend, report.status.queue)
+
+    if String.ends_with?(count, "+"),
+      do: "Failed work: #{count}",
+      else: "Failed work count: #{count}"
+  end
+
+  # Printed every time, so that a script can rely on it. A partial history is normal on a
+  # busy index.
+  defp backend_history_line(backend, opts, complete_note) do
+    if Map.get(backend, :truncated?, false) do
+      limit = Keyword.get_lazy(opts, :history_limit, fn -> Tasks.history_limit([]) end)
+      note = if Map.get(backend, :truncated_lists, []) == [], do: complete_note, else: ""
+
+      "Backend history: partial (read the newest #{limit} tasks of each status)#{note}"
+    else
+      "Backend history: complete"
+    end
   end
 
   # With a partial history, no success found does not mean there was none.
@@ -430,6 +483,11 @@ defmodule Scrypath.CLI.OperatorTask do
   defp queue_reason_text(reason), do: to_string(reason)
 
   defp format_reason(:index_not_found), do: "index not found"
+
+  defp format_reason({:task_history_not_visible, %{index_uid: uid}}) do
+    "the API key cannot see the task history of index #{uid}; " <>
+      "use a key whose indexes include it"
+  end
 
   defp format_reason({:oban_queue_not_observed, reason}),
     do: "the Oban queue was not read#{reason_suffix(reason)}"

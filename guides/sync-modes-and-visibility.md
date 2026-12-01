@@ -52,6 +52,29 @@ Scrypath dedupes the ids and documents you pass and sends them in chunks of at m
 
 `:inline`, `:oban`, and `:manual` all move records along this same chain; they differ in **where your app usually observes progress**—before the caller returns, after durable enqueue, or only after you take the next manual step—not in the underlying lifecycle vocabulary. See the per-mode sections below for the exact return semantics and recovery posture.
 
+## Backend task history
+
+In every sync mode, `Scrypath.sync_status/2`, `Scrypath.failed_sync_work/2`, `Scrypath.reconcile_sync/2` and the Mix tasks that wrap them read the Meilisearch task history for the schema's index. They read one status at a time, newest first: unfinished tasks (`enqueued` and `processing`), then `failed`, `canceled` and `succeeded`, at most 1,000 of each. `task_history_limit:` (in Mix, `--task-history-limit`) changes that number. A long run of successful or cancelled tasks never pushes a failure out of the read.
+
+A read that leaves older tasks out is not an error. It is marked:
+
+| Where | Marker |
+|---|---|
+| `Scrypath.sync_status/2`, and `status` inside a reconcile report | `status.backend.truncated?`, with `truncated_lists` naming `:pending` or `:failed` |
+| `Scrypath.failed_sync_work/2` with `reason_class_counts: true` | `backend.truncated?`, with `truncated_lists` of `[]` or `[:failed]` |
+| Mix tasks | `Backend history: partial (...)`, and a cut count printed as `1000+` |
+
+How to read it:
+
+- Partial is normal on a live index: once it holds more than 1,000 succeeded tasks, every read is partial. It does not mean something is wrong.
+- A list that is not named in `truncated_lists` is complete, even when it is empty. A named list holds only the newest tasks.
+- The plain `Scrypath.failed_sync_work/2` list carries no marker. An empty plain list still means the failed tasks were read in full.
+- "Complete" means complete within the tasks Meilisearch still retains.
+- Swapping two indexes moves each index's task history to the other name.
+- An API key scoped to some indexes must include the schema's index. `Scrypath.reconcile_sync/2` also reads the history of `<index>__reindex` (or of the `target_index:` you pass), so the key must cover that name too once it has tasks. A key that cannot see a history gets `{:error, {:task_history_not_visible, %{index_uid: uid}}}` instead of an empty one.
+
+Upgrading from an earlier version: see the [operator Mix tasks upgrade notes](operator-mix-tasks.md#upgrading-from-0-3-21-or-earlier).
+
 ## `:inline`
 
 Use `:inline` when the write path should wait for terminal backend task success before it returns.

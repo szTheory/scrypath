@@ -14,6 +14,7 @@ The task layer accepts the same runtime options Scrypath already understands:
 - `--meilisearch-url http://127.0.0.1:7700`
 - `--oban MyApp.Oban`
 - `--oban-queue search_sync`
+- `--task-history-limit 1000` (how many Meilisearch tasks of each status to read)
 
 Keep backend-native search under `Scrypath.Meilisearch.*`. The operator tasks are for visibility and recovery, not a second search product surface.
 
@@ -26,6 +27,12 @@ mix scrypath.status MyApp.Blog.Post --backend meilisearch --sync-mode oban --ind
 ```
 
 Use it when you need a quick read on backend pending work, backend failures, last successful visibility, and queue backlog in `:oban` mode.
+
+The backend lines come from the [Meilisearch task history](sync-modes-and-visibility.md#backend-task-history), read one status at a time. A `Backend history:` line always follows the counts:
+
+- `Backend history: complete` means every task Meilisearch still retains for the index was read.
+- `Backend history: partial (read the newest N tasks of each status)` means older tasks were left out. This is normal on a busy index and does not mean something is wrong.
+- A cut list prints its count as `1000+`. When the history is partial but neither the pending nor the failed list was cut, the line ends with `; pending and failed lists are complete`.
 
 In `:oban` mode the queue lines come from `oban_jobs`, read through the running Oban instance (see [what status and failed work read](sync-modes-and-visibility.md#what-status-and-failed-work-read)):
 
@@ -53,9 +60,15 @@ mix scrypath.failed MyApp.Blog.Post --backend meilisearch --sync-mode oban --ind
 
 **`--json`** prints a single JSON document to stdout (no `Mix` shell framing). Use **`--no-class-summary`** to hide only the rollup header when piping or grepping row lines.
 
-The task always lists the failed Meilisearch tasks. In `:oban` mode it also prints the `Queue observed:` line, so a list without queued jobs is not mistaken for a clear queue. The JSON document carries the same facts in a `queue` object beside `counts`:
+The task always lists the failed Meilisearch tasks, and prints the `Backend history:` line. When only successful, unfinished or cancelled tasks were cut, a partial line ends with `; every failed task was read`. When the failed list itself was cut, the count prints as `Failed work: 1000+` and the class rollup covers the listed rows only.
+
+In `:oban` mode it also prints the `Queue observed:` line, so a list without queued jobs is not mistaken for a clear queue. The JSON document carries the same facts in `backend` and `queue` objects beside `counts`:
 
 ```json
+"backend": {
+  "truncated": true,
+  "truncated_lists": []
+},
 "queue": {
   "observed": false,
   "not_observed_reason": "no_running_instance",
@@ -86,7 +99,7 @@ An id is unique only within its source, so a Meilisearch task and an Oban job ca
 mix scrypath.reconcile MyApp.Blog.Post --backend meilisearch --sync-mode oban --index-prefix tenant
 ```
 
-By default it is report-first. It prints drift signals, failed-work count, a **`Failed work by class:`** rollup aligned with the same rows, recommended actions, and target-index visibility when a rebuild is in progress.
+By default it is report-first. It prints drift signals, failed-work count, a **`Failed work by class:`** rollup aligned with the same rows, recommended actions, and target-index visibility when a rebuild is in progress. It prints the same `Backend history:` line as `mix scrypath.status`. When the count is a lower bound because a list was cut, its line reads `Failed work: N+`.
 
 To mutate, request one explicit action from the report:
 
@@ -117,6 +130,17 @@ mix scrypath.index.contract_drift MyApp.Blog.Post --json
 ```
 
 **`--json`** prints one JSON document (the `%Scrypath.Operator.IndexContractDrift.Report{}` encoding). Exit codes mirror **`mix scrypath.settings.diff`**: `0` when every dimension matches, `2` when the comparison completes with mismatches, `1` when the comparison cannot be completed. This task does not apply settings, enqueue work, or mutate documents.
+
+## Upgrading from 0.3.21 or earlier
+
+The task history behavior below needs Scrypath 0.4.0 or later.
+
+- **A long task history no longer fails.** Earlier versions returned `{:error, {:task_history_truncated, _}}` from status, failed-work and reconcile calls once an index had more than 1,000 tasks. That error is gone, and the calls succeed.
+- **`task_history_limit` is now per status.** It keeps the newest N tasks of each status (default 1,000), not N tasks in total.
+- **Results say when they are partial.** `status.backend` has `truncated?` and `truncated_lists`, and the detailed failed-work result has a `backend` map with the same two keys. The plain failed list carries no marker. Mix tasks add a `Backend history:` line, print a cut count as `1000+`, and `mix scrypath.failed --json` adds a `backend` object. `mix scrypath.reconcile` prints `Failed work: N+` in place of `Failed work count:` when the count is a lower bound.
+- **New error for hidden history.** An API key that cannot see the index's task history now returns `{:error, {:task_history_not_visible, %{index_uid: uid}}}`. Earlier versions showed an empty history. Give the key the schema's index, and for reconcile also `<index>__reindex`, or an index pattern that covers both.
+
+The queue changes in the same release are in [Sync modes and visibility](sync-modes-and-visibility.md#what-status-and-failed-work-read).
 
 ## `mix scrypath_ops.saved_searches.validate` (source checkout only, from `scrypath_ops/`; not in the Hex package)
 

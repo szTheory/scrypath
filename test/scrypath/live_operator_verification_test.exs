@@ -503,6 +503,7 @@ defmodule Scrypath.LiveOperatorVerificationTest do
                Scrypath.failed_sync_work(QueryablePost, options ++ [reason_class_counts: true])
 
       assert [%{id: ^failed_uid}] = inspection.entries
+      assert %{truncated?: true, truncated_lists: []} = inspection.backend
 
       assert {:ok, report} = Scrypath.reconcile_sync(QueryablePost, options)
       assert [%{id: ^failed_uid}] = report.failed_work

@@ -36,9 +36,15 @@ defmodule Mix.Tasks.Scrypath.Reconcile do
   end
 
   defp run_report(schema, runtime_opts, operator_opts) do
-    case Scrypath.reconcile_sync(schema, runtime_opts ++ operator_opts) do
-      {:ok, report} -> Mix.shell().info(OperatorTask.render_reconcile_report(report))
-      {:error, reason} -> OperatorTask.error!("scrypath.reconcile", reason)
+    opts = runtime_opts ++ operator_opts
+
+    case Scrypath.reconcile_sync(schema, opts) do
+      {:ok, report} ->
+        render_opts = OperatorTask.history_limit_opt(opts)
+        Mix.shell().info(OperatorTask.render_reconcile_report(report, render_opts))
+
+      {:error, reason} ->
+        OperatorTask.error!("scrypath.reconcile", reason)
     end
   end
 

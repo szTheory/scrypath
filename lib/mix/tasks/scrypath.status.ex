@@ -20,14 +20,15 @@ defmodule Mix.Tasks.Scrypath.Status do
 
     {opts, argv} = OperatorTask.parse!(args)
     schema = OperatorTask.schema_from_argv!(argv)
+    history_opts = OperatorTask.task_history_opt(opts) ++ OperatorTask.test_operator_opts()
 
-    case Scrypath.sync_status(
-           schema,
-           OperatorTask.runtime_opts(opts) ++
-             OperatorTask.task_history_opt(opts) ++ OperatorTask.test_operator_opts()
-         ) do
-      {:ok, status} -> Mix.shell().info(OperatorTask.render_status(status))
-      {:error, reason} -> OperatorTask.error!("scrypath.status", reason)
+    case Scrypath.sync_status(schema, OperatorTask.runtime_opts(opts) ++ history_opts) do
+      {:ok, status} ->
+        render_opts = OperatorTask.history_limit_opt(history_opts)
+        Mix.shell().info(OperatorTask.render_status(status, render_opts))
+
+      {:error, reason} ->
+        OperatorTask.error!("scrypath.status", reason)
     end
   end
 end

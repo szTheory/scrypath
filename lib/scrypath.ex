@@ -565,7 +565,23 @@ defmodule Scrypath do
   The rows are the newest failed Meilisearch tasks for the schema's index and, in
   `:oban` mode, the schema's retrying, cancelled and discarded jobs read from
   `oban_jobs` through the running Oban instance. An empty list means none were
-  found at read time. A long history is cut to the newest rows.
+  found at read time.
+
+  ## Long task histories
+
+  Meilisearch tasks are read one status at a time, and the list holds at most the
+  newest 1,000 failed ones (`task_history_limit:` changes that limit, which applies
+  to each status). A long run of successful or cancelled tasks therefore never
+  hides a failure, and a long history is not an error. The plain list carries no
+  flag: an empty plain list means no failed task was found and the failed tasks
+  were read in full, within what Meilisearch still retains. Use
+  `reason_class_counts: true` to learn whether anything was left out.
+
+  A key that cannot see the index's task history returns
+  `{:error, {:task_history_not_visible, %{index_uid: uid}}}` instead of an empty
+  list.
+
+  ## Queue observation
 
   In `:oban` mode the plain list is returned only when the queue was read.
   Otherwise the call returns `{:error, {:oban_queue_not_observed, reason}}`, even
@@ -583,8 +599,11 @@ defmodule Scrypath do
   The default remains **`{:ok, [FailedWork.t()]}`** when this option is omitted.
 
   Use this form when you need the Meilisearch rows although the queue was not
-  read, or need to know whether a list was cut: its **`queue`** map carries
-  `observed?`, `not_observed_reason`, `truncated?` and `truncated_lists`.
+  read, or need to know what was cut. Its **`backend`** map carries `truncated?`
+  (older tasks of some status were not read, which is normal on a busy index) and
+  `truncated_lists` (`[:failed]` when older failed tasks were left out, otherwise
+  `[]`). Its **`queue`** map carries `observed?`, `not_observed_reason`,
+  `truncated?` and `truncated_lists`.
   """
   @spec failed_sync_work(module(), keyword()) ::
           {:ok, [Scrypath.Operator.FailedWork.t()]}
@@ -605,7 +624,9 @@ defmodule Scrypath do
 
   @doc """
   Report-first reconciliation for a schema (sync visibility, failed work, drift
-  signals, and suggested recovery actions).
+  signals, and suggested recovery actions). A long task history does not fail the
+  report; `status.backend` says when it was cut (see `sync_status/2` results in
+  `Scrypath.Operator.Status`).
 
   ## Index contract drift
 

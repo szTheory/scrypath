@@ -6,6 +6,22 @@ defmodule Scrypath.Operator.FailedSyncWorkInspection do
   `entries` is the same row list used to compute `counts`, so triage views stay
   consistent with the rollup totals.
 
+  ## Backend history
+
+  `backend` says what the Meilisearch task history read left out. The read takes
+  the newest tasks of each status, at most 1,000 failed ones
+  (`task_history_limit:` changes the number).
+
+  - `truncated?` — true when older tasks of any status were not read. This is
+    normal on a busy index and does not mean something is wrong. It matches
+    `backend.truncated?` on `Scrypath.Operator.Status` for the same history.
+  - `truncated_lists` — `[:failed]` when `entries` holds only the newest failed
+    Meilisearch tasks, so the counts are lower bounds; otherwise `[]`, and every
+    failed task Meilisearch still retains is in `entries`. Cancelled tasks are not
+    failed work and do not count here.
+
+  A struct built by hand defaults to a complete history.
+
   ## Queue observation
 
   `queue` says what the Oban queue read observed, with the same keys as the queue
@@ -24,8 +40,11 @@ defmodule Scrypath.Operator.FailedSyncWorkInspection do
   defstruct [
     :entries,
     :counts,
+    backend: %{truncated?: false, truncated_lists: []},
     queue: %{observed?: true, not_observed_reason: nil, truncated?: false, truncated_lists: []}
   ]
+
+  @type backend :: %{truncated?: boolean(), truncated_lists: [:failed]}
 
   @type queue :: %{
           observed?: boolean(),
@@ -37,6 +56,7 @@ defmodule Scrypath.Operator.FailedSyncWorkInspection do
   @type t :: %__MODULE__{
           entries: [FailedWork.t()],
           counts: ReasonClassCounts.t(),
+          backend: backend(),
           queue: queue()
         }
 end

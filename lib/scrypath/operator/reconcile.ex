@@ -7,6 +7,11 @@ defmodule Scrypath.Operator.Reconcile do
   pileup counts (`failed_work_counts`) use the same taxonomy as `FailedWork` rows
   for triage at a glance.
 
+  A long Meilisearch task history does not fail the report.
+  `status.backend.truncated?` says that older tasks were not read; when
+  `status.backend.truncated_lists` names `:failed`, `failed_work` may hold only
+  the newest failures and `failed_work_counts` may be a lower bound.
+
   When `include_index_contract_drift: true` is passed in operator options,
   `index_contract_drift` is populated from the same builder as
   `Scrypath.index_contract_drift/2`, adding one live `get_settings` read. If that
@@ -125,13 +130,15 @@ defmodule Scrypath.Operator.Reconcile do
   defp reindex_visibility(config, operator_opts, live_index, target_index) do
     case Config.fetch_backend!(config) do
       Scrypath.Meilisearch ->
-        case Tasks.list_index_tasks(
-               target_index,
-               Keyword.merge(
-                 config,
-                 Keyword.take(operator_opts, [:meilisearch_tasks, :task_history_limit])
-               )
-             ) do
+        # Visibility depends only on which statuses are present and on the newest uid, so a
+        # limit of one task per status gives the same answer at any history size.
+        # `task_history_limit` does not apply here, and these reads are not reported as cut.
+        target_config =
+          config
+          |> Keyword.merge(Keyword.take(operator_opts, [:meilisearch_tasks]))
+          |> Keyword.put(:task_history_limit, 1)
+
+        case Tasks.list_index_tasks(target_index, target_config) do
           {:ok, tasks} ->
             {:ok, summarize_reindex(tasks, live_index, target_index)}
 

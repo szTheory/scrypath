@@ -136,14 +136,14 @@ defmodule Scrypath.Operator.FailedWork do
   end
 
   @doc false
-  # The rows together with what the queue read observed.
+  # The rows together with what the task history read and the queue read observed.
   @spec fetch(module(), keyword(), keyword()) ::
-          {:ok, %{rows: [t()], queue: map()}} | {:error, term()}
+          {:ok, %{rows: [t()], backend: map(), queue: map()}} | {:error, term()}
   def fetch(schema_module, config, operator_opts) do
-    with {:ok, %{backend_tasks: backend_tasks, queue: queue}} <-
+    with {:ok, %{history: history, queue: queue}} <-
            Retrieval.fetch(schema_module, config, operator_opts) do
       rows =
-        backend_tasks
+        history.tasks
         |> Enum.filter(&(&1.state == :failed))
         |> Enum.map(&build_backend_row(schema_module, config, &1))
         |> Kernel.++(
@@ -154,8 +154,21 @@ defmodule Scrypath.Operator.FailedWork do
 
       Enum.each(rows, &Telemetry.emit/1)
 
-      {:ok, %{rows: rows, queue: Map.delete(queue, :jobs)}}
+      {:ok,
+       %{
+         rows: rows,
+         backend: backend_observation(history.cut_windows),
+         queue: Map.delete(queue, :jobs)
+       }}
     end
+  end
+
+  # Cancelled tasks are not failed work, so only a cut failed window leaves rows out.
+  defp backend_observation(cut_windows) do
+    %{
+      truncated?: cut_windows != [],
+      truncated_lists: if(:failed in cut_windows, do: [:failed], else: [])
+    }
   end
 
   @spec recovery_action(t()) :: RecoveryAction.t() | nil

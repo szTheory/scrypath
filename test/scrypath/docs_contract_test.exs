@@ -610,6 +610,28 @@ defmodule Scrypath.DocsContractTest do
     ])
   end
 
+  test "the operator guides bound a partial task history and own its upgrade note" do
+    assert_contains_all(@guides["guides/operator-mix-tasks.md"], [
+      "## Upgrading from 0.3.21 or earlier",
+      "0.4.0 or later",
+      "`task_history_limit` is now per status",
+      "{:error, {:task_history_truncated, _}}",
+      "{:task_history_not_visible, %{index_uid: uid}}",
+      "Backend history: complete",
+      "Backend history: partial (read the newest N tasks of each status)",
+      "\"backend\": {"
+    ])
+
+    assert_contains_all(@guides["guides/sync-modes-and-visibility.md"], [
+      "## Backend task history",
+      "does not mean something is wrong",
+      "within the tasks Meilisearch still retains",
+      "Swapping two indexes moves each index's task history",
+      "must include the schema's index",
+      "{:task_history_not_visible, %{index_uid: uid}}"
+    ])
+  end
+
   test "ARCHITECTURE preserves the operational semantics contract" do
     assert_contains_all(@architecture, [
       "create target -> apply settings -> backfill -> optional cutover",
