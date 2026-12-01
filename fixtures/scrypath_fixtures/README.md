@@ -70,7 +70,7 @@ Two Logistify variations cover what a task history read can answer. Both are str
 
 The fake client filters by `statuses` before it counts `total`, as the server does.
 
-Findings F1 to F4, found while building this project, are written up in [`196-FINDINGS.md`](../../.planning/milestones/v1.49-phases/196-fixtures-and-three-adopters/196-FINDINGS.md). F1 (task history over 1,000 failed the calls) is fixed; the others are not fixed here.
+Findings F1 to F4, found while building this project, are written up in [`196-FINDINGS.md`](../../.planning/milestones/v1.49-phases/196-fixtures-and-three-adopters/196-FINDINGS.md). F1 (task history over 1,000 failed the calls) and F4 (a schema's `sortable:` list was not sent) are fixed in the library; F2 and F3 are open.
 
 ## Bulk data and the golden digest
 
