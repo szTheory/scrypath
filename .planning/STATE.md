@@ -4,18 +4,18 @@ milestone: v1.50
 milestone_name: Adopter-ready
 current_phase: 199
 current_phase_name: Documented path works
-status: executing
-stopped_at: Completed 199-04-PLAN.md
-last_updated: "2026-12-01T05:44:11.512Z"
+status: verifying
+stopped_at: Completed 199-05-PLAN.md
+last_updated: "2026-12-01T18:12:19.119Z"
 last_activity: 2026-12-01
-last_activity_desc: Completed 199-04 (reindex, promotion and primary key)
-state_head: 9a0a2a72bd0a49eb62daeefa5fdf1458e22dcaf0
+last_activity_desc: Completed 199-05 (0.4.0 published and verified; release point 1)
+state_head: 547418477f0e219c8087740b30c2a22f66c26ead
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 5
-  completed_plans: 4
-  percent: 80
+  completed_plans: 5
+  percent: 100
 ---
 
 # Project State
@@ -25,16 +25,16 @@ progress:
 See [PROJECT](PROJECT.md), updated 2026-11-25.
 
 **Core value:** Make search indexing feel native to Ecto and ergonomic for Phoenix teams without hiding the operational realities of keeping search in sync.
-**Current focus:** v1.50 Adopter-ready; Phase 199 (the documented path works), plan 4 of 5 done.
+**Current focus:** v1.50 Adopter-ready; Phase 199 (the documented path works), all 5 plans done and 0.4.0 released; phase verification is next.
 
 ## Current Position
 
 Phase: 199 (Documented path works) — EXECUTING
 Plan: 5 of 5
-Status: Executing Phase 199; 199-05 is next
-Last activity: 2026-12-01 — Completed 199-04 (reindex, promotion and primary key)
+Status: Phase 199 plans done; ready for phase verification (the phase is not marked complete)
+Last activity: 2026-12-01 — Completed 199-05 (0.4.0 published and verified; release point 1)
 
-Progress: [████████░░] 80%
+Progress: [██████████] 100% of Phase 199's plans; 0 of 3 phases complete
 
 ## Performance Metrics
 
@@ -62,6 +62,7 @@ Progress: [████████░░] 80%
 | Phase 199 P02 | 55 min | 4 tasks | 35 files |
 | Phase 199 P03 | 59 min | 3 tasks | 44 files |
 | Phase 199 P04 | 48 min | 4 tasks | 45 files |
+| Phase 199 P05 | 180 min | 3 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -115,6 +116,10 @@ Full decision log lives in PROJECT.md, [V1.46-PREP.md](research/brand-and-catalo
 - [Phase 199]: 199-04: managed reindex creates a missing live index and removes an older leftover through a claim; every write names the document id as primary key (on the branch, not released)
 - [Phase 199]: 199-04: reconcile decides cutover by index age and never recommends a reindex; ScrypathOps blocks promoting an index not newer than live and promotion while the Oban queue is unread
 - [Phase 199]: 199-04: finding N6 (not fixed, needs a scope yes, best decided before release point 1): a key limited to specific indexes cannot read a swap task, so reindex with cutover reports an error although the swap ran; guides say to use a key whose index list is *
+- [Phase 199]: 199-05: the maintainer said publish on 2026-12-01; 0.4.0 is on Hex and passed release verification and the keyed Hex smoke (release point 1 met). Starting the retained preview is unanswered, and no finding got a scope yes (N15 open)
+- [Phase 199]: 199-05: FLOW-01 to FLOW-04 stay unchecked in REQUIREMENTS.md as standing rules for every phase; the FLOW-04 milestone-end review comes after Phase 201
+- [Phase 199]: 199-05: hexdocs.pm now redirects, so check HexDocs pages with curl -L; the HexDocs step of verify.release_publish cannot fail (finding N25, not fixed)
+- [Phase 199]: 199-05: the mounted lane is marginal against its 900 s budget; recommended 1200 s for that job in the next CI change (CI ledger finding 37), not applied
 
 ### Pending Todos
 
@@ -126,11 +131,12 @@ Full decision log lives in PROJECT.md, [V1.46-PREP.md](research/brand-and-catalo
 
 None blocking. Standing conditions (not blockers):
 
-- `deep-quality` is an advisory red: the known cloak and cloak_ecto cause through optional sigra, plus the retired sigra 1.20.0 release, both in `scrypath_ops` only. The other three dependency graphs are clean. The audit stays fail-closed with no exception.
+- `deep-quality` is an advisory red: the known cloak and cloak_ecto cause through optional sigra, plus the retired sigra 1.20.0 release, both in `scrypath_ops` only. Since 2026-12-01 the audit also reports ten `mdex` advisories in `scrypath_ops` ([CI ledger](reference/CI-EFFICIENCY.md) finding 36). The other three dependency graphs are clean. The audit stays fail-closed with no exception.
 - The retained UI preview (`.planning/UI-PREVIEW.json`) records pre-squash commits; refresh to current main before the first phase that needs rendered ops evidence (expected v1.48). v1.47's checks do not need it.
 - Housekeeping before v1.48 (2026-11-21): #157 fixed the axe `label-content-name-mismatch` markup (command hint and timestamp copy buttons now take their accessible name from visible text), the vacuous `operator.spec.ts` regex and two unqualified doc lines; #158 fixed the README HexDocs self-links. Dependabot #129 (axe 4.14.0, verified green locally on a merge with #157), #150 and #151 merge one at a time on green.
 - Unrelated dirty `.planning/config.json` and `.planning/state.json` edits stay out of owned commits.
-- v1.50 release points: the run stops after Phase 199 and inside Phase 201 for the maintainer's explicit yes to a Hex release; Phase 200 does not start until release point 1 is published and verified (or Phase 199 shipped nothing).
+- v1.50 release points: the run stops after Phase 199 and inside Phase 201 for the maintainer's explicit yes to a Hex release; Phase 200 does not start until release point 1 is published and verified (or Phase 199 shipped nothing). Release point 1 was met on 2026-12-01: 0.4.0 is published and verified.
+- `ecommerce-mounted (required)` is marginal against its 900 s budget and failed `main` once on 2026-12-01 with a passing browser proof ([CI ledger](reference/CI-EFFICIENCY.md) findings 34 and 37).
 
 ## Carried forward from v1.45
 
@@ -151,12 +157,15 @@ Four v1.49 verification overrides were chosen by the maintainer on 2026-11-25 (1
 
 ## Session Continuity
 
-Last session: 2026-12-01T05:44:11.493Z
-Stopped at: Completed 199-04-PLAN.md
-Acting next: execute 199-05; the maintainer has the release decision there, and finding N6 in 199-FINDINGS.md (a key limited to specific indexes cannot confirm a swap) is worth a scope yes or no before it
-Resume file: .planning/phases/199-documented-path-works/199-05-PLAN.md
-Work location: main checkout, branch gsd/phase-199-documented-path-works (local, not pushed); no new worktrees
+Last session: 2026-12-01T18:12:19.100Z
+Stopped at: Completed 199-05-PLAN.md
+
+Acting next: verify Phase 199. Waiting on the maintainer: whether the retained preview may be started (it deletes three old discarded jobs), and a scope yes or no for finding N15 in 199-FINDINGS.md
+
+Resume file: None
+
+Work location: main checkout, branch gsd/phase-199-close (records go to main through the planning-only follow-up pull request); no new worktrees
 
 ## Operator Next Steps
 
-- Execute Phase 199 with /gsd-execute-phase 199
+- Verify Phase 199, then start Phase 200 with /gsd-discuss-phase 200

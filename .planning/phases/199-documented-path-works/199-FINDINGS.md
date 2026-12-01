@@ -98,6 +98,14 @@ task" means an operator cannot finish a job on the screen. Ranked by task impact
 | N23 | Older copy seen while reviewing, all predating the phase: "1 Meilisearch tasks failed"; "No reindex in progress.About zero-downtime reindexing" with no space; "Task 991 The backend accepted this swap" with no punctuation. | low | no | `search_health` screen story; captures `test-html/sync_drift.caught_up`, `sync_drift.promotion_accepted` | recorded. Revisit at the milestone-end review |
 | N24 | The component catalog does not serve the sidebar wordmark (`/ops/images/...` answers 404), so screen stories show an empty logo area. The test-rendered captures show the wordmark. | low: review tool only | no | screen story captures; a request to the running catalog | recorded. Revisit with the next catalog change |
 
+## Found during the 199-05 release
+
+Recorded only. None has a scope yes and none is fixed in Phase 199.
+
+| ID | Defect | Reproduced? | How | Disposition | Why not fixed |
+|---|---|---|---|---|---|
+| N25 | The last step of `mix verify.release_publish`, "versioned HexDocs availability", passes for a version that does not exist. It runs `curl -IfsS https://hexdocs.pm/scrypath/<version>`; hexdocs.pm now answers with HTTP 301 to `scrypath.hexdocs.pm`, and curl without `-L` counts that as success. The publish job, the recovery workflow and the daily published-release check call this task. The Hex package and consumer compile steps before it are unaffected. | yes | ran on 2026-12-01: for version 9.9.9 the command exited 0; with `-L` the target answered 404 and curl exited non-zero | recorded; 199-05 confirmed the 0.4.0 pages by hand with the redirect followed ([199-RELEASE.md](199-RELEASE.md)) | Unlisted and not introduced here: needs a scope yes. The repair is `-L` in the task, with a test that a missing version fails. Do it in the next change to release verification |
+
 ## Maintainer answers
 
 | Decision | Answer | Date |

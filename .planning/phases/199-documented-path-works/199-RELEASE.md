@@ -118,3 +118,304 @@ says "surface"; the copy rules test ran inside `verify.ops_ui`.
 | N24 | The catalog does not serve the sidebar wordmark | no (review tool only) |
 
 In-thread critique; no independent or maintainer approval is claimed.
+
+### UI-REVIEW.md route on merged main
+
+Run on 2026-12-01, after the merge and before the release decision. **The route is incomplete: the web service
+was not started and `npm run ui:review` was not run.**
+
+- Preview checkout `.claude/worktrees/ui-experience-reconciliation`, branch `ui/next`, Compose project
+  `scrypath_ecommerce`.
+- Pending local work before the refresh: the untracked
+  `examples/scrypath_ecommerce/priv/playbooks/my-search.json`; unchanged after it (SHA-256 begins
+  `3c8de6b45b9b`).
+- Fast-forward only, old HEAD `68df92433485cb1188ca4aee21ac97cb5e0b795f`, new HEAD
+  `f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4`.
+- Storybook: the running process was confirmed as this checkout's, stopped with the recorded `stop` command
+  and started with the recorded `start` command on port 4013. Its welcome page prints `main@f43f24917c93`,
+  HEAD `f43f24917c93`, dirty (the untracked file).
+- The three preview containers were already stopped before this run (exit 255, about four days earlier). Only
+  Postgres was started, to count rows, and was stopped again.
+
+| Rows | products | tenants | categories | variants | oban_jobs | saved searches | migrations |
+|---|---|---|---|---|---|---|---|
+| Before the refresh | 19 | 3 | 8 | 21 | 10 | 3 | 3 |
+| After the refresh | 19 | 3 | 8 | 21 | 10 | 3 | 3 |
+
+**Why the web service was not recreated.** The demo's own job pruner deletes finished jobs older than seven
+days (`config/config.exs`). Three of the ten jobs are discarded jobs dated 2026-11-19, so starting the
+service would delete them within about a minute and the counts could not stay equal. The plan stops the step
+on unequal counts, and the deletion cannot be undone from the running app, so the executor stopped before it.
+A `pg_dump` of the preview database was saved first, in the preview checkout at
+`examples/scrypath_ecommerce/ui-review-artifacts/2026-12-01-p199-preview-backup/` (ignored by Git).
+
+`npm run ui:preflight` on the refreshed checkout (exit 1; output condensed):
+
+```
+preview (4002): ok false
+  Review URL does not match the verified preview container's published loopback port.
+storybook: ok true  main f43f24917c93 = remote main, HEAD f43f24917c93
+pending_work: ?? examples/scrypath_ecommerce/priv/playbooks/my-search.json
+```
+
+That refusal is expected with the service stopped, and was not bypassed. There is no review run directory and
+the preview's data showed none of the changed states. All states above come from the pre-merge captures: the
+merged tree is identical to the pull request head, which differs from the captured `e5d14b5e` only under
+`.planning/`. No new finding came from this route.
+
+In-thread critique; no independent or maintainer approval is claimed.
+
+## Fix pull request
+
+[#200](https://github.com/szTheory/scrypath/pull/200), title
+`fix: make the documented search path work and report sync state truthfully`, head
+`ac21717a6b3c2f60f37692c086a20e67cd81e219`, opened 15:58 UTC. The body check passed: each override marker once,
+`Release-As: 0.4.0` last inside the block, the closing marker last in the body, no internal id.
+
+| Check on the exact head (CI run 46685482587; Website run 46685482568) | Result | Seconds |
+|---|---|---|
+| core (required) | pass | 478 |
+| package (required) | pass | 103 |
+| repository-contracts (required) | pass | 600 |
+| backend (required) | pass | 71 |
+| ecommerce-mounted (required) | pass | 923 |
+| ops-ui (path-scoped) | pass | 512 |
+| build-and-check (Website) | pass | 72 |
+| compatibility (advisory), four cells | pass | 466 to 536 |
+| phoenix-example (advisory) | pass | 86 |
+| deep-quality (advisory) | **fail**, dependency audit only; see "Open items" | 275 |
+
+Squash-merged at 16:16 UTC as `f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4`. The merged commit message carries the
+override block, and its tree is identical to the pull request head. Checks on the merged pull request: no
+non-`.planning` path differs between `lanes_sha` and the head; the body, the 57 commit messages and the added
+lines hold no home path and no local account name.
+
+## Main after the merge
+
+- CI run 46689115805 on `f43f2491`: **failed**. `ecommerce-mounted (required)` failed although its proof passed
+  (5 browser tests, "Docker verifier passed"): the verifier has one 900 second budget for image builds, tests
+  and evidence collection, the step took 864 seconds (578 on the pull request, same tree), and evidence
+  collection ran past its deadline, so cleanup reported failed. Every other required job passed. Not rerun and
+  not fixed: a fix means another merge to main, which is on hold until the release decision.
+- Website run 46689116026: build, check and deploy passed.
+- Release Please run 46689115712: opened the release pull request; its publish job was skipped.
+
+## Release pull request
+
+[#201](https://github.com/szTheory/scrypath/pull/201), title `chore(main): release scrypath 0.4.0`. The title,
+`mix.exs`, `.release-please-manifest.json` and the changelog heading read 0.4.0, and the 17 changelog bullets
+match the 17 override lines. No recovery was needed.
+
+One commit was added to the bot's `22790f4a`: `5bacb9ebe742ca6f4fb652887ddb46491adb65a6` (upgrade notes under the
+0.4.0 heading, install lines to `~> 0.4`, the two tests that pin them, and the claim owner map). It differs from
+the plan in one file. The first version of the commit, never pushed, failed the local `core` lane because
+`.planning/reference/CLAIM-OWNER-MAP.md` also pins the install line; `docs/releasing.md` does not name that file.
+The fix was folded into the same commit.
+
+| Local command on `5bacb9eb` | Result | Seconds |
+|---|---|---|
+| `mix test` on the readme, install line, docs and phase 99 contract files (on the staged tree) | 126 tests, 0 failures | |
+| `mix verify.package` | 147 tests, 0 failures | 47 |
+| `scripts/ci/pre_push.sh` | 11 passed | 58 |
+| `mix verify.core --exclude integration --exclude docs_contract` | 6 properties, 1513 tests, 0 failures (141 excluded) | 453 |
+| `mix verify.repository_contracts` | 184 tests, 0 failures | 418 |
+| `PGPORT=5434 mix verify.ops_ui` | boundary 3 tests; 2 doctests and 855 tests, 0 failures | 332 |
+
+On the first version (`a8334d14`), whose only difference is that planning file, keyed `mix verify.backend`
+passed (18 s) and the website build and 101 checks passed. Not run for this commit: the mounted lane and the CI
+Node step (the commit and the version bump touch none of their inputs beyond `mix.exs`'s version), and the
+Elixir 1.17 cells.
+
+Pushed once (17:20 UTC), which started the pull request's CI. Nothing more goes to the release branch before the
+decision, and nothing else has been merged to `main`.
+
+| Check on `5bacb9eb` (CI run 46702096681; Website run 46702096955) | Result | Seconds |
+|---|---|---|
+| core (required) | pass | 513 |
+| package (required) | pass | 175 |
+| repository-contracts (required) | pass | 600 |
+| backend (required) | pass | 122 |
+| ecommerce-mounted (required) | pass (proof step 594 s) | 929 |
+| ops-ui (path-scoped) | pass | 524 |
+| build-and-check (Website) | pass | 80 |
+| compatibility (advisory), four cells, including Elixir 1.17 | pass | 499 to 569 |
+| phoenix-example (advisory) | pass | 145 |
+| deep-quality (advisory) | **fail**, the same dependency audit findings as on #200 | 297 |
+
+Task-scoped containers, volumes and networks (`p199*`) were removed and no `p199` image is left; the 31 build
+cache records the local mounted run created were removed one by one. `docker system df` afterwards:
+
+```
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          252       49        102.1GB   57.09GB (55%)
+Containers      59        11        7.643GB   7.095GB (92%)
+Local Volumes   211       77        41.96GB   16.62GB (39%)
+Build Cache     223       0         25.41GB   16.9GB
+```
+
+The one container and volume more than at the start belong to another project. The review catalog on port 4023
+and the capture server on 4033 are stopped.
+
+## Screens changed in this phase (for the milestone-end review)
+
+ScrypathOps only (a source checkout, not part of the Hex package). Captures and gaps are under "Rendered review".
+
+| Screen | Changed states |
+|---|---|
+| Control room | no failures found while the Oban queue is unread |
+| Search health | unread queue (verdict, row, retained evidence, row errors); history the key cannot see; long history read in part; unreadable backend story |
+| Failed sync | unread queue with no rows; unreadable backend story |
+| Sync and index | unread queue in the sync check; promotion blocked because the prepared index is not newer, with the "previous data" sentence; promotion blocked because the queue is unread; "Promotion available, queue not checked" on an unsupported engine |
+| Help | zero-downtime reindexing: promote only after the call returns; the unread-queue block and its exception |
+
+## Open items for the release decision
+
+1. **A rendered-review finding blocks an operator task (N15).** Where ScrypathOps cannot read the Oban queue,
+   promotion stays disabled and nothing says how to unblock it. Fixing or documenting it is outside the approved
+   list and needs a scope yes ([D-42](199-CONTEXT.md)).
+2. **Open data hazard.** Promoting during a running reindex can put older data live. Stated in the upgrade
+   notes and drift recovery; the screen still says "Ready for promotion" (N14) and Help still says it is blocked
+   (N13).
+3. **Index-limited API keys (N6).** Shipped documented, no code fix ([D-56](199-CONTEXT.md)).
+4. **Preview route incomplete.** Starting the preview deletes three old discarded jobs (backup saved); until
+   that is agreed, `npm run ui:review` has not run on the merged code.
+5. **`main` is red** on the mounted lane's time budget ([CI ledger](../../reference/CI-EFFICIENCY.md) finding 34).
+6. **New advisories** for `mdex` in ScrypathOps development and test dependencies (finding 36). The published
+   package's dependencies audit clean.
+7. Until the decision, merge nothing to `main`, including the open Dependabot pull requests (#193 to #199): a
+   push to `main` rebuilds the release branch and can drop the upgrade notes.
+
+Other recorded, unfixed defects are in [199-FINDINGS.md](199-FINDINGS.md).
+
+## Release decision
+
+**Publish 0.4.0.** On 2026-12-01, in the main session, the maintainer replied with exactly: "publish".
+
+The question asked two separate things:
+
+| Question | Answer |
+|---|---|
+| Publish 0.4.0, or hold? | **Publish.** |
+| May the retained preview be started, which lets the demo's job pruner delete the 3 old discarded jobs? | **Not answered. Still open.** The web service stays stopped and `npm run ui:review` has not run on the merged code. |
+
+No scope yes was given for any finding, N15 included. This plan fixes none of them.
+
+Confirmed before the merge (17:45 UTC): #201 open; head `5bacb9ebe742ca6f4fb652887ddb46491adb65a6`; title
+`chore(main): release scrypath 0.4.0`; the six required checks pass on that head; `origin/main` still at
+`f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4`, so nothing was merged after #200. The advisory `deep-quality`
+check is the one red.
+
+## Published release 0.4.0
+
+#201 was squash-merged at 17:46:09 UTC with `--match-head-commit 5bacb9ebe742ca6f4fb652887ddb46491adb65a6` as
+`51fbde348f7ef55a6c9cb9f4a17dc8acd192b33c`. Its tree is identical to the pull request head. The tag
+`scrypath-v0.4.0` points at that commit and the GitHub release was published at 17:46:30 UTC.
+
+### Publish job (Release Please run 46707004076)
+
+| Job or step | Result | Seconds |
+|---|---|---|
+| `release-please` (job 142855773839) | pass | 23 |
+| `publish-hex` (job 142856067805) | **pass** | 292 |
+| step: workspace clean | pass | 90 |
+| step: release contract gate (`mix verify.package`, 147 tests, 0 failures) | pass | 114 |
+| step: Hex dry run | pass | 49 |
+| step: publish to Hex (published 17:51:11 UTC) | pass | 5 |
+| step: `mix verify.release_publish` | pass (its HexDocs step cannot fail, finding N25) | 16 |
+| step: `mix verify.release_parity` | pass | 1 |
+
+Package checksum, the same in the publish log, the Hex API and the smoke's lock file:
+`d09af38eccaea36b6bc4ba2edde89a05f8d6d423aa9a08e6b61c03628001f959`. Hex reports docs present and no
+retirement.
+
+### Local verification after publish
+
+Run from the main checkout on `gsd/phase-199-close` (`origin/main` at `51fbde34` plus planning records),
+Elixir 1.19.0 and OTP 28.5, after `git fetch --tags`.
+
+| Command | Result |
+|---|---|
+| `mix verify.release_publish 0.4.0` | exit 0 (7 s): Hex lists 0.4.0 and a throwaway consumer compiles against it. Its HexDocs step proves nothing (N25) |
+| `mix verify.release_parity 0.4.0` | exit 0: the tag and the Hex tarball agree on `lib/`, `guides/` and `docs/` |
+| `curl -fsS https://hexdocs.pm/scrypath/0.4.0/golden-path.html \| grep -c 'Apply index settings'`, as the plan wrote it | **0, exit 1**: hexdocs.pm answers 301 and curl without `-L` reads only the redirect |
+| the same with `curl -fsSL` | HTTP 200 at `https://scrypath.hexdocs.pm/0.4.0/golden-path.html`; count 1 (the section heading). The page also holds `apply_settings` and `~> 0.4` |
+| control: the same for 0.3.21 | HTTP 200, count 0 |
+| control: the same for 9.9.9 | HTTP 404 |
+| the two header images the tagged README pins on `raw.githubusercontent.com` | HTTP 200, `image/svg+xml`. The rendered hex.pm package page was not opened |
+
+### Keyed Hex smoke
+
+A fresh task-scoped `p199-meili` container (Meilisearch 1.15.2, production mode, keyed; a request without a
+key answered 401; no index before the run), then:
+
+```bash
+SMOKE_SCRYPATH=0.4.0 SCRYPATH_MEILISEARCH_URL=http://127.0.0.1:7700 \
+  SCRYPATH_MEILISEARCH_API_KEY=ci-only-throwaway-master-key \
+  elixir .planning/phases/199-documented-path-works/199-hex-smoke.exs
+```
+
+`MIX_INSTALL_DIR` was also set to a new empty directory, so nothing came from an earlier install. Exit 0 in
+8 s. Resolved from Hex: scrypath 0.4.0, ecto 3.15.0, ecto_sql 3.15.0, ecto_sqlite3 0.26.0, req 0.7.5. Last
+lines of the output:
+
+```
+scrypath 0.4.0 installed from Hex
+ordered ids: [4, 1, 2]
+sync_status: ok
+```
+
+The ids are the expected published-only, newest-first order from the golden path read out of the installed
+package. No index was left on the server. The container was then removed; no `p199` container, volume,
+network or image exists. `docker system df` afterwards:
+
+```
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          252       49        102.1GB   57.09GB (55%)
+Containers      59        11        7.64GB    7.095GB (92%)
+Local Volumes   211       77        41.96GB   16.62GB (39%)
+Build Cache     223       0         25.41GB   16.9GB
+```
+
+What this does not show: one operating system and Elixir version, SQLite in place of Postgres, one
+Meilisearch version, and only the golden path calls. The walk by a fresh consumer is Phase 200.
+
+## Main after the release merge
+
+All three workflows on `51fbde34` passed.
+
+| Run | Result | Seconds |
+|---|---|---|
+| CI 46707004258 (17:46:13 to 18:08:23 UTC) | **success** | wall 1330 |
+| core (required) | pass | 558 |
+| package (required) | pass | 189 |
+| repository-contracts (required) | pass | 604 |
+| backend (required) | pass | 106 |
+| ecommerce-mounted (required), job 142856001617 | pass | **1307** (bake 394, proof step 864) |
+| ops-ui (path-scoped) | pass | 531 |
+| compatibility (advisory), four cells | pass | 488 to 576 |
+| phoenix-example (advisory) | pass | 128 |
+| deep-quality (advisory) | **fail**, dependency audit only, the same advisory set as on #201 | 249 |
+| Website 46707004095 | build, check and deploy passed | 59 and 66 |
+| Release Please 46707004076 | passed; published 0.4.0; opened no new release pull request | 23 and 292 |
+
+`ecommerce-mounted` passed this time, but only just: the job and its proof step took the same 1307 s and
+864 s as the failed run 46689115805. The verifier itself ran about 806 s here against 863 s there, with a
+limit of 840 s. Measurements and the recommended repair (a larger limit for this job only) are in the
+[CI ledger](../../reference/CI-EFFICIENCY.md), finding 37. No workflow or budget was changed.
+
+## Open after the release
+
+1. **The preview question is unanswered.** May the retained preview's web service be started, which deletes
+   three discarded jobs dated 2026-11-19 (a database dump is saved)? Until then `npm run ui:review` has not
+   run on the merged code, and the milestone-end review has no running preview. The preview checkout and
+   storybook still serve `f43f2491`, behind `main`.
+2. **N15 has no scope yes.** Where ScrypathOps cannot read the Oban queue, promotion stays disabled with no
+   documented way out. The other findings in [199-FINDINGS.md](199-FINDINGS.md) are also unfixed, including
+   the open data hazard of promoting during a running reindex.
+3. **The release verification's HexDocs step cannot fail** (N25).
+4. **The mounted lane's time limit** (CI ledger finding 37) can turn `main` or a pull request red again.
+5. **`deep-quality` stays red**, now also for the `mdex` advisories in ScrypathOps development and test
+   dependencies (CI ledger finding 36).
+6. The hold on merging to `main` ended with the publish. Dependabot pull requests #193 to #199 were not
+   touched.
+
