@@ -305,6 +305,87 @@ defmodule Scrypath.MeilisearchTest do
                      %{"_json" => [%{"external_id" => "post-5", "title" => "Hello"}]}}
   end
 
+  describe "the primary key on document writes" do
+    setup do
+      stub = Module.concat(__MODULE__, PrimaryKeyReqStub)
+
+      Req.Test.stub(stub, fn conn ->
+        send(self(), {:query, conn.request_path, URI.query_decoder(conn.query_string)})
+        Req.Test.json(conn, %{"taskUid" => 35, "status" => "enqueued"})
+      end)
+
+      %{stub: stub}
+    end
+
+    test "every client write names the document id field, :id by default", %{stub: stub} do
+      config = [meilisearch_url: "http://localhost:7700", req_options: [plug: {Req.Test, stub}]]
+
+      assert upsert_query(config) == [{"primaryKey", "id"}]
+
+      assert upsert_query([document_id_field: :external_id] ++ config) ==
+               [{"primaryKey", "external_id"}]
+    end
+
+    test "a write through the backend names the schema's document id field", %{stub: stub} do
+      documents = [%Document{id: "post-9", data: %{title: "Hello"}, source: :fields}]
+
+      assert {:ok, _} =
+               Scrypath.Meilisearch.upsert_documents(CustomIdPost, documents,
+                 index_prefix: "tenant",
+                 meilisearch_url: "http://localhost:7700",
+                 req_options: [plug: {Req.Test, stub}]
+               )
+
+      assert_received {:query, "/indexes/tenant_custom_id_post/documents", query}
+      assert Enum.to_list(query) == [{"primaryKey", "external_id"}]
+    end
+
+    test "adopter req_options params are kept, set before or after the transport option",
+         %{stub: stub} do
+      plug = {:plug, {Req.Test, stub}}
+      params = {:params, [source: "app"]}
+
+      for req_options <- [[params, plug], [plug, params]] do
+        config = [meilisearch_url: "http://localhost:7700", req_options: req_options]
+
+        assert Enum.sort(upsert_query(config)) == [{"primaryKey", "id"}, {"source", "app"}]
+      end
+    end
+
+    test "adopter params given as a map or with string keys still reach the server",
+         %{stub: stub} do
+      for params <- [%{"source" => "app"}, %{source: "app"}, [{"source", "app"}]] do
+        config = [
+          meilisearch_url: "http://localhost:7700",
+          req_options: [params: params, plug: {Req.Test, stub}]
+        ]
+
+        assert Enum.sort(upsert_query(config)) == [{"primaryKey", "id"}, {"source", "app"}]
+      end
+    end
+
+    test "the document id field wins over an adopter primaryKey parameter", %{stub: stub} do
+      for params <- [[primaryKey: "slug"], %{"primaryKey" => "slug"}] do
+        config = [
+          meilisearch_url: "http://localhost:7700",
+          req_options: [params: params, plug: {Req.Test, stub}]
+        ]
+
+        assert upsert_query(config) == [{"primaryKey", "id"}]
+      end
+    end
+
+    defp upsert_query(config) do
+      documents = [%Document{id: 5, data: %{title: "Hello"}, source: :fields}]
+
+      assert {:ok, _} =
+               Scrypath.Meilisearch.Client.upsert_documents("tenant_posts", documents, config)
+
+      assert_received {:query, "/indexes/tenant_posts/documents", query}
+      Enum.to_list(query)
+    end
+  end
+
   test "client can create an index through the explicit indexes endpoint" do
     stub = Module.concat(__MODULE__, CreateIndexReqStub)
 

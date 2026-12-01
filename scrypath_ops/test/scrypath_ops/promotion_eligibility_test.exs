@@ -21,7 +21,7 @@ defmodule ScrypathOps.PromotionEligibilityTest do
         index: "posts_live",
         status: %{
           backend: %{pending: [], failed: []},
-          queue: %{pending: [], retrying: [], failed: []}
+          queue: %{observed?: true, pending: [], retrying: [], failed: []}
         },
         drift_signals: [],
         failed_work: [],
@@ -160,7 +160,7 @@ defmodule ScrypathOps.PromotionEligibilityTest do
 
     for {state, expected} <- [
           {:not_started, :eligible},
-          {:completed, :eligible},
+          {:completed, {:blocked, :prepared_index_not_newer}},
           {:pending, {:blocked, :cutover_pending}}
         ] do
       context = put_in(ready_context().reconcile.reindex.cutover, state)
@@ -225,6 +225,53 @@ defmodule ScrypathOps.PromotionEligibilityTest do
       context = Map.merge(ready_context(), changes)
       assert {:blocked, ^expected} = PromotionEligibility.evaluate(context), inspect(changes)
     end
+  end
+
+  test "a prepared index that is not newer than live blocks ahead of its failed work" do
+    context =
+      ready_context()
+      |> put_in([:reconcile, :reindex, :cutover], :completed)
+      |> put_in([:reconcile, :reindex, :task_state], :failed)
+      |> put_in([:reconcile, :failed_work], [%{id: 1, state: :failed}])
+
+    assert {:blocked, :prepared_index_not_newer} = PromotionEligibility.evaluate(context)
+  end
+
+  test "an Oban queue that was not read blocks promotion" do
+    for reason <- [:no_running_instance, :unsupported_engine, :oban_not_available, nil] do
+      context =
+        ready_context()
+        |> put_in([:reconcile, :status, :queue, :observed?], false)
+        |> put_in([:reconcile, :status, :queue, :not_observed_reason], reason)
+
+      assert {:blocked, :oban_queue_not_observed} = PromotionEligibility.evaluate(context),
+             inspect(reason)
+    end
+  end
+
+  test "a queue section that does not say it was read blocks promotion" do
+    {_removed, context} =
+      pop_in(ready_context(), [:reconcile, :status, :queue, :observed?])
+
+    assert {:blocked, :oban_queue_not_observed} = PromotionEligibility.evaluate(context)
+  end
+
+  test "a sync mode that does not use the queue stays promotable" do
+    context =
+      ready_context()
+      |> put_in([:reconcile, :status, :queue, :observed?], false)
+      |> put_in([:reconcile, :status, :queue, :not_observed_reason], :sync_mode)
+
+    assert :eligible = PromotionEligibility.evaluate(context)
+  end
+
+  test "known failed work keeps its own reason when the queue was not read" do
+    context =
+      ready_context()
+      |> put_in([:reconcile, :status, :queue, :observed?], false)
+      |> put_in([:reconcile, :failed_work], [%{id: 1, state: :failed}])
+
+    assert {:blocked, :failed_work} = PromotionEligibility.evaluate(context)
   end
 
   test "retained failed history blocks promotion while recovery remains independently available" do

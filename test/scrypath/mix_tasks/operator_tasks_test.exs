@@ -17,6 +17,8 @@ defmodule Scrypath.MixTasks.OperatorTasksTest do
       tasks = Application.get_env(:scrypath, :operator_task_test_meilisearch_tasks, [])
       {:ok, MeilisearchTaskHistory.page(tasks, filters)}
     end
+
+    def get_index(uid, _config), do: MeilisearchTaskHistory.index(uid)
   end
 
   defmodule TaskObanInspector do
@@ -331,7 +333,8 @@ defmodule Scrypath.MixTasks.OperatorTasksTest do
              "Drift signals: pending_queue_work, failed_sync_work, reindex_visibility_available, reindex_in_progress"
 
     assert report_output =~ "Failed work by class:"
-    assert report_output =~ "Recommended actions: retry(ids=1001), reindex"
+    # The prepared index has pending work, so the retry is the only action.
+    assert "Recommended actions: retry(ids=1001)" in String.split(report_output, "\n")
     refute_received {:oban_insert, _job}
 
     action_output =

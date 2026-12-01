@@ -166,6 +166,37 @@ defmodule Scrypath.TestSupport.MeilisearchIntegration do
     )
   end
 
+  # Deletes an index and waits until the server has done it.
+  def delete_index!(index_name) do
+    case request(:delete, "/indexes/#{index_name}") do
+      {:ok, %{status: 202, body: %{"taskUid" => uid}}} ->
+        %{"status" => "succeeded"} = await_finished_task!(uid)
+
+      {:ok, %{status: status}} ->
+        raise "DELETE of index #{index_name} was not accepted: HTTP #{status}"
+
+      {:error, _reason} ->
+        raise "DELETE of index #{index_name} failed: transport error"
+    end
+  end
+
+  # Every index uid on the server that starts with `prefix`, sorted.
+  def index_uids!(prefix) do
+    case request(:get, "/indexes?limit=1000") do
+      {:ok, %{status: 200, body: %{"results" => results}}} ->
+        results
+        |> Enum.map(& &1["uid"])
+        |> Enum.filter(&String.starts_with?(&1, prefix))
+        |> Enum.sort()
+
+      {:ok, %{status: status}} ->
+        raise "failed to list indexes: HTTP #{status}"
+
+      {:error, _reason} ->
+        raise "failed to list indexes: transport error"
+    end
+  end
+
   def index_tasks!(index_name) do
     case request(:get, "/tasks?indexUids=#{index_name}&limit=100") do
       {:ok, %{status: 200, body: %{"results" => results}}} -> results

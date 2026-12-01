@@ -26,7 +26,8 @@ defmodule Mix.Tasks.Verify.MeilisearchSmoke do
     "test/scrypath/live_operator_verification_test.exs",
     "test/scrypath/search_many_integration_test.exs",
     "test/scrypath/meilisearch/settings_hot_apply_integration_test.exs",
-    "test/scrypath/guide_path_live_test.exs"
+    "test/scrypath/guide_path_live_test.exs",
+    "test/scrypath/reindex_live_test.exs"
   ]
 
   @impl true

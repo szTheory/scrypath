@@ -51,6 +51,14 @@ defmodule Scrypath.TestSupport.MeilisearchTaskHistory do
     }
   end
 
+  # What `GET /indexes/{uid}` answers when a test does not care about index ages: every index
+  # exists, and a `__reindex` one is newer than the others, so it has not been cut over.
+  def index(uid) do
+    day = if String.ends_with?(uid, "__reindex"), do: "02", else: "01"
+
+    {:ok, %{"uid" => uid, "createdAt" => "2026-01-#{day}T00:00:00.000000000Z"}}
+  end
+
   # Every task read this process has made so far, oldest first.
   def received_reads(acc \\ []) do
     receive do
@@ -80,6 +88,8 @@ defmodule Scrypath.TestSupport.MeilisearchTaskHistory do
     # would not give.
 
     alias Scrypath.TestSupport.MeilisearchTaskHistory
+
+    def get_index(uid, _config), do: MeilisearchTaskHistory.index(uid)
 
     def tasks(filters, config) do
       send(self(), {:task_read, filters})

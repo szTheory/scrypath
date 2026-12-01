@@ -395,3 +395,93 @@ row below names one of those numbered failures.
 | `test/scrypath/meilisearch/tasks_test.exs` | an empty answer without a total is an empty history | negative control |
 | `test/scrypath/meilisearch/tasks_test.exs` | a task outside a window's own statuses is dropped | guard |
 | `test/scrypath/live_operator_verification_test.exs` | a key that includes the index reads its history | negative control |
+
+## 199-04
+
+- Base SHA (branch head before the plan): `3f89b38a322f5112a0dc60c603eddd01bd45f3f4`
+- Red SHA (`test(199-04): reindex, primary key and promotion leads fail on current code`): pending
+- Plain check-then-delete SHA (`refactor(199-04): plain check-then-delete leftover cleanup, race evidence only`): pending
+- Fix SHAs: pending
+
+### Runs on the unfixed code
+
+U4 is the new and changed tests of the red commit, run from the repository root before that commit, on the
+base head plus the test changes, with a keyed Meilisearch 1.15.2 on `127.0.0.1:7700` and Postgres on 5434:
+the five root files exit 2 with 123 tests, 32 failures, no compile error; the ScrypathOps file exit 2 with
+22 tests, 4 failures. The live case 04-32 first failed on its own setup (a failed write leaves the index
+behind), which was corrected to delete the index and wait; the row quotes the run of the corrected test.
+
+```bash
+export ASDF_ELIXIR_VERSION=1.19.0-otp-28 ASDF_ERLANG_VERSION=28.5
+SCRYPATH_INTEGRATION=1 SCRYPATH_MEILISEARCH_URL=http://127.0.0.1:7700 \
+  SCRYPATH_MEILISEARCH_API_KEY=ci-only-throwaway-master-key mix test \
+  test/scrypath/reindex_test.exs test/scrypath/meilisearch_test.exs \
+  test/scrypath/operator/reconcile_test.exs test/scrypath/mix_tasks/operator_tasks_test.exs \
+  test/scrypath/reindex_live_test.exs
+(cd scrypath_ops && PGPORT=5434 mix test test/scrypath_ops/promotion_eligibility_test.exs)
+```
+
+### Red rows
+
+| ID | Requirement | Test file | Test | Kind | Base SHA | Red SHA | Command | Exit | Trimmed failing assertion | Verdict | Fix SHA | Green command |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 04-01 | PATH-07 | `test/scrypath/reindex_live_test.exs` | a schema that projects id and tenant_id syncs its first record | behavioral | `3f89b38a32` | pending | U4 | 2 | live server: the sync task failed with `index_primary_key_multiple_candidates_found` ('id' and 'tenant_id') | reproduced | pending | pending |
+| 04-02 | PATH-07 | `test/scrypath/reindex_live_test.exs` | a schema keyed by slug keeps two records as two documents | behavioral | `3f89b38a32` | pending | U4 | 2 | live server: the index's `primaryKey` was `"tenant_id"`, expected `"slug"` | reproduced | pending | pending |
+| 04-03 | PATH-07 | `test/scrypath/meilisearch_test.exs` | every client write names the document id field, :id by default | behavioral | `3f89b38a32` | pending | U4 | 2 | the request carried no `primaryKey` query parameter | reproduced | pending | pending |
+| 04-04 | PATH-07 | `test/scrypath/meilisearch_test.exs` | a write through the backend names the schema's document id field | behavioral | `3f89b38a32` | pending | U4 | 2 | `left: []`, `right: [{"primaryKey", "external_id"}]` | reproduced | pending | pending |
+| 04-05 | PATH-07 | `test/scrypath/meilisearch_test.exs` | adopter req_options params are kept, set before or after the transport option | behavioral | `3f89b38a32` | pending | U4 | 2 | `left: [{"source", "app"}]`: no `primaryKey` | reproduced | pending | pending |
+| 04-06 | PATH-07 | `test/scrypath/meilisearch_test.exs` | adopter params given as a map or with string keys still reach the server | behavioral | `3f89b38a32` | pending | U4 | 2 | `left: [{"source", "app"}]`: no `primaryKey` | reproduced | pending | pending |
+| 04-07 | PATH-07 | `test/scrypath/meilisearch_test.exs` | the document id field wins over an adopter primaryKey parameter | behavioral | `3f89b38a32` | pending | U4 | 2 | `left: [{"primaryKey", "slug"}]`, expected the document id field | reproduced | pending | pending |
+| 04-08 | PATH-08 | `test/scrypath/reindex_test.exs` | a first managed reindex with no live index creates the live index before the target | behavioral | `3f89b38a32` | pending | U4 | 2 | `{:error, {:task_failed, ...}}`: the swap failed with `index_not_found` | reproduced | pending | pending |
+| 04-09 | PATH-08 | `test/scrypath/reindex_live_test.exs` | a first managed reindex with no live index returns cutover: true | behavioral | `3f89b38a32` | pending | U4 | 2 | live server: the `indexSwap` task failed, "Index `..._queryable_post` not found." | reproduced | pending | pending |
+| 04-10 | PATH-08 | `test/scrypath/reindex_test.exs` | a live index another writer creates during that step counts as present | absent feature | `3f89b38a32` | pending | U4 | 2 | no live index is created at all, so the swap failed with `index_not_found` | absent, not counted | pending | pending |
+| 04-11 | PATH-08 | `test/scrypath/reindex_test.exs` | a second managed reindex after a successful one succeeds | behavioral | `3f89b38a32` | pending | U4 | 2 | `{:error, {:task_failed, ...}}` with `index_already_exists` | reproduced | pending | pending |
+| 04-12 | PATH-08 | `test/scrypath/reindex_live_test.exs` | a second reindex directly after a successful one leaves no claim index | behavioral | `3f89b38a32` | pending | U4 | 2 | live server: the second `indexCreation` task failed with `index_already_exists` | reproduced | pending | pending |
+| 04-13 | PATH-08 | `test/scrypath/reindex_test.exs` | a delete timeout keeps the claim | absent feature | `3f89b38a32` | pending | U4 | 2 | `left: {:error, {:timeout, _task}}`, got `index_already_exists`: no claim and no delete exist | absent, not counted | pending | pending |
+| 04-14 | PATH-08 | `test/scrypath/reindex_test.exs` | an older leftover is deleted only while its claim is held | absent feature | `3f89b38a32` | pending | U4 | 2 | `index_already_exists`: no claim and no delete exist | absent, not counted | pending | pending |
+| 04-15 | PATH-08 | `test/scrypath/reindex_test.exs` | a delete request that fails keeps the claim | absent feature | `3f89b38a32` | pending | U4 | 2 | `left: {:error, {:transport_error, _}}`, got `index_already_exists` | absent, not counted | pending | pending |
+| 04-16 | PATH-08 | `test/scrypath/reindex_test.exs` | a failed delete releases the claim and returns the error | absent feature | `3f89b38a32` | pending | U4 | 2 | error code `index_already_exists`, expected the delete's own | absent, not counted | pending | pending |
+| 04-17 | PATH-08 | `test/scrypath/reindex_test.exs` | a leftover that is already gone releases the claim and the run goes on | absent feature | `3f89b38a32` | pending | U4 | 2 | `index_already_exists`: no claim and no delete exist | absent, not counted | pending | pending |
+| 04-18 | PATH-08 | `test/scrypath/reindex_test.exs` | a claim that cannot be deleted is logged and the run goes on | absent feature | `3f89b38a32` | pending | U4 | 2 | `index_already_exists`: no claim and no delete exist | absent, not counted | pending | pending |
+| 04-19 | PATH-06 | `test/scrypath/operator/reconcile_test.exs` | reconcile_sync/2 returns a report-first view of failed work and reindex visibility | behavioral | `3f89b38a32` | pending | U4 | 2 | pin changed on purpose (L5): actions held `:reindex` beside the retry while a task was pending | reproduced | pending | pending |
+| 04-20 | PATH-06 | `test/scrypath/mix_tasks/operator_tasks_test.exs` | scrypath.reconcile stays report-first unless an explicit action is requested | behavioral | `3f89b38a32` | pending | U4 | 2 | pin changed on purpose (L5): `Recommended actions: retry(ids=1001), reindex` | reproduced | pending | pending |
+| 04-21 | PATH-06 | `test/scrypath/operator/reconcile_test.exs` | a prepared index older than the live index reads as cut over | behavioral | `3f89b38a32` | pending | U4 | 2 | `cutover: :not_started` for a target older than live (L2) | reproduced | pending | pending |
+| 04-22 | PATH-06 | `test/scrypath/operator/reconcile_test.exs` | a prepared index created at the same moment as live counts as not newer | behavioral | `3f89b38a32` | pending | U4 | 2 | `cutover: :not_started`, expected `:completed` | reproduced | pending | pending |
+| 04-23 | PATH-06 | `test/scrypath/reindex_live_test.exs` | after a reindex with cutover, reconcile reports cutover: :completed | behavioral | `3f89b38a32` | pending | U4 | 2 | live server: `cutover: :not_started` right after a swap (L2) | reproduced | pending | pending |
+| 04-24 | PATH-06 | `test/scrypath/operator/reconcile_test.exs` | a prepared index that no longer exists is unobserved | behavioral | `3f89b38a32` | pending | U4 | 2 | `observed?: true` for a target that answers 404 | reproduced | pending | pending |
+| 04-25 | PATH-06 | `test/scrypath/operator/reconcile_test.exs` | a pending task stays pending when the prepared index cannot be read | behavioral | `3f89b38a32` | pending | U4 | 2 | `observed?: true` for a target that answers 404 | reproduced | pending | pending |
+| 04-26 | PATH-06 | `test/scrypath/operator/reconcile_test.exs` | a failed index read or an unreadable creation time is unobserved | behavioral | `3f89b38a32` | pending | U4 | 2 | `observed?: true` when an index read fails | reproduced | pending | pending |
+| 04-27 | PATH-06 | `test/scrypath/operator/reconcile_test.exs` | a cut over index with nothing failed offers nothing | behavioral | `3f89b38a32` | pending | U4 | 2 | `cutover: :not_started`, expected `:completed` | reproduced | pending | pending |
+| 04-28 | PATH-06 | `test/scrypath/operator/reconcile_test.exs` | a cut over index with failed live work offers a backfill, never a reindex | behavioral | `3f89b38a32` | pending | U4 | 2 | `cutover: :not_started`, expected `:completed` | reproduced | pending | pending |
+| 04-29 | PATH-06 | `test/scrypath/operator/reconcile_test.exs` | a cut over index with a retryable job offers the retry and a backfill | behavioral | `3f89b38a32` | pending | U4 | 2 | `cutover: :not_started`, expected `:completed` | reproduced | pending | pending |
+| 04-30 | PATH-06 (D-35) | `test/scrypath/operator/reconcile_test.exs` | a failed task from before the prepared index was created does not count | behavioral | `3f89b38a32` | pending | U4 | 2 | `task_state: :failed` from a task older than the index | reproduced | pending | pending |
+| 04-31 | PATH-06 (D-35) | `test/scrypath/operator/reconcile_test.exs` | only tasks from before the creation leave the prepared index idle | behavioral | `3f89b38a32` | pending | U4 | 2 | `task_state: :completed` from a task older than the index | reproduced | pending | pending |
+| 04-32 | PATH-06 (D-35) | `test/scrypath/reindex_live_test.exs` | a failed task older than the prepared index does not mark it failed | behavioral | `3f89b38a32` | pending | U4 | 2 | live server: `task_state: :failed` after a clean rebuild on a name with an old failed task | reproduced | pending | pending |
+| 04-33 | PATH-06 | `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | a prepared index that is not newer than live blocks ahead of its failed work | behavioral | `3f89b38a32` | pending | U4 | 2 | `right: {:blocked, :failed_work}`, expected `:prepared_index_not_newer` | reproduced | pending | pending |
+| 04-34 | PATH-06 | `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | known task and cutover enums keep their existing outcomes | behavioral | `3f89b38a32` | pending | U4 | 2 | pin changed on purpose (L2): `cutover: :completed` evaluated to `:eligible` | reproduced | pending | pending |
+| 04-35 | PATH-06 (D-54) | `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | an Oban queue that was not read blocks promotion | behavioral | `3f89b38a32` | pending | U4 | 2 | `evaluate/1` returned `:eligible` with `observed?: false`, reason `:no_running_instance` | reproduced | pending | pending |
+| 04-36 | PATH-06 (D-54) | `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | a queue section that does not say it was read blocks promotion | behavioral | `3f89b38a32` | pending | U4 | 2 | `evaluate/1` returned `:eligible` for a queue section without `observed?` | reproduced | pending | pending |
+
+### Guards and negative controls (pass on the red tree)
+
+| Test file | Test | Label |
+|---|---|---|
+| `test/scrypath/reindex_test.exs` | a run holding an old read never deletes the index another run built meanwhile | guard (race; red only against the plain check-then-delete commit, rows 04-37 and 04-38) |
+| `test/scrypath/reindex_test.exs` | a held claim leaves the target untouched and refuses as before | guard (race; red only against the plain check-then-delete commit) |
+| `test/scrypath/reindex_test.exs` | a leftover newer than the live index is refused and kept | guard (refusal) |
+| `test/scrypath/reindex_test.exs` | a leftover with a missing creation time is refused and kept | guard (refusal) |
+| `test/scrypath/reindex_test.exs` | a leftover with an unreadable creation time is refused and kept | guard (refusal) |
+| `test/scrypath/reindex_test.exs` | a live index with no creation time keeps the leftover | guard (refusal) |
+| `test/scrypath/reindex_test.exs` | an older index named by target_index: is never deleted | guard (refusal) |
+| `test/scrypath/reindex_test.exs` | target_index: equal to the live index is never deleted | guard (refusal) |
+| `test/scrypath/reindex_test.exs` | with no live index before the run nothing is deleted | guard (refusal) |
+| `test/scrypath/reindex_test.exs` | cutover?: false creates no live index | guard |
+| `test/scrypath/reindex_live_test.exs` | a leftover created after the live index is refused and still exists | guard (refusal, live) |
+| `test/scrypath/reindex_live_test.exs` | with cutover?: false it stays :not_started | negative control (live) |
+| `test/scrypath/operator/reconcile_test.exs` | a prepared index newer than live has not been cut over | negative control |
+| `test/scrypath/operator/reconcile_test.exs` | a failed task enqueued at or after the creation counts | guard |
+| `test/scrypath/operator/reconcile_test.exs` | a task with a missing or unreadable enqueue time counts | guard |
+| `test/scrypath/operator/reconcile_test.exs` | no index is read when the prepared index has no task history | guard |
+| `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | a sync mode that does not use the queue stays promotable | negative control (D-54) |
+| `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` | known failed work keeps its own reason when the queue was not read | guard (D-54) |
+| `test/scrypath/live_operator_verification_test.exs` | reconcile_sync/2 reports target-index visibility without mutating the live index by default | guard; its setup now creates the live index first, because a report without one is unobserved |

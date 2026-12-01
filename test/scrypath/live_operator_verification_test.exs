@@ -134,6 +134,10 @@ defmodule Scrypath.LiveOperatorVerificationTest do
       }
     ])
 
+    # Reconcile compares the prepared index with the live one, so the live one comes first.
+    MeilisearchIntegration.create_index!(live_index, "id")
+    live_before = MeilisearchIntegration.fetch_index!(live_index)
+
     assert {:ok, %{target_index: ^target_index, cutover: false}} =
              Scrypath.reindex(QueryablePost,
                backend: Scrypath.Meilisearch,
@@ -146,7 +150,7 @@ defmodule Scrypath.LiveOperatorVerificationTest do
              )
 
     assert MeilisearchIntegration.index_exists?(target_index)
-    refute MeilisearchIntegration.index_exists?(live_index)
+    assert MeilisearchIntegration.fetch_index!(live_index) == live_before
 
     deadline = System.monotonic_time(:millisecond) + 10_000
 
@@ -182,7 +186,7 @@ defmodule Scrypath.LiveOperatorVerificationTest do
     assert reindex.task_state in [:pending, :completed]
     assert reindex.cutover == :not_started
     assert MeilisearchIntegration.index_exists?(target_index)
-    refute MeilisearchIntegration.index_exists?(live_index)
+    assert MeilisearchIntegration.fetch_index!(live_index) == live_before
   end
 
   @tag :bounded_repair
