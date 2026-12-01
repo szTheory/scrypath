@@ -121,49 +121,110 @@ In-thread critique; no independent or maintainer approval is claimed.
 
 ### UI-REVIEW.md route on merged main
 
-Run on 2026-12-01, after the merge and before the release decision. **The route is incomplete: the web service
-was not started and `npm run ui:review` was not run.**
+The route ran in two parts on 2026-12-01. The first, after the merge and before the release decision, stopped
+before the web service (below, "First attempt"). The second, after 0.4.0 was published, finished it once the
+maintainer answered "Yes, start it" in the main session: start the preview and run the screen review against
+the merged code. That is the record this subsection keeps: **the route is complete.**
 
 - Preview checkout `.claude/worktrees/ui-experience-reconciliation`, branch `ui/next`, Compose project
   `scrypath_ecommerce`.
-- Pending local work before the refresh: the untracked
-  `examples/scrypath_ecommerce/priv/playbooks/my-search.json`; unchanged after it (SHA-256 begins
-  `3c8de6b45b9b`).
-- Fast-forward only, old HEAD `68df92433485cb1188ca4aee21ac97cb5e0b795f`, new HEAD
-  `f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4`.
-- Storybook: the running process was confirmed as this checkout's, stopped with the recorded `stop` command
-  and started with the recorded `start` command on port 4013. Its welcome page prints `main@f43f24917c93`,
-  HEAD `f43f24917c93`, dirty (the untracked file).
-- The three preview containers were already stopped before this run (exit 255, about four days earlier). Only
-  Postgres was started, to count rows, and was stopped again.
+- Pending local work: the untracked `examples/scrypath_ecommerce/priv/playbooks/my-search.json`, the only
+  pending file. The merge does not touch it, and its SHA-256 (begins `3c8de6b45b9b`) is the same afterwards.
+- Fast-forward only (`git merge --ff-only origin/main`): old HEAD `f43f24917c93bdf2badb32cc2a0ffa0fbf5151d4`,
+  new HEAD `88f9e4c1e95562ef5fc534e40d56f7688700ac1b` (current `origin/main`). Nothing stashed, reset or
+  discarded.
+- Storybook: the process on 4013 was confirmed as this checkout's (its pid file and working directory), stopped
+  with the recorded `stop` command and started with the recorded `start` command on 4013. Its welcome page
+  prints `main@88f9e4c1e955`, HEAD `88f9e4c1e955`, dirty (the untracked file).
+- Web service: Postgres and Meilisearch were started from their existing stopped containers, and only the web
+  container was recreated (`--no-deps --force-recreate`, no image build) with `compose.yaml`, `compose.dev.yaml`
+  and `compose.preview.yaml`, so `DEMO_SEED_ON_START=0` and no seed ran. All three migrations were already
+  applied. Volumes were kept.
 
-| Rows | products | tenants | categories | variants | oban_jobs | saved searches | migrations |
+| Rows (`scrypath_ecommerce_dev`) | products | tenants | categories | variants | oban_jobs | saved searches | migrations |
 |---|---|---|---|---|---|---|---|
-| Before the refresh | 19 | 3 | 8 | 21 | 10 | 3 | 3 |
-| After the refresh | 19 | 3 | 8 | 21 | 10 | 3 | 3 |
+| Before the start (19:42 UTC) | 19 | 3 | 8 | 21 | 10 | 3 | 3 |
+| After the start, about 4.5 minutes up (19:47) | 19 | 3 | 8 | 21 | 10 | 3 | 3 |
+| After the review run (19:51) | 19 | 3 | 8 | 21 | 10 | 3 | 3 |
 
-**Why the web service was not recreated.** The demo's own job pruner deletes finished jobs older than seven
-days (`config/config.exs`). Three of the ten jobs are discarded jobs dated 2026-11-19, so starting the
-service would delete them within about a minute and the counts could not stay equal. The plan stops the step
-on unequal counts, and the deletion cannot be undone from the running app, so the executor stopped before it.
-A `pg_dump` of the preview database was saved first, in the preview checkout at
-`examples/scrypath_ecommerce/ui-review-artifacts/2026-12-01-p199-preview-backup/` (ignored by Git).
+The counts did not change, so the stop condition never applied. By state, `oban_jobs` is 5 `executing`, 2
+`retryable` and 3 `discarded` in all three counts, and the two Meilisearch indexes still hold 19 and 21
+documents.
 
-`npm run ui:preflight` on the refreshed checkout (exit 1; output condensed):
+**The three discarded jobs were not deleted, which corrects the first attempt's prediction.** That attempt
+expected the demo's pruner (`max_age` seven days) to delete them within about a minute. They were still there
+about four and a half minutes after the start and after the review. The Oban 2.24.2 pruner
+(`deps/oban/lib/oban/engines/basic.ex`, `prune_jobs`) deletes a discarded job only when `discarded_at` is set
+and older than `max_age`, and these seeded rows have `discarded_at` empty. The database dump taken in the
+first attempt is unused and is left where it was (`ui-review-artifacts/2026-12-01-p199-preview-backup/` in the
+preview checkout, ignored by Git).
+
+`npm run ui:preflight` on the refreshed checkout, with the preview on 4002 (exit 0, `ok: true`):
 
 ```
-preview (4002): ok false
-  Review URL does not match the verified preview container's published loopback port.
-storybook: ok true  main f43f24917c93 = remote main, HEAD f43f24917c93
+runtime: container scrypath_ecommerce-web-1, source_match true, main_included true, main_ref 88f9e4c1e955
+preview (4002): ok true
+storybook: ok true, main 88f9e4c1e955 = remote main, HEAD 88f9e4c1e955, no errors
 pending_work: ?? examples/scrypath_ecommerce/priv/playbooks/my-search.json
 ```
 
-That refusal is expected with the service stopped, and was not bypassed. There is no review run directory and
-the preview's data showed none of the changed states. All states above come from the pre-merge captures: the
-merged tree is identical to the pull request head, which differs from the captured `e5d14b5e` only under
-`.planning/`. No new finding came from this route.
+`npm run ui:review` then wrote
+`examples/scrypath_ecommerce/ui-review-artifacts/2026-12-01T19-47-07-250Z/` in the preview checkout (ignored by
+Git; source `88f9e4c1`, tree fingerprint begins `34a718d24b97`): 72 of 72 captures, 0 mechanical findings, no
+page errors, design review pending (`review.json` untouched; no baseline updated). Axe's "incomplete" (could not
+decide, not a violation) list names the same active-navigation label for contrast on all eight screens, and an
+`aria-valid-attr-value` entry on Search; both are kept as unknowns, not examined further here.
+
+**What I looked at.** The run covers eight screens (storefront, Control room, Search health, Failed sync work,
+Sync and index, Search, Manage saved searches, Help) at 1440, 768 and 390 px in light, dark and system-dark.
+Opened by eye: the full-page image of every screen at 1440 light; Search health at 390 dark, Sync and index at
+390 light and 1440 dark, Failed sync at 390 dark, and the 390 compact navigation. Copy read in full: Control
+room, Search health, Failed sync, Sync and index and Help at 1440 light. Page errors and Axe results were
+read across all 72. **Not opened:** the 768 px and system-dark images, the hover and focus images, and the
+copy of the storefront, Search and Manage saved searches (their text was not read, only their images).
+Nothing was submitted, retried, promoted or saved.
+
+**Which Phase 199 states the preview's data shows.** Few. The demo runs ScrypathOps with a test inspector that
+reads the Oban queue, so the queue is never "not read", and the preview's Meilisearch has no prepared
+(`__reindex`) index.
+
+| Phase 199 state | In the preview? |
+|---|---|
+| Help: zero-downtime reindexing, "Promote only after your reindex call has returned", the unread-queue block and its exception | **Yes**, the text is static (`help--*--copy.json`) |
+| Sync and index with no prepared index ("No reindex in progress"), and the settings-difference message | **Yes**, for `Product` (live index does not filter on `tenant_id`) |
+| Control room, Search health and Failed sync with the queue read: counts, retained "no completed job in available history", per-stage rows | **Yes**, but this is the unchanged populated form, not a Phase 199 state |
+| Promotion available, queue not checked; promotion blocked (queue unread, prepared index not newer); ready for promotion; swap accepted; caught up | **No**, catalog and test-render captures only (no prepared index) |
+| Unread queue: Control room "no failures found", Search health verdict and row, Failed sync with no rows, Sync and index sync check | **No**, catalog and test-render captures only |
+| Partial history ("long history read in part"), history the key cannot see, unreadable backend | **No**, catalog and test-render captures only |
+| Promotion confirmation dialog, loading states, system theme | **No**, still a gap |
+
+**Findings** (detail in [199-FINDINGS.md](199-FINDINGS.md), N26 to N29; none fixed here). **None blocks an
+operator task.** The one task-blocking finding of the phase is still N15, which this preview cannot show.
+
+| ID | Finding | Blocks a task? |
+|---|---|---|
+| N26 | The storefront says "Search unavailable ... Check Search health", but Search health does not show the cause (the live index cannot filter on `tenant_id`); only Sync and index does | no; a detour |
+| N27 | The settings-difference message and the Help section it links to do not name `Scrypath.apply_settings/2` | no |
+| N28 | On short screens the page scrolls by the header's height and the sidebar stops short | no |
+| N29 | At 390 px the Search health schema header lays out its label and value pairs differently (confirms N22) | no |
+
+Not examined: five seeded jobs have sat in `executing` since 2026-11-19 and the screens count them as pending;
+I did not check whether the demo's test inspector or the library does that. The N23 "no space" in "No reindex in
+progress.About zero-downtime reindexing" does not appear in the live preview, where the sentence has its space;
+it was seen only in the test-rendered captures, so that part of N23 may come from the capture path.
+
+**Still running** (left for the maintainer to look at): the preview on `http://127.0.0.1:4002` (the Compose
+project's three containers, healthy) and the storybook on `http://127.0.0.1:4013`.
 
 In-thread critique; no independent or maintainer approval is claimed.
+
+**First attempt** (after the merge, before the release decision). The preview checkout went from `68df9243` to
+`f43f2491`, the storybook was restarted on 4013, and the web service was **not** started. The three containers
+had been stopped about four days. Row counts were taken with Postgres alone and were the same as above. The
+executor stopped before starting the web service because it expected the pruner to delete three discarded
+jobs (the prediction corrected above), saved a `pg_dump`, and ran `npm run ui:preflight`, which refused with
+"Review URL does not match the verified preview container's published loopback port" because the service was
+stopped; that refusal was not bypassed. That attempt produced no review run and no new finding.
 
 ## Fix pull request
 
@@ -408,7 +469,8 @@ limit of 840 s. Measurements and the recommended repair (a larger limit for this
 1. **The preview question is unanswered.** May the retained preview's web service be started, which deletes
    three discarded jobs dated 2026-11-19 (a database dump is saved)? Until then `npm run ui:review` has not
    run on the merged code, and the milestone-end review has no running preview. The preview checkout and
-   storybook still serve `f43f2491`, behind `main`.
+   storybook still serve `f43f2491`, behind `main`. **Answered later on 2026-12-01 (yes); see "UI-REVIEW.md
+   route on merged main": the preview and storybook now serve `88f9e4c1`, and the review ran.**
 2. **N15 has no scope yes.** Where ScrypathOps cannot read the Oban queue, promotion stays disabled with no
    documented way out. The other findings in [199-FINDINGS.md](199-FINDINGS.md) are also unfixed, including
    the open data hazard of promoting during a running reindex.
