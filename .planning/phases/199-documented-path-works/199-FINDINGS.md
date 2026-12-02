@@ -147,6 +147,8 @@ Recorded only. None has a scope yes and none is fixed in Phase 199.
 | ID | Defect | Reproduced? | How | Disposition | Why not fixed |
 |---|---|---|---|---|---|
 | N30 | A successful `mix scrypath.reconcile --action backfill` prints `Status: unknown` and `Reference: n/a`, because the backfill result carries no `:status` or `:metadata` for `render_action_result/2`. | yes | read, and seen in the live test's output | recorded, not fixed | D-06 allows no output change beyond the backfill command; the tests pin only "Applied action: backfill". Revisit with the next change to the Mix task output. |
+| N31 | The promotion advice block on Sync and index does not say that a reindex still running is not blocked (between two backfill batches nothing is pending); only the Help screen says so. "Ready for promotion" can show during a running reindex next to advice that never mentions waiting for the call to return. Related to N14. | yes | rendered HTML of `sync_drift.promotion_ready` and `help.default` | recorded, not fixed | Copy-only phase; a fix needs a scope yes. Smallest repair: one sentence in the advice block. |
+| N32 | The advice block says "prepared index" and "this index"; the button reads "Promote target index". | yes | rendered HTML of the six states | recorded, not fixed | Low impact; revisit with the next copy change on that screen. |
 
 ## Deferred ideas (not fixed in Phase 199)
 
