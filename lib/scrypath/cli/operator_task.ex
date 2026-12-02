@@ -69,6 +69,45 @@ defmodule Scrypath.CLI.OperatorTask do
     end)
   end
 
+  @backfill_keys [
+    :backend,
+    :repo,
+    :batch_size,
+    :index_prefix,
+    :meilisearch_url,
+    :meilisearch_api_key,
+    :meilisearch_client,
+    :req_options,
+    :inline_poll_interval,
+    :inline_timeout
+  ]
+
+  # The options a backfill accepts, taken from the resolved runtime options. The resolved list
+  # also carries queue and Oban settings that the backfill schema rejects. The backfill's own
+  # sync mode applies.
+  @doc false
+  def backfill_opts(resolved_opts, batch_size) do
+    resolved_opts
+    |> Keyword.put(:batch_size, batch_size)
+    |> Keyword.take(@backfill_keys)
+    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
+  end
+
+  # `--batch-size` for a backfill: required, and a positive integer. Stops before any read.
+  @doc false
+  def batch_size!(opts) do
+    case Keyword.get(opts, :batch_size) do
+      nil ->
+        Mix.raise("a backfill needs `--batch-size <positive integer>`")
+
+      size when is_integer(size) and size > 0 ->
+        size
+
+      other ->
+        Mix.raise("`--batch-size` must be a positive integer, got #{inspect(other)}")
+    end
+  end
+
   def target_index_opt(opts) do
     case Keyword.get(opts, :target_index) do
       nil -> []

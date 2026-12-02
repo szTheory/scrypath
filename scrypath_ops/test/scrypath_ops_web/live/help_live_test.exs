@@ -31,4 +31,18 @@ defmodule ScrypathOpsWeb.HelpLiveTest do
 
     refute has_element?(view, ".ops-help-heading")
   end
+
+  test "the reindexing section says when a prepared index is safe to promote", %{conn: conn} do
+    {:ok, view, html} = live(conn, "/ops/help")
+
+    assert has_element?(
+             view,
+             "section#reindexing #promotion-advice-help",
+             "while a swap may still be queued"
+           )
+
+    assert has_element?(view, "section#reindexing", "can delete the prepared index")
+    refute html =~ "Promote only after your reindex call has returned"
+    refute html =~ "while the reindex is still running"
+  end
 end

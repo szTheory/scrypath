@@ -4,6 +4,7 @@ defmodule Scrypath.LiveOperatorVerificationTest do
   import Ecto.Query, only: [from: 2]
 
   alias Scrypath.Meilisearch.Tasks
+  alias Scrypath.TestSupport.Guides
   alias Scrypath.TestSupport.IntegrationRepo
   alias Scrypath.TestSupport.MeilisearchIntegration
 
@@ -556,6 +557,111 @@ defmodule Scrypath.LiveOperatorVerificationTest do
       assert [%{id: ^failed_uid, state: :failed}] = status.backend.failed
     end
   end
+
+  describe "reconcile backfill as the guide writes it" do
+    # The closed list of changes between the guide's line and what runs here, and nothing else:
+    #   1. `MyApp.Blog.Post` becomes QueryablePost and `MyApp.Repo` becomes IntegrationRepo;
+    #   2. the guide's `--index-prefix` value becomes a prefix no earlier run used;
+    #   3. the keyed server's URL and API key go into the `:scrypath, :defaults` environment,
+    #      where a project configures them (restored on exit);
+    #   4. rows are seeded, and one older failed task is seeded so reconcile reports failed work
+    #      and recommends the backfill.
+    test "runs the recommended backfill and the repo's records reach the index" do
+      MeilisearchIntegration.require_keyed_server!()
+
+      prefix = MeilisearchIntegration.unique_prefix("scrypath-guide-backfill")
+      index = "#{prefix}_queryable_post"
+      original_defaults = Application.get_env(:scrypath, :defaults)
+
+      Application.put_env(:scrypath, :defaults,
+        meilisearch_url: MeilisearchIntegration.meilisearch_url!(),
+        meilisearch_api_key: MeilisearchIntegration.meilisearch_api_key()
+      )
+
+      on_exit(fn ->
+        if original_defaults,
+          do: Application.put_env(:scrypath, :defaults, original_defaults),
+          else: Application.delete_env(:scrypath, :defaults)
+
+        MeilisearchIntegration.delete_indexes([index])
+      end)
+
+      MeilisearchIntegration.insert_posts!(
+        for id <- 1..3 do
+          %{
+            id: id,
+            title: "Guide backfill #{id}",
+            body: "Body #{id}",
+            status: "published",
+            inserted_at: DateTime.utc_now()
+          }
+        end
+      )
+
+      seed_older_failure!(index)
+
+      argv = guide_backfill_argv(prefix)
+
+      result = run_reconcile(argv)
+
+      output =
+        case result do
+          {:ok, output} ->
+            output
+
+          other ->
+            flunk(
+              "the guide's command #{Enum.join(argv, " ")} did not run: " <> raised_message(other)
+            )
+        end
+
+      assert output =~ "Applied action: backfill"
+
+      MeilisearchIntegration.wait_for_search_count!(QueryablePost, index, 3)
+    end
+  end
+
+  defp guide_backfill_argv(prefix) do
+    line =
+      "guides/operator-mix-tasks.md"
+      |> Guides.fence!("--action backfill", lang: "bash")
+      |> String.split("\n")
+      |> Enum.find(&String.contains?(&1, "--action backfill"))
+
+    line
+    |> String.replace("MyApp.Blog.Post", inspect(QueryablePost))
+    |> String.replace("MyApp.Repo", inspect(IntegrationRepo))
+    |> String.replace("--index-prefix tenant", "--index-prefix #{prefix}")
+    |> OptionParser.split()
+    |> Enum.drop(2)
+  end
+
+  defp run_reconcile(argv) do
+    parent = self()
+
+    output =
+      ExUnit.CaptureIO.capture_io(fn ->
+        Mix.Task.reenable("scrypath.reconcile")
+
+        result =
+          try do
+            Mix.Task.run("scrypath.reconcile", argv)
+            :ok
+          rescue
+            error -> {:raised, error}
+          end
+
+        send(parent, {:reconcile_result, result})
+      end)
+
+    receive do
+      {:reconcile_result, :ok} -> {:ok, output}
+      {:reconcile_result, {:raised, error}} -> {:raised, error}
+    end
+  end
+
+  defp raised_message({:raised, error}), do: Exception.message(error)
+  defp raised_message(other), do: inspect(other)
 
   # One failed task, finished before anything else is queued on the index. A space and `!`
   # are not allowed in a document id, so the server accepts the task and then fails it.

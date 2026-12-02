@@ -1298,7 +1298,7 @@ defmodule Scrypath.DocsContractTest do
     assert_contains_all(@verify_release_publish, [
       ~s|System.cmd("mix", ["hex.info", "scrypath"]|,
       ~S|{:scrypath, "~> #{version}"}|,
-      ~s|System.cmd("curl", ["-IfsS", url]|
+      ~s|System.cmd("curl", ["-fsSL", "-o", "/dev/null", url]|
     ])
   end
 

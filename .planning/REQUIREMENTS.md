@@ -18,6 +18,13 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 - [x] **PATH-07**: Every upsert sends the schema's `document_id` as the Meilisearch primary key, so a second attribute ending in `id` cannot break a first sync or collapse records. The upgrade note says an index keyed on another field rejects writes. (Added 2026-11-30, maintainer approved.)
 - [x] **PATH-08**: Managed reindex works on a fresh install and a second time: a missing live index is created first, and the next run deletes a leftover prepared index only when it is no newer than the live index. (Added 2026-11-30, maintainer approved, including the deletion.)
 
+### Follow-up to Phase 199 (Phase 199.1, release 0.4.1)
+
+- [ ] **ADV-01**: The promotion advice in the guides, the ScrypathOps Help and Sync and index screens and the 0.4.1 upgrade notes says to promote only an index prepared by a `cutover?: false` run that returned `{:ok, _}`, not while a swap may still be queued, and to delete `<live>__reindex` after a run that returned an error; no shipped text says the screen no longer lets old data be promoted without the index-age limit. A contract test pins each sentence.
+- [ ] **ADV-02**: `mix scrypath.reconcile --action backfill` runs the backfill the report recommends: it passes only backfill options, accepts `--repo` and a new `--batch-size` (approved 2026-12-01), and a test runs the guide's exact command.
+- [ ] **ADV-03**: `Scrypath.reindex/2` has a `@doc` that names the leftover deletion, the short-lived claim index and the API-key actions it needs.
+- [ ] **REL-02**: The release verification's HexDocs step fails for a missing version, and 0.4.1 is published only with the maintainer's explicit yes and passes it; the Phase 200 walk uses 0.4.1.
+
 ### Fresh-consumer walk (Phase 200)
 
 - [ ] **WALK-01**: A blind walk follows the protocol in [prep note C](research/v1.50-prep/C-adopter-ready.md): the published package and HexDocs only, a keyed production-mode server, fixed tasks, and a grader separate from the walker whose exit codes decide pass or fail.
@@ -42,7 +49,8 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 - **AGENT-01**: v1.51 Agent diagnosis: one read-only, versioned diagnosis report (a Mix task plus a release-callable function), see [prep note D](research/v1.50-prep/D-agent-cli.md) and SEED-005.
 - **CATB-01**: v1.52 Catalog breadth: remaining screens, a second mounted journey, the storybook as the review surface.
 - **ANNC-01**: v1.53 Announce-ready: website content with product images from stories, a maintainer-run announcement.
-- **SWAP-01**: Make index swaps observable (finding F3); needs design.
+- **SWAP-01**: Make index swaps observable (finding F3, review CR-01); needs design.
+- **PROMO-01**: A build-complete marker, so a failed or still-running reindex, a fresh install's prepared index and a queued swap are not offered for promotion or deleted (review CR-01, CR-02, WR-01; findings N9 and N14); needs design.
 
 ## Out of Scope
 
@@ -67,6 +75,10 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 | PATH-06 | Phase 199 | Complete |
 | PATH-07 | Phase 199 | Complete |
 | PATH-08 | Phase 199 | Complete |
+| ADV-01 | Phase 199.1 | Pending |
+| ADV-02 | Phase 199.1 | Pending |
+| ADV-03 | Phase 199.1 | Pending |
+| REL-02 | Phase 199.1 | Pending |
 | WALK-01 | Phase 200 | Pending |
 | WALK-02 | Phase 200 | Pending |
 | TEST-01 | Phase 201 | Pending |
@@ -78,8 +90,8 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 | FLOW-03 | Phase 199 (standing, every phase) | Pending |
 | FLOW-04 | Phase 199 (standing; performed after Phase 201, before the audit) | Pending |
 
-**Coverage:** 18 of 18 v1 requirements mapped to exactly one phase; no orphans, no duplicates.
+**Coverage:** 22 of 22 v1 requirements mapped to exactly one phase; no orphans, no duplicates.
 
 ---
 *Requirements defined: 2026-11-25*
-*Last updated: 2026-11-30 after the Phase 199 discussion added PATH-07 and PATH-08*
+*Last updated: 2026-12-01 after the Phase 199 code review added Phase 199.1 (ADV-01 to ADV-03, REL-02)*

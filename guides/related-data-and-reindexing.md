@@ -295,6 +295,8 @@ This is when you move from sync into repair or rebuild:
 - use backfill when the live index is still trustworthy and just needs repair
 - use managed reindex when the contract changed or the live index no longer deserves trust
 
+`Scrypath.reindex/2` deletes a leftover `<live>__reindex` index, creates a short-lived claim index and needs specific API key actions. Read its HexDocs page before you run it against production, and [Before you promote a prepared index](drift-recovery.md#before-you-promote-a-prepared-index) before you promote one.
+
 ## A Phoenix context shape that stays honest
 
 The clean shape is still:

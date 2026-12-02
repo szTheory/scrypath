@@ -2,20 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v1.50
 milestone_name: Adopter-ready
-current_phase: 200
-current_phase_name: Fresh-consumer walk
+current_phase: 199.1
+current_phase_name: Correct the 0.4.0 promotion advice and fix the crashing reconcile backfill command
 status: planning
-stopped_at: Phase 199 complete, ready to plan Phase 200
-last_updated: "2026-12-01T20:15:56.369Z"
+stopped_at: Phase 199.1 planned (2 plans in 2 waves)
+last_updated: "2026-12-01T21:41:30.676Z"
 last_activity: 2026-12-01
-last_activity_desc: Phase 199 complete, transitioned to Phase 200
-state_head: dc9cdd0e2dcf8b67276b64e4a8c3fcdf7a4946e2
+last_activity_desc: Phase 199.1 planned (2 plans in 2 waves)
+state_head: 14500b6c5d84c97e6ff80d6ee1d0558253f335d2
 progress:
-  total_phases: 3
+  total_phases: 4
   completed_phases: 1
-  total_plans: 5
+  total_plans: 7
   completed_plans: 5
-  percent: 33
 ---
 
 # Project State
@@ -25,16 +24,16 @@ progress:
 See [PROJECT](PROJECT.md), updated 2026-11-25.
 
 **Core value:** Make search indexing feel native to Ecto and ergonomic for Phoenix teams without hiding the operational realities of keeping search in sync.
-**Current focus:** v1.50 Adopter-ready; Phase 199 (the documented path works), all 5 plans done and 0.4.0 released; phase verification is next.
+**Current focus:** v1.50 Adopter-ready; Phase 199 is complete and released as 0.4.0. Phase 199.1 (correct the promotion advice, fix the backfill command) is next, for release 0.4.1 on the maintainer's yes; Phase 200 waits for it.
 
 ## Current Position
 
-Phase: 200 — Fresh-consumer walk
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-01 — Phase 199 complete, transitioned to Phase 200
+Phase: 199.1 — Correct the 0.4.0 promotion advice and fix the crashing reconcile backfill command (inserted)
+Plan: 0 of 2 executed
+Status: Ready to execute
+Last activity: 2026-12-01 — Phase 199.1 planned (2 plans in 2 waves)
 
-Progress: [███░░░░░░░] 33%; 1 of 3 phases complete (199 done; 200 and 201 remain)
+Progress: [███░░░░░░░] 1 of 4 phases complete (199 done; 199.1, 200 and 201 remain)
 
 ## Performance Metrics
 
@@ -137,6 +136,10 @@ None blocking. Standing conditions (not blockers):
 - Unrelated dirty `.planning/config.json` and `.planning/state.json` edits stay out of owned commits.
 - v1.50 release points: the run stops after Phase 199 and inside Phase 201 for the maintainer's explicit yes to a Hex release; Phase 200 does not start until release point 1 is published and verified (or Phase 199 shipped nothing). Release point 1 was met on 2026-12-01: 0.4.0 is published and verified.
 - `ecommerce-mounted (required)` is marginal against its 900 s budget and failed `main` once on 2026-12-01 with a passing browser proof ([CI ledger](reference/CI-EFFICIENCY.md) findings 34 and 37).
+
+### Roadmap Evolution
+
+- Phase 199.1 inserted after Phase 199: Correct the 0.4.0 promotion advice and fix the crashing reconcile backfill command (URGENT)
 
 ## Carried forward from v1.45
 

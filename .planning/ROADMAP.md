@@ -35,7 +35,8 @@ v1.48 Discovery and onboarding is archived ([audit](milestones/v1.48-MILESTONE-A
 **Phase numbering continues from v1.49 (the first v1.50 phase is 199).** Plan cap is 5 per phase; the milestone stops and re-asks beyond 7 plans (on 2026-11-30 the maintainer accepted about 8 for Phase 199's fifth plan, D-53). Cut line after Phase 201: nothing further is built in v1.50 without the maintainer asking.
 
 - [x] **Phase 199: Documented path works** - reproduce first, then make the golden path's filtered and sorted search, `sortable:` settings, the Oban queue read and task history past 1,000 work against a keyed Meilisearch, plus the approved primary-key and reindex fixes (5 plans) (completed 2026-12-01)
-- [ ] **Phase 200: Fresh-consumer walk** - a blind walk from the published package and HexDocs only, graded by a separate script, recorded unedited as maintainer-side friction evidence (1 plan; needs release point 1)
+- [ ] **Phase 199.1: Correct the 0.4.0 promotion advice and fix the crashing reconcile backfill command** - the code review's follow-up for release 0.4.1: working `--action backfill` with a new `--batch-size`, honest promotion advice, a `reindex/2` doc (inserted; about 1 plan; needs the maintainer's yes to release)
+- [ ] **Phase 200: Fresh-consumer walk** - a blind walk from the published package and HexDocs only, graded by a separate script, recorded unedited as maintainer-side friction evidence (1 plan; needs the 0.4.1 release from Phase 199.1)
 - [ ] **Phase 201: Testing guide** - "Testing your app" with no new public API, the walk's documentation fixes, release point 2 and a rerun of failed walk tasks; **cut line** (about 2 plans)
 
 ## Phase Details
@@ -54,7 +55,7 @@ FLOW-01, FLOW-02, FLOW-03 and FLOW-04 are not deliverables of one phase. They ar
 REL-01 is one requirement, mapped to Phase 201, met at two release points. Each point stops the run for the maintainer's explicit yes; neither is pre-authorized.
 
 - **Release point 1 (between Phase 199 and Phase 200).** Phase 199's `fix:` merges open the release PR (expected 0.4.0, not the earlier 0.3.22: `Scrypath.apply_settings/2` is new public API, approved 2026-11-30). The run stops after Phase 199 and asks. On a yes, the release PR is merged, the package publishes, and the release verification passes before Phase 200 starts. The walk needs the fixes as a **published** Hex package with its HexDocs: a git or path dependency does not satisfy the walk protocol. If Phase 199 ends with nothing that ships (every defect failed to reproduce and no guide changed), there is no release point 1 and the walk runs on 0.3.21. If the maintainer declines or defers the release, Phase 200 waits; it does not run against unreleased code.
-- **Release point 2 (inside Phase 201, before the rerun).** The testing guide and the walk's documentation fixes ship in HexDocs only through a Hex publish (expected 0.4.1). The run stops and asks; on a yes the package publishes and passes the release verification, and only then are the failed walk tasks rerun against it.
+- **Release point 2 (inside Phase 201, before the rerun).** The testing guide and the walk's documentation fixes ship in HexDocs only through a Hex publish (expected 0.4.2; 0.4.1 is Phase 199.1). The run stops and asks; on a yes the package publishes and passes the release verification, and only then are the failed walk tasks rerun against it.
 
 ### Phase 199: Documented path works
 
@@ -90,6 +91,29 @@ Plans:
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - Services: the plan starts the task-scoped p199-meili container and the p199 Postgres itself before its first keyed or Postgres run, and removes both at its end (docker ps -a --filter name=p199 -q prints nothing)
+
+### Phase 199.1: Correct the 0.4.0 promotion advice and fix the crashing reconcile backfill command (INSERTED)
+
+**Goal**: A reader following the 0.4.0 guides is not sent into a command that crashes, and is not told that ScrypathOps promotion is safe when the prepared index may be partial, empty or older than a queued swap; the fixes ship as 0.4.1 on the maintainer's yes, before the Phase 200 walk.
+**Depends on**: Phase 199 (verified, merged and released as 0.4.0)
+**Requirements**: ADV-01, ADV-02, ADV-03, REL-02 (FLOW-01 to FLOW-04 stand for every phase)
+**Source**: [199-REVIEW.md](phases/199-documented-path-works/199-REVIEW.md) findings CR-01, CR-02, CR-03, WR-01 and WR-04; the maintainer chose the small 0.4.1 on 2026-12-01 and said yes to a new `--batch-size` switch.
+**Success Criteria** (what must be TRUE; each is an executable check, recorded result or recorded decision):
+  1. `mix scrypath.reconcile <Schema> --action backfill --repo <Repo> --batch-size <n>` runs the backfill the report recommends against a keyed Meilisearch; a test runs the exact command the guide shows, and a planted unknown option or missing batch size fails with a plain message, not an `ArgumentError`.
+  2. The guides, the ScrypathOps Help screen, the Sync and index promotion notice and the 0.4.1 upgrade notes say: promote only an index prepared by a `cutover?: false` run that returned `{:ok, _}`; do not promote while a swap may still be queued; after a run that returned an error delete `<live>__reindex`; a fresh install's prepared index can be deleted by the next run. A contract test pins each sentence, and no shipped text says the screen "no longer lets it promote old data back" without the index-age limit.
+  3. `Scrypath.reindex/2` has a `@doc` naming the leftover deletion, the short-lived claim index and the API-key actions it needs, and the HexDocs build shows it.
+  4. The release verification's HexDocs step fails for a version that does not exist (finding N25), proven by a test with a missing version.
+  5. Code for queued-swap detection, a failed-reindex guard and the fresh-install empty-live-index case is not part of this phase; each stays a recorded finding with a revisit trigger (v2: SWAP-01, PROMO-01).
+  6. 0.4.1 is published only with the maintainer's explicit yes and passes the release verification; until then the release pull request stays open.
+**Decisions**: [199.1-CONTEXT.md](phases/199.1-correct-the-0-4-0-promotion-advice-and-fix-the-crashing-reco/199.1-CONTEXT.md)
+**Plans**: 0/2 plans executed (cap 5; two, run one at a time). Ends at the 0.4.1 release decision: the run stops for the maintainer's yes before Phase 200.
+
+Plans:
+**Wave 1**
+- [ ] 199.1-01-PLAN.md — `--batch-size` and the backfill option filter (red first), the HexDocs release check, the `reindex/2` doc, the promotion advice in guides, Help and the Sync and index screen, with contract tests
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 199.1-02-PLAN.md — close and release: full local mirror, rendered review, the single `fix:` PR, the 0.4.1 release PR with upgrade notes, the release decision, post-yes verification
 
 ### Phase 200: Fresh-consumer walk
 

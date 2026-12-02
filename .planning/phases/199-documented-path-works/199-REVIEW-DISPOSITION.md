@@ -5,19 +5,19 @@ titles: json
 findings:
   - id: CR-01
     severity: critical
-    disposition: open
+    disposition: deferred
     title: "A queued index swap is invisible, so a second promotion can put the old data back"
   - id: CR-02
     severity: critical
-    disposition: open
+    disposition: deferred
     title: "A failed reindex leaves a partial or empty index that is offered as ready for promotion"
   - id: CR-03
     severity: critical
-    disposition: open
+    disposition: fixed
     title: "The documented `--action backfill` command always raises"
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: deferred
     title: "On a fresh install, Scrypath's own calls make a prepared index read as old data, and the next reindex deletes it"
   - id: WR-02
     severity: warning
@@ -29,7 +29,7 @@ findings:
     title: "Reindex discards the real reason when the leftover cannot be read or claimed"
   - id: WR-04
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`Scrypath.reindex/2` has no documentation although it now deletes indexes"
   - id: IN-01
     severity: info
@@ -47,7 +47,9 @@ findings:
     severity: info
     disposition: open
     title: "A drift line says an apply would remove values that an apply leaves alone"
-open: 11
+open: 6
+fixed: 2
+deferred: 3
 total: 11
 recorded: 2026-12-01T19:09:40.661Z
 ---
@@ -56,17 +58,17 @@ recorded: 2026-12-01T19:09:40.661Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| CR-01 | critical | open | - |
-| CR-02 | critical | open | - |
-| CR-03 | critical | open | - |
-| WR-01 | warning | open | - |
-| WR-02 | warning | open | - |
-| WR-03 | warning | open | - |
-| WR-04 | warning | open | - |
-| IN-01 | info | open | - |
-| IN-02 | info | open | - |
-| IN-03 | info | open | - |
-| IN-04 | info | open | - |
+| CR-01 | critical | deferred | advice corrected in Phase 199.1; code deferred to SWAP-01 and PROMO-01 (REQUIREMENTS.md), revisit when either is planned or on an adopter report |
+| CR-02 | critical | deferred | advice corrected in Phase 199.1; code deferred to SWAP-01 and PROMO-01 (REQUIREMENTS.md), revisit when either is planned or on an adopter report |
+| CR-03 | critical | fixed | Phase 199.1 |
+| WR-01 | warning | deferred | advice corrected in Phase 199.1; code deferred to SWAP-01 and PROMO-01 (REQUIREMENTS.md), revisit when either is planned or on an adopter report |
+| WR-02 | warning | open | revisit with the next change to retry or reindex |
+| WR-03 | warning | open | revisit with the next change to retry or reindex |
+| WR-04 | warning | fixed | Phase 199.1 |
+| IN-01 | info | open | revisit with the next change to retry or reindex |
+| IN-02 | info | open | revisit with the next change to retry or reindex |
+| IN-03 | info | open | revisit with the next change to retry or reindex |
+| IN-04 | info | open | revisit with the next change to retry or reindex |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.

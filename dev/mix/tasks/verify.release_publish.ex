@@ -8,7 +8,9 @@ defmodule Mix.Tasks.Verify.ReleasePublish do
 
   This task is intended for the real post-publish workflow, not the always-on CI
   gate. It polls Hex package availability, compiles a clean consumer app against
-  the published Hex version, and confirms the versioned HexDocs URL responds.
+  the published Hex version, and confirms the versioned HexDocs page exists. The
+  HexDocs check follows redirects (hexdocs.pm answers a versioned URL with one) and fails
+  on an HTTP status of 400 or more, so a version that was never published fails.
   """
 
   @default_attempts 10
@@ -121,8 +123,9 @@ defmodule Mix.Tasks.Verify.ReleasePublish do
     error in Mix.Error -> {:error, Exception.message(error)}
   end
 
-  defp hexdocs_available?(url) do
-    case System.cmd("curl", ["-IfsS", url], stderr_to_stdout: true) do
+  @doc false
+  def hexdocs_available?(url) do
+    case System.cmd("curl", ["-fsSL", "-o", "/dev/null", url], stderr_to_stdout: true) do
       {_output, 0} -> :ok
       {output, _status} -> {:error, "curl could not reach #{url}\n\n#{output}"}
     end

@@ -68,6 +68,15 @@
         {"text": "Control Room", "match": "literal", "case": "sensitive"},
         {"text": "Sync and drift", "match": "literal", "case": "insensitive"}
       ]
+    },
+    {
+      "id": "promotion-advice-0-4-0",
+      "rule": "The 0.4.0 promote-after-return advice was satisfied by a run that returned an error, and 0.4.1 replaced it: promote only an index prepared by a cutover?: false run that returned {:ok, _}, and not while a swap may still be queued.",
+      "scope": "readme_and_guides",
+      "source": "199-REVIEW.md CR-02; Phase 199.1 D-03",
+      "forbidden": [
+        {"text": "Promote only after your reindex call has returned", "match": "literal", "case": "insensitive"}
+      ]
     }
   ]
 }

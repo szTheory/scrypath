@@ -51,6 +51,15 @@ result.cutover
 
 `cutover?: false` leaves the live index untouched while you inspect the rebuilt target.
 
+### Before you promote a prepared index
+
+ScrypathOps and your own code can promote the index a `cutover?: false` run prepared. Read these first. ScrypathOps checks index age, pending and failed work and settings; it cannot tell a complete prepared index from a partial or empty one.
+
+- Promote only an index prepared by a `cutover?: false` run that returned `{:ok, _}`.
+- Do not promote while a swap may still be queued: after a reindex that timed out on the swap, after a promotion whose wait expired, or while a second operator may be promoting. Two processed swaps put the older data back.
+- After a run that returned an error, delete `<live>__reindex` before the next attempt. It can be partial or empty and is still offered for promotion.
+- On a fresh install, `cutover?: false` followed by `Scrypath.apply_settings/2` or a plain `Scrypath.reindex/2` creates a live index newer than the prepared one, and the next run can delete the prepared index. On a fresh install, run the first reindex with cutover on.
+
 `result.omitted` counts records that `search_records/2` left out of the rebuilt index. Because the target index is new, those ids are counted rather than deleted.
 
 ## Empty index (documents exist in the DB but search returns nothing)
@@ -150,6 +159,8 @@ Delete `<live>__reindex` and any `<live>__reindex__claim_*` index, then call the
 
 After a first build that failed on Scrypath 0.3.21 or earlier, when there was no live index yet, the leftover goes on the second rerun: the first rerun creates the live index and still refuses, because it deletes nothing when the live index was missing before it started.
 
+The same applies on a fresh install after a `cutover?: false` run: `Scrypath.apply_settings/2` or a plain `Scrypath.reindex/2` creates a live index newer than the prepared one, and the next run can delete the prepared index. See [Before you promote a prepared index](#before-you-promote-a-prepared-index).
+
 **Verify** — Confirm the active index UID in config matches the index your app queries. Run `mix scrypath.reconcile` before and after to keep decisions explicit.
 
 ## Upgrading from 0.3.21 or earlier
@@ -164,9 +175,18 @@ The behavior below needs Scrypath 0.4.0 or later.
 - **A crash or an unknown delete outcome** between the claim and the delete leaves the leftover for manual deletion. See [Stuck reindex mid-cutover](#stuck-reindex-mid-cutover).
 - **Reconcile reads index ages.** A prepared index that is not newer than the live one reports `cutover: :completed`. Reconcile never recommends a reindex.
 - **ScrypathOps blocks more promotions.** It blocks a prepared index that is not newer than the live one, and, with `sync_mode: :oban`, blocks promotion while the Oban queue was not read. On an Oban engine other than `Oban.Engines.Basic` or `Oban.Engines.Lite`, promotion stays available and the screen says the queue was not checked: pending and failed sync jobs are unknown, so check your Oban jobs before you promote.
-- **Promotion during a running reindex is still not blocked.** Promoting then can leave older data live, even though `Scrypath.reindex/2` returns success. Promote only after your reindex call has returned.
+- **Promotion during a running reindex is still not blocked.** Promoting then can leave older data live. A returned call is not enough either: see [Before you promote a prepared index](#before-you-promote-a-prepared-index).
 - **API keys need more actions.** Reconcile needs `indexes.get`. Reindex needs `indexes.get` and, to remove a leftover, `indexes.delete`; reindex with cutover and promotion need `indexes.swap`. Meilisearch 1.15 does not show a swap task to a key that is limited to specific indexes: the swap runs, but waiting for it fails with `task_not_found`. Run reindex with cutover and promotion with a key whose index list is `*`.
 - **Test doubles.** A module you pass as `meilisearch_client:` needs `get_index/2` for reconcile and reindex, and `delete_index/2` for reindex.
+
+## Upgrading from 0.4.0
+
+The 0.4.0 upgrade notes said the screen no longer promotes old data back. That is true only for the index age rule: a prepared index that is not newer than the live one is blocked. It is not a check that the prepared index is complete or that no swap is queued.
+
+- **Four points before you promote a prepared index.** Promote only an index prepared by a `cutover?: false` run that returned `{:ok, _}`; do not promote while a swap may still be queued; delete `<live>__reindex` after a run that returned an error; on a fresh install, run the first reindex with cutover on. See [Before you promote a prepared index](#before-you-promote-a-prepared-index).
+- **The Help screen and the Sync and index screen say the same.** The Help screen no longer says promotion is blocked while a reindex is running; it is not.
+- **`mix scrypath.reconcile --action backfill` runs.** In 0.4.0 the guide's command stopped with an `unknown options` error. It now needs `--repo` and the new `--batch-size`: `mix scrypath.reconcile MyApp.Blog.Post --action backfill --repo MyApp.Repo --batch-size 500 --backend meilisearch --sync-mode manual --index-prefix tenant`. A missing one stops with a message naming it.
+- **`Scrypath.reindex/2` is documented.** What it deletes, the claim index and the API key actions are in its HexDocs page.
 
 ## Version or restore mismatch
 

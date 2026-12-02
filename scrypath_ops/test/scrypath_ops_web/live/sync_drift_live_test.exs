@@ -368,7 +368,7 @@ defmodule ScrypathOpsWeb.SyncDriftLiveTest do
       assert has_element?(
                lv,
                "#index-promotion",
-               "This index holds the previous data. Promoting it would put that data back."
+               "This index is not newer than the live one. After a cutover it holds the previous data, and promoting it would put that data back. On a fresh install it can be the only built copy (see Help)."
              )
 
       assert has_element?(lv, "button#promote-target-index[disabled]")
@@ -394,8 +394,36 @@ defmodule ScrypathOpsWeb.SyncDriftLiveTest do
     html = render_async(lv)
 
     assert has_element?(lv, "#index-promotion")
-    refute html =~ "This index holds the previous data."
+    refute html =~ "promoting it would put that data back"
     refute html =~ "this one is not newer than the live index"
+  end
+
+  describe "the advice before a promotion" do
+    test "is shown, ahead of the button, when the prepared index is newer", %{conn: conn} do
+      Agent.update(:sync_drift_live_test_state, &Map.put(&1, :ready, true))
+      {:ok, lv, _html} = live(conn, ~p"/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+      html = render_async(lv)
+
+      assert has_element?(lv, "#index-promotion #promotion-advice", "Before you promote")
+      assert has_element?(lv, "#promotion-advice", "while a swap may still be queued")
+      assert has_element?(lv, "#promotion-advice", "sdv_ops_post_a__reindex")
+      assert advice_comes_before_button?(html)
+    end
+
+    test "is shown, ahead of the button, when the prepared index is not newer", %{conn: conn} do
+      Agent.update(:sync_drift_live_test_state, &Map.merge(&1, %{ready: true, cut_over: true}))
+      {:ok, lv, _html} = live(conn, ~p"/ops/sync-and-index?schema=ScrypathOps.Test.OpsPostA")
+      html = render_async(lv)
+
+      assert has_element?(lv, "#promotion-advice", "can delete the prepared index")
+      assert advice_comes_before_button?(html)
+    end
+
+    defp advice_comes_before_button?(html) do
+      {advice, _} = :binary.match(html, ~s(id="promotion-advice"))
+      {button, _} = :binary.match(html, ~s(id="promote-target-index"))
+      advice < button
+    end
   end
 
   describe "promotion while the Oban queue was not read" do

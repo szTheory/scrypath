@@ -469,6 +469,81 @@ defmodule Scrypath do
     Scrypath.Backfill.run(schema_module, opts)
   end
 
+  @doc """
+  Rebuilds a schema's index from your repo into a new index and, by default, swaps it in.
+
+  The run builds `<live>__reindex` (or the index named by `target_index:`), applies the
+  resolved settings, backfills every row the repo returns, and with `cutover?: true` (the
+  default) swaps the new index with the live one. With `cutover?: false` it stops after the
+  backfill and leaves the live index untouched. Without a live index and with cutover on, it
+  first creates an empty live index keyed on `document_id`, so the first reindex works; searches
+  return nothing until the swap.
+
+  ## What a run deletes and creates
+
+  At the start of a run it deletes a leftover, and only a leftover: the index must have the
+  default `<live>__reindex` name (an index you name with `target_index:` is never deleted), the
+  live index must already exist, and the leftover must be no newer than the live one. After a
+  cutover that index holds the previous data, so copy it first if you keep it as a rollback
+  copy. A deleted index cannot be recovered.
+
+  To delete it, the run creates a short-lived empty claim index named
+  `<live>__reindex__claim_<number>`. Only one run can create it, so two runs cannot delete each
+  other's build. A crash, or a delete whose outcome is unknown, can leave a claim index behind;
+  it is not removed automatically again, so delete it by hand.
+
+  ## API key
+
+  The key needs the actions `indexes.get`, `indexes.create`, `indexes.delete`, `indexes.swap`
+  and `tasks.get`, plus the document and settings actions the backfill and settings steps use.
+  Cutover needs a key whose index list is `*`: Meilisearch 1.15 does not show a swap task to a
+  key limited to specific indexes, so the swap runs but waiting for it fails with
+  `task_not_found`. A key limited to exact index names cannot create the claim index, so a
+  leftover stays and the call refuses with `index_already_exists`.
+
+  ## Before you promote a prepared index
+
+  A `cutover?: false` run leaves a prepared index for you or for ScrypathOps to promote. The
+  screen checks index age, pending and failed work and settings. It cannot tell a complete
+  prepared index from a partial or empty one.
+
+  - Promote only an index prepared by a `cutover?: false` run that returned `{:ok, _}`.
+  - Do not promote while a swap may still be queued: after a reindex that timed out on the
+    swap, after a promotion whose wait expired, or while a second operator may be promoting.
+    Two processed swaps put the older data back.
+  - After a run that returned an error, delete `<live>__reindex` before the next attempt. It
+    can be partial or empty and is still offered for promotion.
+  - On a fresh install, `cutover?: false` followed by `Scrypath.apply_settings/2` or a plain
+    `Scrypath.reindex/2` creates a live index newer than the prepared one, and the next run can
+    delete the prepared index. On a fresh install, run the first reindex with cutover on.
+
+  See [Stuck reindex mid-cutover](drift-recovery.md#stuck-reindex-mid-cutover) and
+  [Before you promote a prepared index](drift-recovery.md#before-you-promote-a-prepared-index)
+  in the drift recovery guide.
+
+  ## Result
+
+      {:ok,
+       %{
+         live_index: name,
+         target_index: name,
+         settings_applied: true,
+         batches: count,
+         documents: count,
+         omitted: count,
+         cutover: true | false
+       }}
+
+  `omitted` counts records that `search_records/2` left out of the rebuilt index.
+
+  ## Errors
+
+  Errors from the backend and the task waits are returned unchanged, for example
+  `{:error, {:task_failed, task}}`, `{:error, {:timeout, task}}`,
+  `{:error, {:http_error, status, body}}` and `{:error, {:transport_error, exception}}`. A
+  leftover the run may not delete returns `index_already_exists`. A run that returned an error
+  leaves its target index behind.
+  """
   @spec reindex(module(), keyword()) :: {:ok, map()} | {:error, term()}
   def reindex(schema_module, opts \\ []) do
     Scrypath.Reindex.run(schema_module, opts)

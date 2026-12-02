@@ -259,7 +259,7 @@ Use `--replace` only when Hex still allows replacing the published version and t
 mix verify.package
    mix hex.build --unpack
    mix hex.info scrypath
-   curl -Ifs https://hexdocs.pm/scrypath/X.Y.Z
+   curl -fsSL -o /dev/null https://hexdocs.pm/scrypath/X.Y.Z
    ```
 
 2. Replace the same version only if the tag is correct and Hex still allows replacement for that release window:
