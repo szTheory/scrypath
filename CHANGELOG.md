@@ -7,6 +7,25 @@ Release Please manages versioned entries after this baseline.
 ## [0.4.1](https://github.com/szTheory/scrypath/compare/scrypath-v0.4.0...scrypath-v0.4.1) (2026-12-02)
 
 
+### Upgrade notes
+
+Read these before upgrading.
+
+**Before you promote a prepared index**
+
+* **Promote only an index prepared by a `cutover?: false` run that returned `{:ok, _}`.** ScrypathOps checks index age, pending and failed work and settings. It cannot tell a complete prepared index from a partial or empty one.
+* **Do not promote while a swap may still be queued:** after a reindex that timed out on the swap, after a promotion whose wait expired, or while a second operator may be promoting. Two processed swaps put the older data back.
+* **After a run that returned an error, delete `<live>__reindex` before the next attempt.** It can be partial or empty and is still offered for promotion.
+* **On a fresh install, `cutover?: false` followed by `Scrypath.apply_settings/2` or a plain `Scrypath.reindex/2` creates a live index newer than the prepared one, and the next run can delete the prepared index.** On a fresh install, run the first reindex with cutover on.
+* **The 0.4.0 notes said the screen no longer promotes old data back. That is true only for the index age rule.** The screen does not check that the prepared index is complete or that no swap is queued, and it does not block promotion while a reindex is running.
+
+**Reconcile backfill**
+
+* `mix scrypath.reconcile MyApp.Blog.Post --action backfill --repo MyApp.Repo --batch-size 500 --backend meilisearch --sync-mode manual --index-prefix tenant` runs the backfill. A backfill needs `--repo` (or a configured repo) and `--batch-size`; a missing one stops the task with a message naming it.
+
+See [Drift recovery](guides/drift-recovery.md#before-you-promote-a-prepared-index) and the `Scrypath.reindex/2` documentation.
+
+
 ### Features
 
 * **cli:** add --batch-size to mix scrypath.reconcile for the backfill action ([848197f](https://github.com/szTheory/scrypath/commit/848197f541e4762a5b3a617c1156cbb263dafe2b))
