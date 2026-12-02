@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 
 Release Please manages versioned entries after this baseline.
 
+## [0.4.1](https://github.com/szTheory/scrypath/compare/scrypath-v0.4.0...scrypath-v0.4.1) (2026-12-02)
+
+
+### Features
+
+* **cli:** add --batch-size to mix scrypath.reconcile for the backfill action ([848197f](https://github.com/szTheory/scrypath/commit/848197f541e4762a5b3a617c1156cbb263dafe2b))
+
+
+### Bug Fixes
+
+* **cli:** make mix scrypath.reconcile --action backfill run the recommended backfill ([848197f](https://github.com/szTheory/scrypath/commit/848197f541e4762a5b3a617c1156cbb263dafe2b))
+* **docs:** document what Scrypath.reindex/2 creates, deletes and needs ([848197f](https://github.com/szTheory/scrypath/commit/848197f541e4762a5b3a617c1156cbb263dafe2b))
+* **docs:** say when a prepared index is safe to promote and when it is not ([848197f](https://github.com/szTheory/scrypath/commit/848197f541e4762a5b3a617c1156cbb263dafe2b))
+* **ops:** correct the promotion advice on the Help and Sync and index screens ([848197f](https://github.com/szTheory/scrypath/commit/848197f541e4762a5b3a617c1156cbb263dafe2b))
+
 ## [0.4.0](https://github.com/szTheory/scrypath/compare/scrypath-v0.3.21...scrypath-v0.4.0) (2026-12-01)
 
 
