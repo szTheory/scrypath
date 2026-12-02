@@ -70,6 +70,22 @@ defmodule Scrypath.Release.PromotionAdviceContractTest do
     end
   end
 
+  describe "0.4.1 upgrade notes" do
+    test "the CHANGELOG section carries the four points, the corrected 0.4.0 statement and the backfill switch" do
+      section = changelog_section("0.4.1")
+
+      assert missing(section, ["### Upgrade notes"] ++ @advice) == []
+      assert missing(section, @drift_extra) == []
+    end
+
+    test "a section without the upgrade notes is reported" do
+      planted =
+        changelog_section("0.4.1") |> String.replace("true only for the index age rule", "")
+
+      assert "true only for the index age rule" in missing(planted, @drift_extra)
+    end
+  end
+
   describe "planted" do
     for path <- ["guides/drift-recovery.md", "guides/operator-mix-tasks.md"],
         fragment <- @advice do
@@ -81,6 +97,18 @@ defmodule Scrypath.Release.PromotionAdviceContractTest do
         assert unquote(fragment) in missing(planted, @advice)
       end
     end
+  end
+
+  defp changelog_section(version) do
+    lines = "CHANGELOG.md" |> File.read!() |> String.split("\n")
+
+    lines
+    |> Enum.drop_while(&(not String.starts_with?(&1, "## [#{version}]")))
+    |> then(fn [heading | rest] ->
+      [heading | Enum.take_while(rest, &(not String.starts_with?(&1, "## [")))]
+    end)
+    |> Enum.join("\n")
+    |> collapse()
   end
 
   defp read_text(path), do: path |> File.read!() |> collapse()
