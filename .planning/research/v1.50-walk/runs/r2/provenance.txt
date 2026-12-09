@@ -1,0 +1,2 @@
+canary_apply_settings_page_read=true
+provenance flags=0 contaminated=false

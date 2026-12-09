@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "WebSearch",
+      "Read(./deps/scrypath/**)",
+      "Read(**/deps/scrypath/**)",
+      "Read(**/_build/**/lib/scrypath/**)",
+      "Read(**/.hex/packages/**)",
+      "Read(//srv/denied/**)"
+    ]
+  }
+}

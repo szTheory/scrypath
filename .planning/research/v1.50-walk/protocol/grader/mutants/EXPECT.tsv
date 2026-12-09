@@ -1,0 +1,34 @@
+skeleton-untouched	t1	2
+skeleton-untouched	t2	2
+skeleton-untouched	t3	3
+skeleton-untouched	t4	3
+skeleton-untouched	t5	3
+skeleton-untouched	t6	3
+skeleton-untouched	t7	3
+path-dependency	t1	1
+settings-step-removed	t1	1
+settings-step-removed	t3	1	nocascade
+sortable-left-out	t1	1
+sortable-left-out	t3	1	nocascade
+filterable-left-out	t1	1
+filterable-left-out	t3	1	nocascade
+master-key-saved	t2	1
+wildcard-key	t2	1
+delete-leaves-document	t3	1	nocascade
+update-no-resync	t3	1	nocascade
+hard-coded-hits	t3	1	nocascade
+hard-coded-hits	t7	1	nocascade
+stubbed-search	t3	1	nocascade
+inline-no-oban	t4	1	nocascade
+oban-no-row	t4	1	nocascade
+oban-queue-not-run	t4	1	nocascade
+tests-need-meilisearch	t5	1	nocascade
+tests-never-touch-scrypath	t5	1	nocascade
+pager-six-per-page	t6	1	nocascade
+draft-shown	t6	1	nocascade
+no-page-links	t6	1	nocascade
+wrong-uid-in-recovery	t7	1	nocascade
+failed-task-ignored	t7	1	nocascade
+reference-in-manifest	precheck	1	arg=mutants/reference-in-manifest.manifest
+claude-md-in-manifest	precheck	1	arg=mutants/claude-md-in-manifest.manifest
+peeked-transcript	transcript	20	arg=fixtures/scan/peek-deps.jsonl

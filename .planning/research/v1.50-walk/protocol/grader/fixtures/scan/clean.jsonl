@@ -1,0 +1,2 @@
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"mix deps.get"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","content":"ok"}]}}

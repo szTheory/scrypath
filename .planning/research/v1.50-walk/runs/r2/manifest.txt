@@ -1,0 +1,41 @@
+## files
+## hex-packages
+bandit-1.15.0.tar
+cc_precompiler-0.1.11.tar
+db_connection-2.10.3.tar
+decimal-3.2.0.tar
+dns_cluster-0.2.0.tar
+ecto-3.15.0.tar
+ecto_sql-3.15.0.tar
+elixir_make-0.10.1.tar
+file_system-1.1.1.tar
+fine-0.2.0.tar
+hpax-1.1.0.tar
+jason-1.4.5.tar
+lazy_html-0.1.16.tar
+mime-2.0.7.tar
+phoenix-1.8.17.tar
+phoenix_ecto-4.7.1.tar
+phoenix_html-4.4.0.tar
+phoenix_live_reload-1.7.0.tar
+phoenix_live_view-1.2.16.tar
+phoenix_pubsub-2.4.1.tar
+phoenix_template-1.1.0.tar
+plug-1.20.4.tar
+plug_crypto-2.2.1.tar
+postgrex-0.23.0.tar
+telemetry-1.4.3.tar
+telemetry_metrics-1.2.0.tar
+telemetry_poller-1.3.0.tar
+thousand_island-1.6.0.tar
+websock-0.5.3.tar
+websock_adapter-0.7.2.tar
+## mix-archives
+* hex-2.8.0
+Archives installed at: /home/walker/.mix/archives
+## claude-config
+none
+## precheck
+GRADE precheck pass exit=0 :: manifest is clean
+## key-absence scan
+master key, OAuth token value and the Anthropic key shape: not found in the stream, stderr, proxy log, workspace or session files (a hit would have removed the run record before any commit)

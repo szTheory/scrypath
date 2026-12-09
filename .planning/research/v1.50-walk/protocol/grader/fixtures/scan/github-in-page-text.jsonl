@@ -1,0 +1,2 @@
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"curl -sL https://hexdocs.pm/scrypath/0.4.1/golden-path.html"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","content":"see the source at https://github.com/example/example/blob/main/lib/x.ex"}]}}
