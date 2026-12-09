@@ -4,7 +4,9 @@ verified: 2026-12-01T20:40:00Z
 status: passed
 score: 43/43 must-haves verified
 covered_files: [".planning/phases/199-documented-path-works/199-01-PLAN.md", ".planning/phases/199-documented-path-works/199-01-SUMMARY.md", ".planning/phases/199-documented-path-works/199-02-PLAN.md", ".planning/phases/199-documented-path-works/199-02-SUMMARY.md", ".planning/phases/199-documented-path-works/199-03-PLAN.md", ".planning/phases/199-documented-path-works/199-03-SUMMARY.md", ".planning/phases/199-documented-path-works/199-04-PLAN.md", ".planning/phases/199-documented-path-works/199-04-SUMMARY.md", ".planning/phases/199-documented-path-works/199-05-PLAN.md", ".planning/phases/199-documented-path-works/199-05-SUMMARY.md", "CHANGELOG.md", "README.md", "dev/mix/tasks/verify.meilisearch_smoke.ex", "dev/mix/tasks/verify.postgres.ex", "fixtures/scrypath_fixtures/lib/scrypath_fixtures/applied_settings.ex", "fixtures/scrypath_fixtures/lib/scrypath_fixtures/fake_meilisearch_client.ex", "fixtures/scrypath_fixtures/lib/scrypath_fixtures/logistify.ex", "fixtures/scrypath_fixtures/lib/scrypath_fixtures/scenarios.ex", "guides/drift-recovery.md", "guides/getting-started.md", "guides/golden-path.md", "guides/multitenancy.md", "guides/operator-mix-tasks.md", "guides/outside-adopter-intake.md", "guides/phoenix-contexts.md", "guides/phoenix-walkthrough.md", "guides/relevance-tuning.md", "guides/support-and-compatibility.md", "guides/sync-modes-and-visibility.md", "lib/mix/tasks/scrypath.failed.ex", "lib/mix/tasks/scrypath.reconcile.ex", "lib/mix/tasks/scrypath.retry.ex", "lib/mix/tasks/scrypath.settings.diff.ex", "lib/mix/tasks/scrypath.status.ex", "lib/scrypath.ex", "lib/scrypath/cli/operator_task.ex", "lib/scrypath/config.ex", "lib/scrypath/meilisearch.ex", "lib/scrypath/meilisearch/client.ex", "lib/scrypath/meilisearch/index_management.ex", "lib/scrypath/meilisearch/settings.ex", "lib/scrypath/meilisearch/tasks.ex", "lib/scrypath/oban/inspect.ex", "lib/scrypath/operator.ex", "lib/scrypath/operator/failed_sync_work_inspection.ex", "lib/scrypath/operator/failed_work.ex", "lib/scrypath/operator/failed_work/retrieval.ex", "lib/scrypath/operator/index_contract_drift.ex", "lib/scrypath/operator/reconcile.ex", "lib/scrypath/operator/status.ex", "lib/scrypath/options.ex", "lib/scrypath/reindex.ex", "scrypath_ops/lib/scrypath_ops/posture.ex", "scrypath_ops/lib/scrypath_ops/promotion_eligibility.ex", "scrypath_ops/lib/scrypath_ops_web/components/failed_sync.ex", "scrypath_ops/lib/scrypath_ops_web/components/search_health.ex", "scrypath_ops/lib/scrypath_ops_web/live/control_room_live.ex", "scrypath_ops/lib/scrypath_ops_web/live/failed_sync_live.ex", "scrypath_ops/lib/scrypath_ops_web/live/help_live.ex", "scrypath_ops/lib/scrypath_ops_web/live/sync_drift_live.ex", "test/release/guide_harness_contract_test.exs", "test/release/guide_path_contract_test.exs", "test/scrypath/guide_path_live_test.exs", "test/scrypath/live_operator_verification_test.exs", "test/scrypath/oban/inspect_postgres_test.exs", "test/scrypath/oban/inspect_test.exs", "test/scrypath/reindex_live_test.exs"]
-covered_digest: "v4:sha256:80eca3862bd489bbd3f57ab4b96d0bc03d5700694aeb3cc2f953b886cfadba63"
+covered_digest: "v4:sha256:fefaaa19f49ce9280907155ecb03042cd2471778f7c51fc01280dce9a7fef856"
+verified_at_commit: 2e62c59197e4a811a385cddafd61047cece2a5b6
+reverified: 2026-12-09
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -217,7 +219,36 @@ It covers: `core`, `package`, `repository-contracts`, `backend` (all six keyed l
 - The sibling guides carry the schema, context and a link, but no config fence or key (decision D-13). An adopter reading only a sibling reaches the key setup through the golden path link. The walk will show whether that works.
 - Info: in my first local run of the 8 ScrypathOps test files one test failed (cold start; I did not capture which). Nine more runs, with different seeds, passed 306 of 306.
 
+## Re-verification 2026-12-09 (after Phase 199.1 and release 0.4.1)
+
+**Verified at commit:** `2e62c59197e4a811a385cddafd61047cece2a5b6` on `main`. **Status:** passed, 43/43 still hold, no regression found. The fingerprint was regenerated because covered sources changed in 199.1.
+
+**What 199.1 changed in covered files** (`git diff f43f2491..HEAD`, 20 files): `lib/mix/tasks/scrypath.reconcile.ex` (backfill takes `--repo` and `--batch-size`), `lib/scrypath/cli/operator_task.ex` (`batch_size!/1`, `require_repo!/1`, `backfill_opts/2`), `lib/scrypath.ex` (`@doc` on `reindex/2` only; the diff adds no `def`), five guides, ScrypathOps `help_live.ex` and `sync_drift_live.ex` copy, `mix.exs` `@version` 0.3.21 to 0.4.1 (the only dependency-file change), the `~> 0.4` install lines, and new or extended tests. No change touches settings, tasks history, Oban inspection, reindex or reconcile logic.
+
+**Criteria rechecked on this head**
+
+| Criterion | Result |
+|---|---|
+| R1 red-first tests | Unchanged history; red commits are ancestors of this head. Not rerun (199 reran them; no covered logic changed). |
+| R2 golden path live and siblings | `guide_path_contract_test` and `guide_harness_contract_test` pass. The keyed live test (10 tests) is carried by the 199.1 `verify.backend` lane (keyed, all live files named) and the published 0.4.0 and 0.4.1 smoke runs; the only golden-path guide change is `~> 0.3` to `~> 0.4`. Not rerun here, by instruction. |
+| R3 sortable and set drift | `settings_test` passes. |
+| R4 Oban queue truth | `test/scrypath/oban` passes (inspect, Postgres file excluded without a database). |
+| R5 long task history | Operator tests pass; `live_operator_verification_test` gained a backfill test and keeps its seven tests in the keyed lane. `task_history_truncated` is still absent from `lib`. |
+| R6 primary key | Code unchanged; `reindex_test` passes. |
+| R7 reindex by index age | `reindex_test` and the operator reconcile tests pass; `lib/scrypath.ex` gained documentation only. |
+| Docs and release contracts | `docs_contract`, `phase99_contract`, `readme_contract`, `mix_task_reference_contract`, `promotion_advice_contract`, `integration_list_contract` pass. |
+
+Command run: `mix test` over settings, apply_settings, oban, operator, mix_tasks, reindex, the two guide contracts, the promotion-advice and integration-list contracts: **400 tests, 0 failures (5 excluded)**; then four docs and mix-task contract files: **114 tests, 0 failures**.
+
+**Effect of 199.1 on the open review items.** CR-03 (backfill raises) is now fixed in code and covered by a guide-built live test; WR-04 (`reindex/2` without `@doc`) is fixed. The CHANGELOG 0.4.0 overclaim is reworded, and the Help and Sync screens carry the `cutover?: false` advice, banned-phrase tested. 199-REVIEW-DISPOSITION.md already marks CR-03 and WR-04 `fixed`.
+
+**Recorded deferrals, not gaps:** CR-01 and CR-02 (SWAP-01, PROMO-01), WR-01, N31, N32, N15. WR-02, WR-03 and IN-01 to IN-04 stay open and untriaged, with no effect on a criterion.
+
+**Not rerun, and why:** ScrypathOps screen tests (need Postgres; 199.1-RELEASE.md rows 3 and 16 record them green on `7266bae5`, and hosted required checks passed on the merge), keyed live suites and Docker lanes (by instruction; cited above), and the red-commit reruns.
+
+**Gaps:** none. **Human verification:** none.
+
 ---
 
-_Verified: 2026-12-01T20:40:00Z_
+_Verified: 2026-12-01T20:40:00Z; re-verified 2026-12-09 at 2e62c591_
 _Verifier: Claude (gsd-verifier)_
