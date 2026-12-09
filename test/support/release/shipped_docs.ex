@@ -33,12 +33,17 @@ defmodule Scrypath.Release.ShippedDocs do
   # scrypath_ops/catalog/lib holds the storybook server's task (`scrypath_ops.catalog.serve`), compiled
   # in dev and test only, so it is repo-only by construction: no shipped file may tell an adopter to
   # run it.
+  # .planning/research/*/protocol/skeleton and its recorded copies under runs/*/workspace-src hold the
+  # Phoenix blog the fresh-consumer walk starts from (Phase 200); its seed task `walk.seed` is repo-only
+  # by construction and is read here so no shipped file can tell an adopter to run it.
   @task_source_globs [
     "dev/mix/tasks/**/*.ex",
     "scrypath_ops/lib/mix/tasks/**/*.ex",
     "scrypath_ops/catalog/lib/mix/tasks/**/*.ex",
     "examples/*/lib/mix/tasks/**/*.ex",
-    "fixtures/*/lib/mix/tasks/**/*.ex"
+    "fixtures/*/lib/mix/tasks/**/*.ex",
+    ".planning/research/*/protocol/skeleton/lib/mix/tasks/**/*.ex",
+    ".planning/research/*/runs/*/workspace-src/lib/mix/tasks/**/*.ex"
   ]
 
   @shipped_task_glob "lib/**/*.ex"
