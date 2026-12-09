@@ -16,7 +16,7 @@ RUN got="$(npm view "${CLAUDE_CODE_PIN}" dist.integrity)" \
 FROM ${ELIXIR_IMAGE}
 ENV ERL_FLAGS="+JMsingle true" LANG=C.UTF-8
 RUN apt-get update \
- && apt-get install -y --no-install-recommends curl ca-certificates git jq postgresql-client procps less \
+ && apt-get install -y --no-install-recommends curl ca-certificates git jq postgresql-client procps less inotify-tools \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=cli /usr/local/lib/node_modules/@anthropic-ai /opt/anthropic
 COPY --from=cli /usr/local/bin/node /usr/local/bin/node

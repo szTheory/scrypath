@@ -25,5 +25,6 @@ case "$cmd" in
   capture)  capture_run "$run" ;;
   grade)    shift 2; grade_run "$run" "$@" ;;
   selftest) selftest_run "$run" ;;
+  _walk_inner) _walk_inner "$run" ;;
   *) echo "usage: walk.sh <up|down|build|cleanup|exec|smoke-container|smoke|walk|capture|grade|selftest> <run>" >&2; exit 2 ;;
 esac
