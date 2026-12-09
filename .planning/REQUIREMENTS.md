@@ -27,8 +27,8 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 
 ### Fresh-consumer walk (Phase 200)
 
-- [ ] **WALK-01**: A blind walk follows the protocol in [prep note C](research/v1.50-prep/C-adopter-ready.md): the published package and HexDocs only, a keyed production-mode server, fixed tasks, and a grader separate from the walker whose exit codes decide pass or fail.
-- [ ] **WALK-02**: Every finding is recorded unedited with task, error, pages read, severity and bucket, including unfinished tasks, and labelled maintainer-side friction evidence, not outside-adopter evidence.
+- [x] **WALK-01**: A blind walk follows the protocol in [prep note C](research/v1.50-prep/C-adopter-ready.md): the published package and HexDocs only, a keyed production-mode server, fixed tasks, and a grader separate from the walker whose exit codes decide pass or fail.
+- [x] **WALK-02**: Every finding is recorded unedited with task, error, pages read, severity and bucket, including unfinished tasks, and labelled maintainer-side friction evidence, not outside-adopter evidence.
 
 ### Testing guide (Phase 201, cut line after it)
 
@@ -79,8 +79,8 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 | ADV-02 | Phase 199.1 | Complete |
 | ADV-03 | Phase 199.1 | Complete |
 | REL-02 | Phase 199.1 | Complete |
-| WALK-01 | Phase 200 | Pending |
-| WALK-02 | Phase 200 | Pending |
+| WALK-01 | Phase 200 | Complete |
+| WALK-02 | Phase 200 | Complete |
 | TEST-01 | Phase 201 | Pending |
 | TEST-02 | Phase 201 | Pending |
 | TEST-03 | Phase 201 | Pending |
