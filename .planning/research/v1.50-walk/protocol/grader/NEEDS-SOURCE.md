@@ -18,3 +18,20 @@ Observations that are not gaps but are worth keeping:
   `inserted_at` sortable.
 - The environment variable names in the docs are SCRYPATH_MEILISEARCH_URL and SCRYPATH_MEILISEARCH_API_KEY; the walk's task texts
   fix MEILISEARCH_URL and MEILISEARCH_API_KEY, so the reference maps them in config/runtime.exs.
+
+## T2 to T7 (added with the full grader)
+
+- T2: nothing beyond the Golden path page; the scoped-key action list is on it.
+- T3: the plain-function wrapper needs `Scrypath.sync_record/3`, `Scrypath.delete_record/3` and `Scrypath.search/3` with
+  `filter:`, `sort:` and `page:` options, all on the Golden path and the Search pages. The facet-values callback is not needed.
+- T4: the docs describe `sync_mode: :oban` but the reference learned from the runtime error "oban_queue is required when
+  sync_mode is :oban" that `oban_queue:` must be given too, and that the queue must be listed in the Oban config. A walker
+  who reads only the sync-modes page may hit the same error; this is a candidate documentation gap, not a grader defect.
+  Oban's own installation docs say its migration must be at the version the installed Oban requires (the reference uses the
+  default `Oban.Migration.up()`).
+- T5: the reference replaces the backend through the documented `Scrypath.Backend` behaviour (name, index_name,
+  upsert_documents, delete_documents, search, search_facet_values and optional search_many). The page does not say which
+  callbacks are required at compile time, so the reference stubbed the facet-values callback after a compiler warning.
+- T6: pagination result shape (`result.page` with `total_hits` and `total_pages`) is read from the Search page.
+- T7: `Scrypath.failed_sync_work/2` and `Scrypath.backfill/2` are on the Operations pages. `walk-incident` plants one
+  failed task with an invalid document id, a technique taken from the library's own operator verification test.

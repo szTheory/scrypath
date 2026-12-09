@@ -8,14 +8,18 @@
 # 70 is never a pass and never a walker failure. "PASS" is printed only by the last statement after a positive marker.
 # Label: maintainer-side friction evidence, not outside-adopter evidence
 set -euo pipefail
-trap 'rc=$?; if [ "$rc" != 0 ] && [ "$rc" != 1 ] && [ "$rc" != 2 ] && [ "$rc" != 3 ] && [ "$rc" != 20 ] && [ "$rc" != 70 ]; then echo "GRADE instrument-error (unexpected exit $rc)" >&2; exit 70; fi' EXIT
+trap 'rc=$?; [ -n "${STOPPED_MEILI:-}" ] && docker start "$STOPPED_MEILI" >/dev/null 2>&1; if [ "$rc" != 0 ] && [ "$rc" != 1 ] && [ "$rc" != 2 ] && [ "$rc" != 3 ] && [ "$rc" != 20 ] && [ "$rc" != 70 ]; then echo "GRADE instrument-error (unexpected exit $rc)" >&2; exit 70; fi' EXIT
 trap 'echo "GRADE instrument-error (unexpected error on line $LINENO)" >&2; exit 70' ERR
 
 GRADER_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../harness/lib.sh
 . "$GRADER_DIR/../harness/lib.sh"
+# shellcheck source=../harness/stack.sh
+. "$GRADER_DIR/../harness/stack.sh"
 
 GC=""            # grader container name
+# shellcheck disable=SC2034  # read by the EXIT trap and written by part_tasks.sh
+STOPPED_MEILI=""  # set while T5 holds the search server stopped; the EXIT trap restarts it
 RUN=""
 
 # ---- grader container ------------------------------------------------------------------------------
@@ -31,8 +35,8 @@ grader_start() {
       -e PGHOST=postgres -e PGUSER=postgres -e WALK_DB_HOST=postgres -e ERL_FLAGS="+JMsingle true" \
       -w /grade "$IMG_WALKER" sleep infinity >/dev/null
     dk start "$GC" >/dev/null
-    dk cp "$GRADER_DIR/." "$GC:/grade/grader"
   fi
+  dk cp "$GRADER_DIR/." "$GC:/grade/grader"
   # the workspace under grading is a copy of the walker's final tree; grading never edits the evidence.
   # GRADE_KEEP_PRISTINE=1 keeps the previous snapshot (the mutant matrix grades mutated copies of one reference workspace).
   if [ "${GRADE_KEEP_PRISTINE:-0}" != 1 ]; then

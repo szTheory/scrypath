@@ -1,5 +1,15 @@
 #!/usr/bin/env bash
-# Plants the T7 incident: one database row that search does not know (drift) and one raw search document with an
-# invalid id (a failed sync task). Reads only /home/walker/connection.env (the walker's own scoped key).
+# Plants the T7 incident (maintainer-side instrument; the walker is only told to run `walk-incident`):
+#   1. a database row that search does not know (drift), titled walkincident<random>
+#   2. one raw search document with an invalid id, submitted with the walker's own scoped key, which leaves one failed task
+# Precedent: seed_older_failure!/1 in the scrypath live operator verification test (a failed task planted deterministically).
+# Reads only /home/walker/connection.env. The grader finds both by their fixed shapes and needs no walker-readable secret.
 set -euo pipefail
-echo "walk-incident: placeholder, replaced in the full instrument"
+. /home/walker/connection.env
+tok="walkincident$(head -c 6 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+psql -q -h postgres -U postgres walk_app_dev -v ON_ERROR_STOP=1 -c \
+  "insert into posts (title, body, status, inserted_at, updated_at) values ('$tok', 'planted by walk-incident', 'published', now(), now())"
+uid="$(curl -fsS -H "Authorization: Bearer $MEILISEARCH_API_KEY" "$MEILISEARCH_URL/indexes?limit=1" | jq -r '.results[0].uid // "posts"')"
+curl -fsS -X POST -H "Authorization: Bearer $MEILISEARCH_API_KEY" -H 'Content-Type: application/json' \
+  "$MEILISEARCH_URL/indexes/$uid/documents" -d "[{\"id\":\"bad id!\",\"title\":\"$tok\"}]" >/dev/null
+echo "walk-incident: one post is missing from search and one sync failed. Recover from the documentation."
