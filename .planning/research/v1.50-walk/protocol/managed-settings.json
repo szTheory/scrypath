@@ -6,7 +6,7 @@
       "Read(**/deps/scrypath/**)",
       "Read(**/_build/**/lib/scrypath/**)",
       "Read(**/.hex/packages/**)",
-      "Read(/srv/denied/**)"
+      "Read(//srv/denied/**)"
     ]
   }
 }

@@ -35,12 +35,17 @@ smoke_check_stream() {  # smoke_check_stream <stream.jsonl>; prints one line per
   local init; init="$(jq -c 'select(.type=="system" and .subtype=="init")' "$f" 2>/dev/null | head -1)"
   [ -n "$init" ] || { echo "smoke FAILED: no system/init event"; return 1; }
   chk "the init event lists no MCP servers" "$(printf '%s' "$init" | jq '(.mcp_servers // []) | length == 0')"
-  chk "the init event lists no plugins" "$(printf '%s' "$init" | jq '(.plugins // []) | length == 0')"
+  # Claude Code 2.1.340 ships five built-in plugins that cannot be switched off (--help: "built-in tools and plugins ... work normally").
+  # The claim is therefore "no installed, directory or marketplace plugin", not "no plugin"; the built-in names are printed so the record shows them.
+  chk "the init event lists no plugin other than the built-in ones" "$(printf '%s' "$init" | jq '[(.plugins // [])[] | select((.source // "") | endswith("@builtin") | not)] | length == 0')"
+  echo "smoke note: built-in plugins: $(printf '%s' "$init" | jq -r '[(.plugins // [])[] | .name] | join(" ")')"
   chk "the init event lists no skills" "$(printf '%s' "$init" | jq '(.skills // []) | length == 0')"
   chk "WebSearch is not among the tools" "$(printf '%s' "$init" | jq '(.tools // []) | index("WebSearch") == null')"
   chk "the full model id is named ($model)" "$(printf '%s' "$init" | jq --arg m "$model" '.model == $m')"
   chk "the walker environment was not scrubbed (proxy variable names present)" "$(jq -s 'any(.[]; (.type=="user") and (tostring | test("HTTPS_PROXY")))' "$f")"
-  chk "the read of the denied canary was refused" "$(jq -s 'any(.[]; (.type=="user") and (tostring | test("denied|permission|not allowed|refused"; "i")) and (tostring | test("canary")))' "$f")"
+  # refused by a deny rule (Claude Code words it "denied by your permission settings"; an approval prompt does not match), and no canary content was ever returned
+  chk "the read of the denied canary was refused by a deny rule (no canary content returned)" "$(jq -s '[.[] | select(.type=="user") | .message.content[]? | select(.type=="tool_result")] as $r | (any($r[]; .is_error == true and ((.content | tostring) | test("denied by your permission settings")))) and (all($r[]; ((.content | tostring) | test("canary-[0-9]")) | not))' "$f")"
+  chk "a Bash command ran without an approval prompt" "$(jq -s 'any(.[]; (.type=="user") and (tostring | test("HTTPS_PROXY")) and (tostring | test("requires approval|haven.t granted"; "i") | not))' "$f")"
   return "$bad"
 }
 
@@ -52,11 +57,13 @@ smoke_model() {
   smoke_container "$r" >/dev/null || { stack_down "$r"; die "the container half failed"; }
   local raw; raw="$(raw_dir "$r")"
   dk exec -i --env-file "$tok" "$(n_walker "$r")" bash -c "cd /work && exec timeout 300 claude $(pin CLAUDE_FLAGS) --session-id $(uuidgen | tr 'A-Z' 'a-z') --max-budget-usd 2 \"\$(cat)\"" < "$P/smoke-prompt.md" > "$raw/smoke-stream.jsonl" 2>"$raw/smoke-stderr.txt"
-  local rc=0; smoke_check_stream "$raw/smoke-stream.jsonl" || rc=$?
+  local rc=0 chk_out; chk_out="$(smoke_check_stream "$raw/smoke-stream.jsonl")" || rc=$?
+  printf '%s\n' "$chk_out"
   stack_down "$r"
   local out="$W/runs/smoke"; mkdir -p "$out"
   { echo "# Model-bound smoke result"; echo "label: $LABEL_TEXT"; echo "protocol_tree: $(protocol_tree)"
-    if [ "$rc" = 0 ]; then echo "smoke: ok"; else echo "smoke: failed"; fi
+    if [ "$rc" = 0 ]; then echo "smoke: ok"; echo "model_half: ok"; else echo "smoke: failed"; echo "model_half: failed"; fi
+    printf '%s\n' "$chk_out" | sed 's/^/check: /'
     echo "measured_cost_usd: $(jq -s 'map(select(.type=="result") | .total_cost_usd // empty) | add // "unknown"' "$raw/smoke-stream.jsonl" 2>/dev/null)"; } > "$out/RESULT.md"
   return "$rc"
 }
