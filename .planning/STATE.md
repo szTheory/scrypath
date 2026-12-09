@@ -2,19 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.50
 milestone_name: Adopter-ready
-current_phase: 199.1
-current_phase_name: Correct the 0.4.0 promotion advice and fix the crashing reconcile backfill command
+current_phase: 200
+current_phase_name: Fresh-consumer walk
 status: planning
-stopped_at: Phase 199.1 planned (2 plans in 2 waves)
-last_updated: "2026-12-01T21:41:30.676Z"
-last_activity: 2026-12-01
-last_activity_desc: Phase 199.1 planned (2 plans in 2 waves)
-state_head: 14500b6c5d84c97e6ff80d6ee1d0558253f335d2
+stopped_at: Phase 199.1 complete, ready to plan Phase 200
+last_updated: "2026-12-09T19:05:09.911Z"
+last_activity: 2026-12-09
+last_activity_desc: Phase 199.1 complete, transitioned to Phase 200
+state_head: 1d6854c6c753f7fe80f8bdae22a946c211ab4103
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 7
-  completed_plans: 5
+  completed_plans: 7
+  percent: 25
 ---
 
 # Project State
@@ -28,12 +29,12 @@ See [PROJECT](PROJECT.md), updated 2026-11-25.
 
 ## Current Position
 
-Phase: 199.1 — Correct the 0.4.0 promotion advice and fix the crashing reconcile backfill command (inserted)
-Plan: 0 of 2 executed
-Status: Ready to execute
-Last activity: 2026-12-01 — Phase 199.1 planned (2 plans in 2 waves)
+Phase: 200 — Fresh-consumer walk
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-09 — Phase 199.1 complete, transitioned to Phase 200
 
-Progress: [███░░░░░░░] 1 of 4 phases complete (199 done; 199.1, 200 and 201 remain)
+Progress: [███░░░░░░░] 25%
 
 ## Performance Metrics
 
@@ -161,9 +162,9 @@ Four v1.49 verification overrides were chosen by the maintainer on 2026-11-25 (1
 ## Session Continuity
 
 Last session: 2026-12-01T18:12:19.100Z
-Stopped at: Phase 199 complete, ready to plan Phase 200
+Stopped at: Phase 199.1 complete, ready to plan Phase 200
 
-Acting next: verify Phase 199. Waiting on the maintainer: whether the retained preview may be started (it deletes three old discarded jobs), and a scope yes or no for finding N15 in 199-FINDINGS.md
+Acting next: plan Phase 200 (fresh-consumer walk) against the published 0.4.1. Waiting on the maintainer: a scope yes or no for findings N15, N31 and N32 in 199-FINDINGS.md (SWAP-01 and PROMO-01 stay deferred).
 
 Resume file: None
 

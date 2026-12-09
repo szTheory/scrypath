@@ -35,7 +35,7 @@ v1.48 Discovery and onboarding is archived ([audit](milestones/v1.48-MILESTONE-A
 **Phase numbering continues from v1.49 (the first v1.50 phase is 199).** Plan cap is 5 per phase; the milestone stops and re-asks beyond 7 plans (on 2026-11-30 the maintainer accepted about 8 for Phase 199's fifth plan, D-53). Cut line after Phase 201: nothing further is built in v1.50 without the maintainer asking.
 
 - [x] **Phase 199: Documented path works** - reproduce first, then make the golden path's filtered and sorted search, `sortable:` settings, the Oban queue read and task history past 1,000 work against a keyed Meilisearch, plus the approved primary-key and reindex fixes (5 plans) (completed 2026-12-01)
-- [ ] **Phase 199.1: Correct the 0.4.0 promotion advice and fix the crashing reconcile backfill command** - the code review's follow-up for release 0.4.1: working `--action backfill` with a new `--batch-size`, honest promotion advice, a `reindex/2` doc (inserted; about 1 plan; needs the maintainer's yes to release)
+- [x] **Phase 199.1: Correct the 0.4.0 promotion advice and fix the crashing reconcile backfill command** - the code review's follow-up for release 0.4.1: working `--action backfill` with a new `--batch-size`, honest promotion advice, a `reindex/2` doc (inserted; about 1 plan; needs the maintainer's yes to release) (completed 2026-12-09)
 - [ ] **Phase 200: Fresh-consumer walk** - a blind walk from the published package and HexDocs only, graded by a separate script, recorded unedited as maintainer-side friction evidence (1 plan; needs the 0.4.1 release from Phase 199.1)
 - [ ] **Phase 201: Testing guide** - "Testing your app" with no new public API, the walk's documentation fixes, release point 2 and a rerun of failed walk tasks; **cut line** (about 2 plans)
 
@@ -106,14 +106,14 @@ Plans:
   5. Code for queued-swap detection, a failed-reindex guard and the fresh-install empty-live-index case is not part of this phase; each stays a recorded finding with a revisit trigger (v2: SWAP-01, PROMO-01).
   6. 0.4.1 is published only with the maintainer's explicit yes and passes the release verification; until then the release pull request stays open.
 **Decisions**: [199.1-CONTEXT.md](phases/199.1-correct-the-0-4-0-promotion-advice-and-fix-the-crashing-reco/199.1-CONTEXT.md)
-**Plans**: 0/2 plans executed (cap 5; two, run one at a time). Ends at the 0.4.1 release decision: the run stops for the maintainer's yes before Phase 200.
+**Plans**: 2/2 plans complete (cap 5; two, run one at a time). Ends at the 0.4.1 release decision: the run stops for the maintainer's yes before Phase 200.
 
 Plans:
 **Wave 1**
-- [ ] 199.1-01-PLAN.md — `--batch-size` and the backfill option filter (red first), the HexDocs release check, the `reindex/2` doc, the promotion advice in guides, Help and the Sync and index screen, with contract tests
+- [x] 199.1-01-PLAN.md — `--batch-size` and the backfill option filter (red first), the HexDocs release check, the `reindex/2` doc, the promotion advice in guides, Help and the Sync and index screen, with contract tests
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 199.1-02-PLAN.md — close and release: full local mirror, rendered review, the single `fix:` PR, the 0.4.1 release PR with upgrade notes, the release decision, post-yes verification
+- [x] 199.1-02-PLAN.md — close and release: full local mirror, rendered review, the single `fix:` PR, the 0.4.1 release PR with upgrade notes, the release decision, post-yes verification
 
 ### Phase 200: Fresh-consumer walk
 

@@ -20,10 +20,10 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 
 ### Follow-up to Phase 199 (Phase 199.1, release 0.4.1)
 
-- [ ] **ADV-01**: The promotion advice in the guides, the ScrypathOps Help and Sync and index screens and the 0.4.1 upgrade notes says to promote only an index prepared by a `cutover?: false` run that returned `{:ok, _}`, not while a swap may still be queued, and to delete `<live>__reindex` after a run that returned an error; no shipped text says the screen no longer lets old data be promoted without the index-age limit. A contract test pins each sentence.
-- [ ] **ADV-02**: `mix scrypath.reconcile --action backfill` runs the backfill the report recommends: it passes only backfill options, accepts `--repo` and a new `--batch-size` (approved 2026-12-01), and a test runs the guide's exact command.
-- [ ] **ADV-03**: `Scrypath.reindex/2` has a `@doc` that names the leftover deletion, the short-lived claim index and the API-key actions it needs.
-- [ ] **REL-02**: The release verification's HexDocs step fails for a missing version, and 0.4.1 is published only with the maintainer's explicit yes and passes it; the Phase 200 walk uses 0.4.1.
+- [x] **ADV-01**: The promotion advice in the guides, the ScrypathOps Help and Sync and index screens and the 0.4.1 upgrade notes says to promote only an index prepared by a `cutover?: false` run that returned `{:ok, _}`, not while a swap may still be queued, and to delete `<live>__reindex` after a run that returned an error; no shipped text says the screen no longer lets old data be promoted without the index-age limit. A contract test pins each sentence.
+- [x] **ADV-02**: `mix scrypath.reconcile --action backfill` runs the backfill the report recommends: it passes only backfill options, accepts `--repo` and a new `--batch-size` (approved 2026-12-01), and a test runs the guide's exact command.
+- [x] **ADV-03**: `Scrypath.reindex/2` has a `@doc` that names the leftover deletion, the short-lived claim index and the API-key actions it needs.
+- [x] **REL-02**: The release verification's HexDocs step fails for a missing version, and 0.4.1 is published only with the maintainer's explicit yes and passes it; the Phase 200 walk uses 0.4.1.
 
 ### Fresh-consumer walk (Phase 200)
 
@@ -42,7 +42,7 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 - [ ] **FLOW-01**: No Hex release and no release-PR merge without the maintainer's explicit yes. A `fix:` title is allowed for a real library fix; the release PR it opens stays open until then.
 - [ ] **FLOW-02**: No new public API, runtime dependency, highlight or crop support, or paging guard without asking. At most 5 plans per phase; stop and re-ask beyond 7 plans in the milestone.
 - [ ] **FLOW-03**: `.planning/config.json`, `.planning/state.json` and `.impeccable/config.json` are never staged; commits name paths explicitly; every required lane's local mirror, including `mix verify.ops_ui` for `scrypath_ops/` changes, runs before a push, and a skip is recorded. Tests of external contracts run against a server configured like production (keyed).
-- [ ] **FLOW-04**: The milestone-end review happens after the last executed phase and before the audit, as in AGENTS.md "Milestone-end review", even if the milestone changes no UI.
+- [x] **FLOW-04**: The milestone-end review happens after the last executed phase and before the audit, as in AGENTS.md "Milestone-end review", even if the milestone changes no UI.
 
 ## v2 Requirements
 
@@ -75,10 +75,10 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 | PATH-06 | Phase 199 | Complete |
 | PATH-07 | Phase 199 | Complete |
 | PATH-08 | Phase 199 | Complete |
-| ADV-01 | Phase 199.1 | Pending |
-| ADV-02 | Phase 199.1 | Pending |
-| ADV-03 | Phase 199.1 | Pending |
-| REL-02 | Phase 199.1 | Pending |
+| ADV-01 | Phase 199.1 | Complete |
+| ADV-02 | Phase 199.1 | Complete |
+| ADV-03 | Phase 199.1 | Complete |
+| REL-02 | Phase 199.1 | Complete |
 | WALK-01 | Phase 200 | Pending |
 | WALK-02 | Phase 200 | Pending |
 | TEST-01 | Phase 201 | Pending |
@@ -88,7 +88,7 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 | FLOW-01 | Phase 199 (standing, every phase) | Pending |
 | FLOW-02 | Phase 199 (standing, every phase) | Pending |
 | FLOW-03 | Phase 199 (standing, every phase) | Pending |
-| FLOW-04 | Phase 199 (standing; performed after Phase 201, before the audit) | Pending |
+| FLOW-04 | Phase 199 (standing; performed after Phase 201, before the audit) | Complete |
 
 **Coverage:** 22 of 22 v1 requirements mapped to exactly one phase; no orphans, no duplicates.
 
