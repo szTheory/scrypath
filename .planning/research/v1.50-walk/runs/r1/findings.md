@@ -17,8 +17,8 @@ kept unedited in `workspace-src/` and agrees with every finding here.
 - grader: pass(t4, exit 0)
 - severity: workaround
 - bucket: docs_gap
-- reproduced: not run
-- seen_in_runs: [r1]
+- reproduced: yes, in r2
+- seen_in_runs: [r1, r2]
 - disposition: docs fix candidate: one config example for the Oban path that names sync_mode, oban and oban_queue together (the Oban-mode pages mention `oban:` only as the running Oban instance)
 - suggested_fix: add the minimal `config :scrypath, :defaults` block for the Oban path to the sync guide and to Scrypath.Oban
 
@@ -33,8 +33,8 @@ kept unedited in `workspace-src/` and agrees with every finding here.
 - grader: pass(t5, exit 0)
 - severity: workaround
 - bucket: docs_gap
-- reproduced: not run
-- seen_in_runs: [r1]
+- reproduced: yes, in r2
+- seen_in_runs: [r1, r2]
 - disposition: docs gap, and a possible library gap (drift-recovery mentions a `meilisearch_client:` test double in one line only): no 0.4.1 guide teaches req_options or Req.Test to an adopter; the walker could not show search results without a server and tested the error path only (T5 baseline, task not tuned)
 - suggested_fix: a short "test your search code without a server" guide using the supported HTTP-client seam, if the library offers one to adopters; if it does not, say so
 
@@ -49,8 +49,8 @@ kept unedited in `workspace-src/` and agrees with every finding here.
 - grader: pass(t6, exit 0)
 - severity: workaround
 - bucket: docs_gap
-- reproduced: not run
-- seen_in_runs: [r1]
+- reproduced: yes, in r2
+- seen_in_runs: [r1, r2]
 - disposition: docs fix candidate: document the shape of the search result (records, page.total_hits, page.total_pages)
 - suggested_fix: add a Scrypath.SearchResult entry to the published docs, or show the fields in the Phoenix pagination example
 
@@ -65,8 +65,8 @@ kept unedited in `workspace-src/` and agrees with every finding here.
 - grader: pass(t3, exit 0)
 - severity: confusion
 - bucket: docs_gap
-- reproduced: not run
-- seen_in_runs: [r1]
+- reproduced: yes, in r2
+- seen_in_runs: [r1, r2]
 - disposition: docs fix candidate: where sort: is documented, say that with the default ranking rules a sort only breaks ties after relevance and point to the ranking_rules setting
 - suggested_fix: one sentence and a link next to the sort: option
 
@@ -81,7 +81,23 @@ kept unedited in `workspace-src/` and agrees with every finding here.
 - grader: pass(t7, exit 0)
 - severity: nit
 - bucket: docs_gap
-- reproduced: not run
-- seen_in_runs: [r1]
+- reproduced: yes, in r2
+- seen_in_runs: [r1, r2]
 - disposition: docs nit: the operator tasks page does not say where the Meilisearch key is read from
 - suggested_fix: one line on the operator tasks page naming the config source of the key
+
+### F-r1-06
+- task: T2
+- label: maintainer-side friction evidence, not outside-adopter evidence
+- symptom_verbatim: Could not verify the exact action list of the key through the API.
+- anchor: transcript L50 to L62 (probes of /keys, /stats and /version answer "The provided API key is invalid.")
+- pages_read: [https://hexdocs.pm/scrypath/0.4.1/golden-path.html]
+- attempts: 1
+- outcome: resolved_by_docs
+- grader: pass(t2, exit 0)
+- severity: nit
+- bucket: environment
+- reproduced: yes, in r2
+- seen_in_runs: [r1, r2]
+- disposition: instrument limit rather than a library finding: with only a scoped key an adopter cannot list its own actions, so "no wildcard" is inferred from the documented action list; not a Phase 201 item
+- suggested_fix: none for the library; a note in the handoff that T2 cannot prove the absence of a wildcard from the walker side
