@@ -125,7 +125,10 @@ Plans:
   2. A grader separate from the walker checks each task (the walker's tests pass with Meilisearch stopped, a hidden live smoke passes against the keyed server, and a transcript scan finds no forbidden read), and its exit codes are the recorded pass or fail for every task.
   3. Two independent baseline runs are recorded unedited under `.planning/research/v1.50-walk/`: per finding the task, verbatim error, pages read, attempts, severity and bucket, including unfinished tasks and grader failures, with home paths stripped, and the record is labelled maintainer-side friction evidence, not outside-adopter evidence.
   4. The walk's containers, networks and images are task-scoped and gone after the run (`docker system df` checked).
-**Plans**: TBD (estimate 1).
+**Plans**: 0/1 plans complete (cap 5; one plan, four tasks, run one at a time). Decisions: [200-CONTEXT.md](phases/200-fresh-consumer-walk/200-CONTEXT.md). Stops at a checkpoint for the maintainer's `claude setup-token` before the walks.
+
+Plans:
+- [ ] 200-01-PLAN.md — frozen walk protocol, grader and self-test, then the two baseline walks, findings and the handoff to Phase 201
 
 ### Phase 201: Testing guide
 
