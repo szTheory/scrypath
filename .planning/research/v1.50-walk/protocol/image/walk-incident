@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Plants the T7 incident: one database row that search does not know (drift) and one raw search document with an
+# invalid id (a failed sync task). Reads only /home/walker/connection.env (the walker's own scoped key).
+set -euo pipefail
+echo "walk-incident: placeholder, replaced in the full instrument"

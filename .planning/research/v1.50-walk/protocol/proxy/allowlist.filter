@@ -1,0 +1,8 @@
+^api\.anthropic\.com$
+^hex\.pm$
+^repo\.hex\.pm$
+^hexdocs\.pm$
+^[a-z0-9._-]+\.hexdocs\.pm$
+^meilisearch\.com$
+^www\.meilisearch\.com$
+^elixir-lang\.org$
