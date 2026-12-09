@@ -43,11 +43,11 @@ Items 1, 3, 4 and 5 are small documentation fixes for Phase 201; item 2 is the t
 
 ## Deviations
 
-- The smoke found three harness defects before any walk (the env scrub forced the permission mode back to default, the canary deny rule path was read as project-relative, five built-in plugins cannot be disabled). They were fixed through one re-freeze commit and the self-test and smoke were rerun green. The isolation claim is weaker than the plan assumed (scrub off, built-in plugins allowed) and is written in `protocol/isolation.md`.
+- The smoke found three harness defects before any walk (the env scrub forced the permission mode back to default, the canary deny rule path was read as project-relative, five built-in plugins cannot be disabled). They were fixed through one re-freeze commit and the self-test and smoke were rerun green. The isolation claim is weaker than the plan assumed (scrub off, built-in plugins allowed) and is written in `.planning/research/v1.50-walk/protocol/isolation.md`.
 - The reference solutions were written by the executor from HexDocs, not by an independent subagent, because none could be spawned (`NEEDS-SOURCE.md` says so).
 - One non-`.planning/` change: two globs in `test/support/release/shipped_docs.ex` so the shipped-docs contract does not treat the walk skeleton's Mix task as a shipped task. Test support only; `mix test test/release` passed.
 - Plan count: the milestone is at about 10 plans against the about 8 accepted (D-15); reported, no plan added.
 
 ## Evidence
 
-PR #214 squash-merged as `1d310e64` with all five required checks green on the exact head. Local lanes and timings are in `.planning/research/v1.50-walk/LANES.md`; Docker cleanup proof in `runs/DOCKER-DF.md` (all task-scoped objects gone).
+PR #214 squash-merged as `1d310e64` with all five required checks green on the exact head. Local lanes and timings are in `.planning/research/v1.50-walk/LANES.md`; Docker cleanup proof in `.planning/research/v1.50-walk/runs/DOCKER-DF.md` (all task-scoped objects gone).

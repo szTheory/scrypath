@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.50
 milestone_name: Adopter-ready
-current_phase: 200
-current_phase_name: Fresh-consumer walk
+current_phase: 201
+current_phase_name: Testing guide
 status: planning
-stopped_at: Phase 199.1 complete, ready to plan Phase 200
-last_updated: "2026-12-09T19:05:09.911Z"
+stopped_at: Phase 200 complete, ready to plan Phase 201
+last_updated: "2026-12-09T23:12:40.346Z"
 last_activity: 2026-12-09
-last_activity_desc: Phase 199.1 complete, transitioned to Phase 200
-state_head: 1d6854c6c753f7fe80f8bdae22a946c211ab4103
+last_activity_desc: Phase 200 complete, transitioned to Phase 201
+state_head: a0052d9272e61893ec444fd50768e17036e84f16
 progress:
   total_phases: 4
-  completed_phases: 1
-  total_plans: 7
-  completed_plans: 7
-  percent: 25
+  completed_phases: 3
+  total_plans: 8
+  completed_plans: 8
+  percent: 75
 ---
 
 # Project State
@@ -29,12 +29,12 @@ See [PROJECT](PROJECT.md), updated 2026-11-25.
 
 ## Current Position
 
-Phase: 200 — Fresh-consumer walk
+Phase: 201 — Testing guide
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-09 — Phase 199.1 complete, transitioned to Phase 200
+Last activity: 2026-12-09 — Phase 200 complete, transitioned to Phase 201
 
-Progress: [███░░░░░░░] 25%
+Progress: [████████░░] 75%
 
 ## Performance Metrics
 
@@ -162,9 +162,9 @@ Four v1.49 verification overrides were chosen by the maintainer on 2026-11-25 (1
 ## Session Continuity
 
 Last session: 2026-12-01T18:12:19.100Z
-Stopped at: Phase 199.1 complete, ready to plan Phase 200
+Stopped at: Phase 200 complete, ready to plan Phase 201
 
-Acting next: plan Phase 200 (fresh-consumer walk) against the published 0.4.1. Waiting on the maintainer: a scope yes or no for findings N15, N31 and N32 in 199-FINDINGS.md (SWAP-01 and PROMO-01 stay deferred).
+Acting next: plan Phase 201 (testing guide) from the Phase 200 handoff list. Waiting on the maintainer: a scope yes or no for findings N15, N31 and N32 in 199-FINDINGS.md (SWAP-01 and PROMO-01 stay deferred), and the F-02 question in HANDOFF-201.md (default recommendation: no new public seam).
 
 Resume file: None
 

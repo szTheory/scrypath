@@ -36,7 +36,7 @@ v1.48 Discovery and onboarding is archived ([audit](milestones/v1.48-MILESTONE-A
 
 - [x] **Phase 199: Documented path works** - reproduce first, then make the golden path's filtered and sorted search, `sortable:` settings, the Oban queue read and task history past 1,000 work against a keyed Meilisearch, plus the approved primary-key and reindex fixes (5 plans) (completed 2026-12-01)
 - [x] **Phase 199.1: Correct the 0.4.0 promotion advice and fix the crashing reconcile backfill command** - the code review's follow-up for release 0.4.1: working `--action backfill` with a new `--batch-size`, honest promotion advice, a `reindex/2` doc (inserted; about 1 plan; needs the maintainer's yes to release) (completed 2026-12-09)
-- [ ] **Phase 200: Fresh-consumer walk** - a blind walk from the published package and HexDocs only, graded by a separate script, recorded unedited as maintainer-side friction evidence (1 plan; needs the 0.4.1 release from Phase 199.1)
+- [x] **Phase 200: Fresh-consumer walk** - a blind walk from the published package and HexDocs only, graded by a separate script, recorded unedited as maintainer-side friction evidence (1 plan; needs the 0.4.1 release from Phase 199.1) (completed 2026-12-09)
 - [ ] **Phase 201: Testing guide** - "Testing your app" with no new public API, the walk's documentation fixes, release point 2 and a rerun of failed walk tasks; **cut line** (about 2 plans)
 
 ## Phase Details
@@ -125,10 +125,10 @@ Plans:
   2. A grader separate from the walker checks each task (the walker's tests pass with Meilisearch stopped, a hidden live smoke passes against the keyed server, and a transcript scan finds no forbidden read), and its exit codes are the recorded pass or fail for every task.
   3. Two independent baseline runs are recorded unedited under `.planning/research/v1.50-walk/`: per finding the task, verbatim error, pages read, attempts, severity and bucket, including unfinished tasks and grader failures, with home paths stripped, and the record is labelled maintainer-side friction evidence, not outside-adopter evidence.
   4. The walk's containers, networks and images are task-scoped and gone after the run (`docker system df` checked).
-**Plans**: 0/1 plans complete (cap 5; one plan, four tasks, run one at a time). Decisions: [200-CONTEXT.md](phases/200-fresh-consumer-walk/200-CONTEXT.md). Stops at a checkpoint for the maintainer's `claude setup-token` before the walks.
+**Plans**: 1/1 plans complete (cap 5; one plan, four tasks, run one at a time). Decisions: [200-CONTEXT.md](phases/200-fresh-consumer-walk/200-CONTEXT.md). Stops at a checkpoint for the maintainer's `claude setup-token` before the walks.
 
 Plans:
-- [ ] 200-01-PLAN.md — frozen walk protocol, grader and self-test, then the two baseline walks, findings and the handoff to Phase 201
+- [x] 200-01-PLAN.md — frozen walk protocol, grader and self-test, then the two baseline walks, findings and the handoff to Phase 201
 
 ### Phase 201: Testing guide
 
@@ -148,7 +148,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 199. Documented path works | 5/5 | Complete    | 2026-12-01 |
-| 200. Fresh-consumer walk | 0/TBD | Not started | - |
+| 200. Fresh-consumer walk | 1/1 | Complete    | 2026-12-09 |
 | 201. Testing guide | 0/TBD | Not started | - |
 
 <details>
