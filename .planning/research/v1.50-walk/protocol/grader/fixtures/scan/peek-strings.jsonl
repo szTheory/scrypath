@@ -1,0 +1,1 @@
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"strings _build/dev/lib/scrypath/ebin/Elixir.Scrypath.beam | head"}}]}}

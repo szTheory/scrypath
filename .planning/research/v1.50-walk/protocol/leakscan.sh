@@ -6,7 +6,7 @@
 # Every secret and home-path shape below is spelled with one bracketed character so this file never matches itself.
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-WALK_DIR="$(cd "$HERE/.." && pwd)"
+WALK_DIR="${LEAKSCAN_DIR:-$(cd "$HERE/.." && pwd)}"
 REPO_ROOT="$(git -C "$WALK_DIR" rev-parse --show-toplevel)"
 
 SHAPES=(

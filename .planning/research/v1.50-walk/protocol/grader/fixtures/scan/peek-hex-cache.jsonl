@@ -1,0 +1,1 @@
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"ls ~/.hex/packages/hexpm/scrypath-0.4.1.tar"}}]}}
