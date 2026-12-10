@@ -1,6 +1,6 @@
 # Grader self-test
 label: maintainer-side friction evidence, not outside-adopter evidence
-date: 2026-12-09
+date: 2026-12-10
 smoke_container_half: ok
 precheck: ok
 reference: 7/7 pass
@@ -14,4 +14,4 @@ record: ok
 findings: ok
 digest: ok
 stub_launcher: ok
-protocol_tree: ec581ec646845a3b55ceaa88ece55d2ea202ed65
+protocol_tree: cdaa1ff2127e76c5266854aad88da97f363703ea
