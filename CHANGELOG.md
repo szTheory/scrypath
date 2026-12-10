@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 
 Release Please manages versioned entries after this baseline.
 
+## [0.4.2](https://github.com/szTheory/scrypath/compare/scrypath-v0.4.1...scrypath-v0.4.2) (2026-12-10)
+
+
+### Features
+
+* **docs:** add the Testing your app guide, which declares req_options plug and retry, the two Scrypath Oban worker names and the operation, schema and document_ids job arguments supported in 0.4.x ([38d731b](https://github.com/szTheory/scrypath/commit/38d731b98c7743bed294eed3ef81e7642790794d))
+
+
+### Bug Fixes
+
+* **docs:** document the search result shape (records, page.total_hits, page.total_pages) ([38d731b](https://github.com/szTheory/scrypath/commit/38d731b98c7743bed294eed3ef81e7642790794d))
+* **docs:** say that sort only breaks ties after relevance with the default ranking rules ([38d731b](https://github.com/szTheory/scrypath/commit/38d731b98c7743bed294eed3ef81e7642790794d))
+* **docs:** say where the operator Mix tasks read the Meilisearch key from ([38d731b](https://github.com/szTheory/scrypath/commit/38d731b98c7743bed294eed3ef81e7642790794d))
+* **docs:** show the Oban configuration (sync mode, queue name, queue) in one place ([38d731b](https://github.com/szTheory/scrypath/commit/38d731b98c7743bed294eed3ef81e7642790794d))
+
 ## [0.4.1](https://github.com/szTheory/scrypath/compare/scrypath-v0.4.0...scrypath-v0.4.1) (2026-12-02)
 
 
