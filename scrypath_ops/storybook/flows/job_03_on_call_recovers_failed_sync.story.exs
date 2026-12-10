@@ -3,20 +3,22 @@ defmodule ScrypathOps.Catalog.Stories.Flows.Job03OnCallRecoversFailedSync do
   # Shopadelic data: the Failed sync screen in the two states the engineer sees on the way to a
   # verified retry. A flow story is one screen state in one persona's situation; the walk across
   # screens (Search health, Failed sync, Sync and index and back) is the journey test, which is the
-  # proof each caption below names.
+  # proof each variation names in `provenance/0`. The sidebar label comes from `_flows.index.exs`;
+  # the file name keeps the job id because the contract test requires it.
   #
   # The screen is the real `FailedSync.screen/1` the page renders, a static render: buttons and
   # links do nothing here. `variations/0` runs when the storybook backend compiles with no application
   # started, so it only calls pure code (`Scrypath.failed_sync_work/2` over the scenario's own options,
   # then `ScrypathOps.FailedSyncView.build/4`).
   #
-  # The captions say only what the journey asserts: which rows the page lists and which offer Retry,
+  # The descriptions say only what the journey asserts: which rows the page lists and which offer Retry,
   # and, after Retry on job 101, the receipt with the replacement queue job and the retained original.
   # Whether the retry later reads verified is the journey's verified test and the Retry status area
   # stories, not this one.
   use PhoenixStorybook.Story, :component
 
   alias Scrypath.Operator.FailedSyncWorkInspection
+  alias ScrypathOps.Catalog.Provenance
   alias ScrypathOps.FailedSyncView
 
   @journey "Mounted scrypath_ops/test/scrypath_ops_web/live/catalog_journey_test.exs"
@@ -26,28 +28,31 @@ defmodule ScrypathOps.Catalog.Stories.Flows.Job03OnCallRecoversFailedSync do
   def job, do: "JOB-03"
   def covers, do: [ScrypathOpsWeb.FailedSyncLive]
 
+  # What each variation claims, for the contract test; the storybook does not print it.
+  def provenance do
+    Provenance.table([
+      {:shopadelic_failed_journey_arrived_from_health, "Shopadelic", @journey},
+      {:shopadelic_failed_journey_retry_queued, "Shopadelic", @journey}
+    ])
+  end
+
   def variations do
     now = ScrypathFixtures.preview_epoch()
     scenario = ScrypathFixtures.Scenarios.get!(:shopadelic_failed_journey, now)
     {loads, scope} = loads_and_scope(scenario)
     entry = loads |> FailedSyncView.all_rows() |> Enum.find(&(&1.id == 101))
 
-    for {id, receipts, flash, description, caption} <- [
+    for {id, receipts, flash, description} <- [
           {:shopadelic_failed_journey_arrived_from_health, %{}, %{},
-           "Shopadelic, paged on-call: Failed sync as the engineer arrives from Search health, five rows and Retry where it is offered.",
-           "The on-call engineer follows the unhealthy Search health row to this page. It lists the five failed or retrying items, offers Retry on the four Oban jobs and none on the failed Meilisearch task."},
+           "The engineer arrives from Search health. Five items are listed, with Retry on the four jobs but not on the failed task."},
           {:shopadelic_failed_journey_retry_queued,
            %{FailedSyncView.row_key(entry) => receipt(now)},
            %{"info" => "Retry queued · queue job 991"},
-           "Shopadelic, paged on-call, after Retry on job 101: a receipt names the replacement queue job and links to Sync and index.",
-           "The engineer pressed Retry on job 101. A receipt replaces the button, names the replacement queue job 991, says the original job 101 is retained and links to Sync and index to check the status."}
+           "After Retry on job 101, a receipt replaces the button, names replacement job 991 and links to Sync and index."}
         ] do
       %Variation{
         id: id,
         description: description,
-        note:
-          "Adopter: Shopadelic (fictional) · Persona: On-call (ROLE-OPS) · Job: JOB-03 · Proof: #{@journey}\n\n" <>
-            caption,
         attributes: %{
           view: FailedSyncView.build(loads, scope, receipts, now),
           mount_path: "/ops",

@@ -17,16 +17,15 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   alias ScrypathOps.Posture
   alias ScrypathOpsWeb.Layouts
 
-  @doc """
-  The answer at the top of Search health: a verdict that follows the worst row, then a one-line
-  count of schemas and the sync mode. A posture with a setup problem (no schemas, or no backend)
-  shows the matching configuration empty state instead.
-  """
-  attr(:summary, Posture, required: true, doc: "built by `ScrypathOps.Posture.build/3`")
+  # The verdict follows the worst row, then a one-line count of schemas and the sync mode. A posture
+  # with a setup problem (no schemas, or no backend) shows the matching configuration empty state
+  # instead.
+  @doc "The answer at the top of Search health: a verdict, then how many schemas and how sync runs."
+  attr(:summary, Posture, required: true, doc: "The health summary the page shows.")
 
   attr(:sync_mode, :any,
     default: :inline,
-    doc: "the `:sync_mode` option the page scans with: `:oban`, `:inline` or `:manual`"
+    doc: "How sync runs: oban (background), inline or manual."
   )
 
   def health_verdict(%{summary: %Posture{state: :unconfigured}} = assigns) do
@@ -65,22 +64,21 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
     """
   end
 
-  @doc """
-  One schema's card on Search health: its status word, a link to its failed sync work when it has
-  any, the facts line, and the Meilisearch and queue signal groups. A row that could not be
-  checked renders its error variant, with the last observations retained from the posture.
-  """
+  # Content: its status word, a link to its failed sync work when it has any, the facts line, and the
+  # Meilisearch and queue signal groups. A row that could not be checked renders its error variant,
+  # with the last observations retained from the posture.
+  @doc "One schema's health card: its status, failed-work link, Meilisearch tasks and queue."
   attr(:row, :any,
     required: true,
-    doc: "`{schema_module, {:ok, status} | {:error, reason}}`, as in `ScrypathOps.Posture`"
+    doc: "One schema and its status, or the error that stopped it being checked."
   )
 
-  attr(:summary, Posture, required: true, doc: "the posture the row came from (retained refs)")
+  attr(:summary, Posture, required: true, doc: "The health summary this schema belongs to.")
   attr(:mount_path, :string, required: true)
 
   attr(:now, DateTime,
     required: true,
-    doc: "the posture's snapshot instant; no time here ever reads the clock"
+    doc: "The moment the page treats as now. Times are measured from it."
   )
 
   def health_schema_row(%{row: {mod, {:ok, status} = result}} = assigns) do
@@ -339,31 +337,32 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
     """
   end
 
-  @doc """
-  The whole Search health page inside the operator shell: header and refresh control, the verdict,
-  and one card per schema.
-
-  `rows` are the ranked rows the page was loaded with (see `ScrypathOps.Posture.sort_by_urgency/1`);
-  this component never sorts, so a card does not jump while an operator reads it. The Phase 173
-  fixture controls arrive through the `fixture_controls` slot, which the LiveView fills only for its
-  fixture route.
-  """
+  # `rows` are the ranked rows the page was loaded with (see `ScrypathOps.Posture.sort_by_urgency/1`);
+  # this component never sorts, so a card does not jump while an operator reads it. The Phase 173
+  # fixture controls arrive through the `fixture_controls` slot, which the LiveView fills only for its
+  # fixture route.
+  @doc "The whole Search health page, with the app's header, the verdict and one card per schema."
   attr(:mount_path, :string, required: true)
   attr(:flash, :map, required: true)
   attr(:shell, :atom, default: :ops)
   attr(:page_title, :string, default: "Search health")
-  attr(:summary, Posture, required: true, doc: "built by `ScrypathOps.Posture.build/3`")
+  attr(:summary, Posture, required: true, doc: "The health summary the page shows.")
 
   attr(:rows, :list,
     required: true,
-    doc: "ranked `{schema_module, {:ok, status} | {:error, reason}}` rows"
+    doc: "One entry per schema, most urgent first."
   )
 
   attr(:sync_mode, :any, default: :inline)
-  attr(:now, DateTime, required: true, doc: "the posture's snapshot instant")
+
+  attr(:now, DateTime,
+    required: true,
+    doc: "The moment the page treats as now. Times are measured from it."
+  )
+
   attr(:refresh_disabled, :boolean, default: false)
   attr(:auto_refresh, :boolean, default: false)
-  slot(:fixture_controls, doc: "fixture scenario selector, rendered under the trail")
+  slot(:fixture_controls, doc: "Optional sample-data selector, shown under the breadcrumb.")
 
   def screen(assigns) do
     ~H"""

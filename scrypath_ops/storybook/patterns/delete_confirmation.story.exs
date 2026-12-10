@@ -9,6 +9,7 @@ defmodule ScrypathOps.Catalog.Stories.Patterns.DeleteConfirmation do
   use PhoenixStorybook.Story, :component
 
   alias Scrypath.Operator.FailedSyncWorkInspection
+  alias ScrypathOps.Catalog.Provenance
   alias ScrypathOps.FailedSyncView
 
   @seam "Mounted scrypath_ops/test/scrypath_ops_web/live/failed_sync_live_test.exs"
@@ -19,6 +20,11 @@ defmodule ScrypathOps.Catalog.Stories.Patterns.DeleteConfirmation do
   def container, do: {:iframe, style: "min-height: 30rem;"}
   def job, do: "JOB-03"
   def covers, do: [ScrypathOpsWeb.FailedSyncLive]
+
+  # What each variation claims, for the contract test; the storybook does not print it.
+  def provenance do
+    Provenance.table([{:shopadelic_failed_journey_delete_retry_open, "Shopadelic", @seam}])
+  end
 
   def variations do
     now = ScrypathFixtures.preview_epoch()
@@ -47,9 +53,7 @@ defmodule ScrypathOps.Catalog.Stories.Patterns.DeleteConfirmation do
       %Variation{
         id: :shopadelic_failed_journey_delete_retry_open,
         description:
-          "Shopadelic, Retry pressed on a failed delete: the dialog names the schema, index and document before anything is sent.",
-        note:
-          "Adopter: Shopadelic (fictional) · Persona: On-call (ROLE-OPS) · Job: JOB-03 · Proof: #{@seam}",
+          "Retry was pressed on a failed delete. The dialog names the schema, index and documents before anything is sent.",
         attributes: %{row: view.delete_row}
       }
     ]

@@ -11,6 +11,7 @@ defmodule ScrypathOps.Catalog.Stories.Patterns.FailedFilters do
   use PhoenixStorybook.Story, :component
 
   alias Scrypath.Operator.FailedSyncWorkInspection
+  alias ScrypathOps.Catalog.Provenance
   alias ScrypathOps.FailedSyncView
 
   @seam "Mounted scrypath_ops/test/scrypath_ops_web/live/failed_sync_live_test.exs"
@@ -20,21 +21,27 @@ defmodule ScrypathOps.Catalog.Stories.Patterns.FailedFilters do
   def job, do: "JOB-03"
   def covers, do: [ScrypathOpsWeb.FailedSyncLive]
 
+  # What each variation claims, for the contract test; the storybook does not print it.
+  def provenance do
+    Provenance.table([
+      {:shopadelic_failed_journey_mixed_causes, "Shopadelic", @seam},
+      {:shopadelic_failed_journey_cause_selected, "Shopadelic", @seam}
+    ])
+  end
+
   def variations do
     now = ScrypathFixtures.preview_epoch()
     scenario = ScrypathFixtures.Scenarios.get!(:shopadelic_failed_journey, now)
 
     for {id, cause_filter, description} <- [
           {:shopadelic_failed_journey_mixed_causes, [],
-           "Shopadelic, five failed or retrying jobs: each cause is a chip with its count, most common first."},
+           "Five failed or retrying jobs. Each cause is a chip with its count, most common first."},
           {:shopadelic_failed_journey_cause_selected, [:transport],
-           "Shopadelic, filtered to one cause: that chip is selected and the others keep their counts."}
+           "Filtered to one cause. That chip is selected and the others keep their counts."}
         ] do
       %Variation{
         id: id,
         description: description,
-        note:
-          "Adopter: Shopadelic (fictional) · Persona: On-call (ROLE-OPS) · Job: JOB-03 · Proof: #{@seam}",
         attributes: %{view: view(scenario, cause_filter, now)}
       }
     end

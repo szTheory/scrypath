@@ -9,6 +9,7 @@ defmodule ScrypathOps.Catalog.Stories.Areas.FailedSummary do
   use PhoenixStorybook.Story, :component
 
   alias Scrypath.Operator.FailedSyncWorkInspection
+  alias ScrypathOps.Catalog.Provenance
   alias ScrypathOps.FailedSyncView
 
   @seam "Mounted scrypath_ops/test/scrypath_ops_web/live/failed_sync_live_test.exs"
@@ -18,30 +19,35 @@ defmodule ScrypathOps.Catalog.Stories.Areas.FailedSummary do
   def job, do: "JOB-03"
   def covers, do: [ScrypathOpsWeb.FailedSyncLive]
 
+  # What each variation claims, for the contract test; the storybook does not print it.
+  def provenance do
+    Provenance.table([
+      {:shopadelic_failed_journey_failed_and_retrying, "Shopadelic", @seam},
+      {:shopadelic_failed_journey_filtered_out, "Shopadelic", @seam},
+      {:shopadelic_settings_aligned_nothing_failed, "Shopadelic", @seam},
+      {:logistify_unreadable_backend_load_error, "Logistify", @seam}
+    ])
+  end
+
   def variations do
     now = ScrypathFixtures.preview_epoch()
 
-    for {id, scenario_id, adopter, cause_filter, description} <- [
-          {:shopadelic_failed_journey_failed_and_retrying, :shopadelic_failed_journey,
-           "Shopadelic", [],
-           "Shopadelic, five jobs failed or retrying: the verdict counts them and says what to do next."},
-          {:shopadelic_failed_journey_filtered_out, :shopadelic_failed_journey, "Shopadelic",
+    for {id, scenario_id, cause_filter, description} <- [
+          {:shopadelic_failed_journey_failed_and_retrying, :shopadelic_failed_journey, [],
+           "Five jobs failed or are retrying. The verdict counts them and says what to do next."},
+          {:shopadelic_failed_journey_filtered_out, :shopadelic_failed_journey,
            [:backend_rejected],
-           "Shopadelic, filtered to a cause nothing has: the verdict says no work matches and offers Clear filters."},
-          {:shopadelic_settings_aligned_nothing_failed, :shopadelic_settings_aligned,
-           "Shopadelic", [],
-           "Shopadelic, settings aligned: nothing failed, so the verdict says so and points to Sync and index."},
-          {:logistify_unreadable_backend_load_error, :logistify_unreadable_backend, "Logistify",
-           [],
-           "Logistify, search backend unreachable: the schema could not be checked, so its failures are not listed."}
+           "Filtered to a cause nothing matches. The verdict says no work matches and offers Clear filters."},
+          {:shopadelic_settings_aligned_nothing_failed, :shopadelic_settings_aligned, [],
+           "Nothing has failed. The verdict says so and points to Sync and index."},
+          {:logistify_unreadable_backend_load_error, :logistify_unreadable_backend, [],
+           "Logistify's search backend can't be reached, so its schema was not checked and no failures are listed."}
         ] do
       scenario = ScrypathFixtures.Scenarios.get!(scenario_id, now)
 
       %Variation{
         id: id,
         description: description,
-        note:
-          "Adopter: #{adopter} (fictional) · Persona: On-call (ROLE-OPS) · Job: JOB-03 · Proof: #{@seam}",
         attributes: %{view: view(scenario, cause_filter, now), mount_path: "/ops"}
       }
     end

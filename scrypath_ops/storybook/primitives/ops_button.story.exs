@@ -21,7 +21,7 @@ defmodule ScrypathOps.Catalog.Stories.Primitives.OpsButton do
       %Variation{
         id: :disabled,
         description:
-          "Disabled looks the same for default and primary: the outline, muted text, no Plum fill.",
+          "Disabled looks the same for default and primary buttons: an outline and muted text, with no fill.",
         attributes: %{variant: :primary, disabled: true},
         slots: ["Retry failed work"]
       },

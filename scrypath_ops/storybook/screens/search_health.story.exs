@@ -8,6 +8,7 @@ defmodule ScrypathOps.Catalog.Stories.Screens.SearchHealth do
   # `ScrypathOps.Posture.build/3`).
   use PhoenixStorybook.Story, :component
 
+  alias ScrypathOps.Catalog.Provenance
   alias ScrypathOps.Posture
 
   @mounted "Mounted scrypath_ops/test/scrypath_ops_web/live/posture_live_test.exs"
@@ -17,14 +18,22 @@ defmodule ScrypathOps.Catalog.Stories.Screens.SearchHealth do
   def job, do: "JOB-03"
   def covers, do: [ScrypathOpsWeb.PostureLive]
 
+  # What each variation claims, for the contract test; the storybook does not print it.
+  def provenance do
+    Provenance.table([
+      {:shopadelic_failed_journey, "Shopadelic", @mounted},
+      {:wikily_unconfigured, "Wikily", @mounted}
+    ])
+  end
+
   def variations do
     now = ScrypathFixtures.preview_epoch()
 
-    for {id, adopter, description} <- [
-          {:shopadelic_failed_journey, "Shopadelic",
-           "Shopadelic, on-call, JOB-03: the whole page, degraded, with the failed row and its link to failed sync work."},
-          {:wikily_unconfigured, "Wikily",
-           "Wikily, no schemas configured: the whole page shows the setup empty state."}
+    for {id, description} <- [
+          {:shopadelic_failed_journey,
+           "Shopadelic has failed sync work. The verdict says Failed and the schema card links to the failed work."},
+          {:wikily_unconfigured,
+           "Wikily has no schemas set up, so the page shows the setup empty state."}
         ] do
       scenario = ScrypathFixtures.Scenarios.get!(id, now)
       summary = posture(scenario, now)
@@ -32,8 +41,6 @@ defmodule ScrypathOps.Catalog.Stories.Screens.SearchHealth do
       %Variation{
         id: id,
         description: description,
-        note:
-          "Adopter: #{adopter} (fictional) · Persona: On-call (ROLE-OPS) · Job: JOB-03 · Proof: #{@mounted}",
         attributes: %{
           mount_path: "/ops",
           flash: %{},

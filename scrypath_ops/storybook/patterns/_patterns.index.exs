@@ -7,4 +7,9 @@ defmodule ScrypathOps.Catalog.Indexes.Patterns do
   def folder_name, do: "Patterns"
   def folder_open?, do: true
   def folder_index, do: 1
+
+  # Sidebar names in plain words; the file name is the key.
+  def entry("delete_confirmation"), do: [name: "Delete confirmation"]
+  def entry("failed_filters"), do: [name: "Failed sync filters"]
+  def entry("retry_receipt"), do: [name: "Retry receipt"]
 end

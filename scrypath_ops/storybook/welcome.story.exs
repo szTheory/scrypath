@@ -24,7 +24,7 @@ defmodule ScrypathOps.Catalog.Stories.Welcome do
   #catalog-start-here dd { overflow-wrap: anywhere; }
   """
 
-  def doc, do: "Where this storybook comes from and what the screens are."
+  def doc, do: "How to read this storybook."
 
   def render(assigns) do
     assigns = Phoenix.Component.assign(assigns, info: info(), layout: @layout)
@@ -35,21 +35,21 @@ defmodule ScrypathOps.Catalog.Stories.Welcome do
     </style>
     <div id="catalog-start-here">
       <p class="text-ops-body">
-        This storybook shows the screens a ScrypathOps operator uses, drawn by the same components as the real app. Look at one story at a time, in light and dark.
+        This storybook shows the screens of ScrypathOps, the operator app for Scrypath. Each story is drawn by the same code as the real app. Open one story at a time and check it in light and dark.
       </p>
 
       <section aria-labelledby="catalog-source">
         <h2 id="catalog-source" class="text-ops-h2">Where this storybook comes from</h2>
         <p class="text-ops-body">
-          Compare these with the code you expect to be looking at. If they differ, this storybook is out of date.
+          Compare these with the code you expect to see. If they differ, this storybook is out of date.
         </p>
         <dl class="ops-facts">
           <div>
-            <dt>Main</dt>
+            <dt>Main branch</dt>
             <dd data-catalog-main-sha={@info.main_sha}>main@{@info.main_sha}</dd>
           </div>
           <div>
-            <dt>Served code</dt>
+            <dt>Code shown</dt>
             <dd data-catalog-head-sha={@info.head_sha}>{@info.head_sha}</dd>
           </div>
           <div>
@@ -61,7 +61,7 @@ defmodule ScrypathOps.Catalog.Stories.Welcome do
             <dd data-catalog-checkout={@info.checkout}>{@info.checkout}</dd>
           </div>
           <div>
-            <dt>Time in every story</dt>
+            <dt>Clock in every story</dt>
             <dd data-catalog-epoch={@info.epoch}>{@info.epoch}</dd>
           </div>
         </dl>
@@ -70,55 +70,57 @@ defmodule ScrypathOps.Catalog.Stories.Welcome do
       <section aria-labelledby="catalog-what">
         <h2 id="catalog-what" class="text-ops-h2">What you are looking at</h2>
         <ul class="text-ops-body">
-          <li>Each story is drawn by the same component the real ScrypathOps screen uses.</li>
+          <li>Each story is the real component, not a mock-up.</li>
           <li>
-            The data is made up, for three fictional adopters: Logistify, Shopadelic and Wikily.
+            The data is made up. Shopadelic, Wikily and Logistify are invented shops.
           </li>
           <li>
-            Screens are static renders. Buttons and links do nothing here, and the links that point into the app go nowhere.
+            Nothing is live. Buttons and links do nothing here.
           </li>
-          <li>Time is frozen at 2026-11-20 14:00 UTC, so a story reads the same every time.</li>
+          <li>The clock is frozen at 2026-11-20 14:00 UTC, so a story looks the same every time.</li>
         </ul>
       </section>
 
       <section aria-labelledby="catalog-tiers">
         <h2 id="catalog-tiers" class="text-ops-h2">How the stories are grouped</h2>
         <ol class="text-ops-body">
-          <li><strong>Primitives</strong>: a single component.</li>
-          <li><strong>Patterns</strong>: a small group of components that work together.</li>
-          <li><strong>Areas</strong>: one region of a screen.</li>
-          <li><strong>Screens</strong>: a full page inside the operator shell.</li>
+          <li><strong>Primitives</strong>: one small piece, such as a button.</li>
           <li>
-            <strong>Flows</strong>: one screen state in one persona's situation, named by a JOB id.
+            <strong>Patterns</strong>: a few pieces that work together, such as a set of filters.
+          </li>
+          <li><strong>Areas</strong>: one part of a screen, such as a failed row.</li>
+          <li><strong>Screens</strong>: a whole page, with the app's header and menu.</li>
+          <li>
+            <strong>Flows</strong>: one screen at one moment in a task, such as an engineer retrying failed work.
           </li>
         </ol>
       </section>
 
       <section aria-labelledby="catalog-persona">
-        <h2 id="catalog-persona" class="text-ops-h2">Who the screens are for</h2>
+        <h2 id="catalog-persona" class="text-ops-h2">Who the stories follow</h2>
         <p class="text-ops-body">
-          One persona so far: the paged on-call engineer (ROLE-OPS), working JOB-03. Search looks unhealthy or sync work has failed. They need to find the affected work and take a safe recovery step.
+          One person so far: the on-call engineer. They were paged because search looks unhealthy or sync work failed. They need to find what is affected and take a safe step to recover.
         </p>
       </section>
 
       <section aria-labelledby="catalog-behavior">
-        <h2 id="catalog-behavior" class="text-ops-h2">Where behavior lives</h2>
+        <h2 id="catalog-behavior" class="text-ops-h2">What a story can't show</h2>
         <p class="text-ops-body">
-          Stories show how a screen looks in one state. How it behaves is in the running ScrypathOps preview and in the journey test that walks Search health, Failed sync, Retry and the status check.
+          A story is one moment on a screen, so nothing responds to clicks. To see how a screen behaves, use the running ScrypathOps preview.
         </p>
       </section>
 
       <section aria-labelledby="catalog-frame">
         <h2 id="catalog-frame" class="text-ops-h2">The frame around the stories</h2>
         <p class="text-ops-body">
-          The sidebar, the toolbar and the theme control belong to the upstream storybook library, not to ScrypathOps. Judge the story inside the frame.
+          The sidebar, toolbar and theme switch come from the Phoenix Storybook library, not from the ScrypathOps app. Judge only what is inside the story.
         </p>
       </section>
 
       <section aria-labelledby="catalog-status">
         <h2 id="catalog-status" class="text-ops-h2">Review status</h2>
         <p class="text-ops-body">
-          Nothing here is an approved design. These are the current screens, shown so they can be reviewed.
+          Nothing here is an approved design. These are today's screens, shown so you can review them.
         </p>
       </section>
     </div>

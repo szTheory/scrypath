@@ -13,8 +13,11 @@ defmodule ScrypathOps.Test.CatalogChecks do
     * `coverage_problems/4` finds a component or LiveView route that no story shows and that is not
       listed, with a reason, in the test's literal `@no_story` map, and an `@no_story` key that has
       become stale (it names something that is covered or no longer exists).
-    * `provenance_problems/4` finds a variation whose provenance line, description or named proof
-      claims more than it can back (see its doc).
+    * `provenance_problems/4` and `/5` find a variation whose provenance line, description or named
+      proof claims more than it can back (see their doc). The line is not printed by the storybook:
+      each story answers `provenance/0` (see `ScrypathOps.Catalog.Provenance`).
+    * `code_name_problems/1` finds text a story prints that reads like bookkeeping, not language: a
+      job or role id, a phase number, a file name, a module name or a provenance label.
     * `copy_rows/1` and `copy_problems/2` find rendered text that breaks a `copy_rules.json` row.
 
   Hashing and checks only look at `[data-phx-main] > *` and `[data-phx-main]`. The LiveView container
@@ -172,43 +175,55 @@ defmodule ScrypathOps.Test.CatalogChecks do
 
   @doc """
   What one variation claims, and whether it can back the claim. `variation` is the story's
-  `%Variation{}` (read for `id`, `description` and `note`); `story_module` answers `job/0`.
+  `%Variation{}` (read for `id` and `description`); `story_module` answers `job/0` and `provenance/0`,
+  a map from variation id to the provenance line. `provenance_problems/4` reads that line from the
+  story; `provenance_problems/5` takes the line (or `nil` for none) directly, so a plant can vary it.
 
-  The first line of the note must read
+  The line must read
   `Adopter: <Name> (fictional) · Persona: <label> (ROLE-X) · Job: JOB-NN · Proof: render only` or
   `... · Proof: Mounted <test path>`, with an optional ` · Claim: <literal>` after the path. Then:
 
     * the adopter, role and job are registered (`{:unknown_adopter, name}`, `{:unknown_role, id}`,
-      `{:bad_job, id}`), and the job is the story's own `job/0` (`{:job_mismatch, note, story}`)
+      `{:bad_job, id}`), and the job is the story's own `job/0` (`{:job_mismatch, line_job, story}`)
     * a flows-tier story file names its job: `JOB-03` needs `job_03` in the path
       (`{:job_not_in_path, job, path}`)
     * a `Mounted` file exists (`{:missing_test, path}`) and contains the variation's scenario id (the
-      longest registered scenario id its own id starts with) or, when the note declares a `Claim`,
+      longest registered scenario id its own id starts with) or, when the line declares a `Claim`,
       that literal (`{:unbacked_proof, path, needle}`), so a description cannot claim more than the
       linked test mentions; a `Mounted` label with neither gives `{:proof_without_needle, id}`
     * the description is present and at most #{@max_description} characters
       (`{:missing_description, id}`, `{:long_description, length}`)
 
-  A note whose first line does not match gives `{:no_provenance, id}` and stops there. Primitive
-  stories are exempt: they are adopter-independent, so the caller does not lint them.
+  A line that does not match, or a variation with no line, gives `{:no_provenance, id}` and stops
+  there. Primitive stories are exempt: they are adopter-independent, so the caller does not lint them.
   """
   @spec provenance_problems(String.t(), module(), struct(), known()) :: [tuple()]
   def provenance_problems(story_path, story_module, variation, known) do
+    line =
+      if function_exported?(story_module, :provenance, 0),
+        do: Map.get(story_module.provenance(), variation.id)
+
+    provenance_problems(story_path, story_module, variation, line, known)
+  end
+
+  @spec provenance_problems(String.t(), module(), struct(), String.t() | nil, known()) ::
+          [tuple()]
+  def provenance_problems(story_path, story_module, variation, line, known) do
     id = to_string(variation.id)
 
     description_problems(id, variation.description) ++
-      case parse_provenance(variation.note) do
+      case parse_provenance(line) do
         nil -> [{:no_provenance, id}]
         parsed -> note_problems(id, story_path, story_module, parsed, known)
       end
   end
 
-  defp parse_provenance(note) when is_binary(note) do
-    first = note |> String.split("\n", parts: 2) |> hd() |> String.trim()
+  defp parse_provenance(line) when is_binary(line) do
+    first = line |> String.split("\n", parts: 2) |> hd() |> String.trim()
     Regex.named_captures(@provenance, first)
   end
 
-  defp parse_provenance(_note), do: nil
+  defp parse_provenance(_line), do: nil
 
   defp description_problems(id, description) do
     cond do
@@ -278,6 +293,24 @@ defmodule ScrypathOps.Test.CatalogChecks do
     |> Enum.filter(&String.starts_with?(id, &1))
     |> Enum.max_by(&String.length/1, fn -> nil end)
   end
+
+  @code_name ~r/\b(?:JOB|ROLE)-[A-Z0-9]+|\bPhase \d+|\.exs?\b|\bScrypathOps[A-Za-z]*\.[A-Za-z]|\bProof:|\bPersona:|\bAdopter:|\bMounted /u
+
+  @doc """
+  The code names in text a story prints (a description, a caption, a documentation line): a `JOB-` or
+  `ROLE-` id, `Phase <n>`, a `.ex` or `.exs` file name, a `ScrypathOps.` module name, or a provenance
+  label (`Proof:`, `Persona:`, `Adopter:`, `Mounted `). Provenance and module names belong in source
+  comments and in `provenance/0`, not on the page. `nil` and empty text are clean.
+  """
+  @spec code_name_problems(String.t() | nil) :: [{:code_name, String.t()}]
+  def code_name_problems(text) when is_binary(text) do
+    @code_name
+    |> Regex.scan(text)
+    |> Enum.map(fn [match] -> {:code_name, match} end)
+    |> Enum.uniq()
+  end
+
+  def code_name_problems(_text), do: []
 
   @doc """
   The `copy_rules.json` rows that govern every rendered story: the rows that scan all of

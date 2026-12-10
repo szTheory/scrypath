@@ -18,13 +18,15 @@ defmodule ScrypathOpsWeb.Components.Recovery do
   alias ScrypathOps.OperatorSelection
   alias ScrypathOps.RecoveryView
 
-  @doc """
-  Whether the documents the retry was expected to write or delete were seen in the active index: one
-  verdict (observed, running, failed, canceled or not checked) and, once an observation exists, the
-  expected effect, the index and the document identities.
-  """
-  attr(:view, RecoveryView, required: true, doc: "built by `ScrypathOps.RecoveryView.build/1`")
-  attr(:now, :any, required: true, doc: "the render's snapshot instant, used for relative ages")
+  # One verdict (observed, running, failed, canceled or not checked) and, once an observation
+  # exists, the expected effect, the index and the document identities.
+  @doc "Whether the documents a retry should have written or deleted were seen in the active index."
+  attr(:view, RecoveryView, required: true, doc: "What the area shows for this retry.")
+
+  attr(:now, :any,
+    required: true,
+    doc: "The moment the page treats as now. Used for ages such as 2 minutes ago."
+  )
 
   def document_freshness(assigns) do
     ~H"""
@@ -74,14 +76,21 @@ defmodule ScrypathOpsWeb.Components.Recovery do
     """
   end
 
-  @doc """
-  Where the retry stands: its status (queued, running, queue done with backend evidence pending,
-  verified, failed, canceled, not checked or could not be checked), the exact queue job it follows
-  and the way back to Failed sync. A status that could not be read shows no evidence line.
-  """
-  attr(:view, RecoveryView, required: true, doc: "built by `ScrypathOps.RecoveryView.build/1`")
-  attr(:now, :any, required: true, doc: "the render's snapshot instant, used for relative ages")
-  attr(:mount_path, :string, required: true, doc: "the path the operator UI is mounted at")
+  # Statuses: queued, running, queue done with backend evidence pending, verified, failed, canceled,
+  # not checked or could not be checked. It names the exact queue job it follows and the way back to
+  # Failed sync. A status that could not be read shows no evidence line.
+  @doc "Where a retry stands: queued, running, verified, failed or not checked, and the job it follows."
+  attr(:view, RecoveryView, required: true, doc: "What the area shows for this retry.")
+
+  attr(:now, :any,
+    required: true,
+    doc: "The moment the page treats as now. Used for ages such as 2 minutes ago."
+  )
+
+  attr(:mount_path, :string,
+    required: true,
+    doc: "Where ScrypathOps is mounted in the host app, such as /ops."
+  )
 
   def recovery_status(assigns) do
     ~H"""

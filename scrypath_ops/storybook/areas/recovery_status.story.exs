@@ -13,9 +13,10 @@ defmodule ScrypathOps.Catalog.Stories.Areas.RecoveryStatus do
   # receipt, another node, a different organization), so the observer reports an unknown outcome and
   # leaves an empty evidence map. Before the fix the page crashed on it; the area now says the
   # outcome could not be checked and shows no evidence line. That test mounts a stub schema, not
-  # Shopadelic, so its note names the test by the test's own name (`Claim:`).
+  # Shopadelic, so its provenance line names the test by the test's own name (`Claim:`).
   use PhoenixStorybook.Story, :component
 
+  alias ScrypathOps.Catalog.Provenance
   alias ScrypathOps.RecoveryView
 
   @journey "Mounted scrypath_ops/test/scrypath_ops_web/live/catalog_journey_test.exs"
@@ -26,32 +27,42 @@ defmodule ScrypathOps.Catalog.Stories.Areas.RecoveryStatus do
   def job, do: "JOB-03"
   def covers, do: [ScrypathOpsWeb.SyncDriftLive]
 
+  # What each variation claims, for the contract test; the storybook does not print it.
+  def provenance do
+    Provenance.table([
+      {:shopadelic_failed_journey_queued, "Shopadelic", @journey},
+      {:shopadelic_failed_journey_running, "Shopadelic", "render only"},
+      {:shopadelic_failed_journey_queue_done_backend_pending, "Shopadelic", "render only"},
+      {:shopadelic_failed_journey_verified, "Shopadelic", @journey},
+      {:shopadelic_failed_journey_failed, "Shopadelic", "render only"},
+      {:shopadelic_failed_journey_canceled, "Shopadelic", "render only"},
+      {:shopadelic_failed_journey_unavailable, "Shopadelic", @d3_test}
+    ])
+  end
+
   def variations do
     now = ScrypathFixtures.preview_epoch()
     checked_at = DateTime.add(now, -120, :second)
 
-    for {id, status, task_uid, proof, description} <- [
-          {:shopadelic_failed_journey_queued, :accepted, nil, @journey,
-           "Shopadelic, Retry was queued as job 991: the status says the queue has it and that refresh only observes, never resubmits."},
-          {:shopadelic_failed_journey_running, :running, 44, "render only",
-           "Shopadelic, the retry is running: the status follows job 991 and Meilisearch task 44."},
+    for {id, status, task_uid, description} <- [
+          {:shopadelic_failed_journey_queued, :accepted, nil,
+           "Retry is queued as job 991. Refreshing only checks the status; it never sends the retry again."},
+          {:shopadelic_failed_journey_running, :running, 44,
+           "The retry is running. The status follows job 991 and Meilisearch task 44."},
           {:shopadelic_failed_journey_queue_done_backend_pending, :queue_only_completed, nil,
-           "render only",
-           "Shopadelic, the queue job completed but backend and document evidence are not confirmed: completed is not verified."},
-          {:shopadelic_failed_journey_verified, :verified, 44, @journey,
-           "Shopadelic, the retry's task and its expected documents were observed: recovery is verified."},
-          {:shopadelic_failed_journey_failed, :failed, 44, "render only",
-           "Shopadelic, the retry job or its backend task failed: the status says to review it before retrying."},
-          {:shopadelic_failed_journey_canceled, :cancelled, 44, "render only",
-           "Shopadelic, the retry job or its backend task was canceled: the status says to review it."},
-          {:shopadelic_failed_journey_unavailable, :unknown, nil, @d3_test,
-           "Shopadelic, the retry's handle cannot be resolved: the area says the outcome could not be checked, with no job number."}
+           "The queue job finished, but Meilisearch has not confirmed the documents. Finished is not the same as verified."},
+          {:shopadelic_failed_journey_verified, :verified, 44,
+           "The retry's task and its expected documents were seen in the index. Recovery is verified."},
+          {:shopadelic_failed_journey_failed, :failed, 44,
+           "The retry job or its Meilisearch task failed. The status says to review it before retrying."},
+          {:shopadelic_failed_journey_canceled, :cancelled, 44,
+           "The retry job or its Meilisearch task was canceled. The status says to review it."},
+          {:shopadelic_failed_journey_unavailable, :unknown, nil,
+           "The retry can't be found, so its outcome could not be checked. No job number shows."}
         ] do
       %Variation{
         id: id,
         description: description,
-        note:
-          "Adopter: Shopadelic (fictional) · Persona: On-call (ROLE-OPS) · Job: JOB-03 · Proof: #{proof}",
         attributes: %{
           view: view(status, task_uid, checked_at),
           now: now,

@@ -11,6 +11,7 @@ defmodule ScrypathOps.Catalog.Stories.Areas.FailedRow do
   use PhoenixStorybook.Story, :component
 
   alias Scrypath.Operator.FailedSyncWorkInspection
+  alias ScrypathOps.Catalog.Provenance
   alias ScrypathOps.FailedSyncView
 
   @journey "Mounted scrypath_ops/test/scrypath_ops_web/live/catalog_journey_test.exs"
@@ -21,24 +22,34 @@ defmodule ScrypathOps.Catalog.Stories.Areas.FailedRow do
   def job, do: "JOB-03"
   def covers, do: [ScrypathOpsWeb.FailedSyncLive]
 
+  # What each variation claims, for the contract test; the storybook does not print it.
+  def provenance do
+    Provenance.table([
+      {:shopadelic_failed_journey_retryable, "Shopadelic", @journey},
+      {:shopadelic_failed_journey_retrying, "Shopadelic", @seam},
+      {:shopadelic_failed_journey_retry_queued, "Shopadelic", @journey},
+      {:shopadelic_failed_journey_ineligible_task, "Shopadelic", @seam},
+      {:shopadelic_failed_journey_delete_retry, "Shopadelic", @seam},
+      {:shopadelic_hostile_ids_long_error, "Shopadelic", "render only"}
+    ])
+  end
+
   def variations do
     now = ScrypathFixtures.preview_epoch()
 
-    for {id, scenario_id, job_id, receipt?, proof, description} <- [
-          {:shopadelic_failed_journey_retryable, :shopadelic_failed_journey, 101, false, @journey,
-           "Shopadelic, a failed sync job that could not reach Meilisearch: the row offers Retry."},
-          {:shopadelic_failed_journey_retrying, :shopadelic_failed_journey, 102, false, @seam,
-           "Shopadelic, a job that failed and is retrying: the row shows when Oban tries it next."},
+    for {id, scenario_id, job_id, receipt?, description} <- [
+          {:shopadelic_failed_journey_retryable, :shopadelic_failed_journey, 101, false,
+           "A failed sync job that could not reach Meilisearch. The row offers Retry."},
+          {:shopadelic_failed_journey_retrying, :shopadelic_failed_journey, 102, false,
+           "A job that failed and is retrying. The row shows when Oban tries it next."},
           {:shopadelic_failed_journey_retry_queued, :shopadelic_failed_journey, 101, true,
-           @journey,
-           "Shopadelic, Retry was just pressed: the receipt replaces Retry and says completion is not confirmed."},
+           "Retry was just pressed. A receipt replaces the button and says the result is not confirmed yet."},
           {:shopadelic_failed_journey_ineligible_task, :shopadelic_failed_journey, 43, false,
-           @seam,
-           "Shopadelic, a failed Meilisearch task: no Retry, and the row says why it cannot be retried here."},
-          {:shopadelic_failed_journey_delete_retry, :shopadelic_failed_journey, 104, false, @seam,
-           "Shopadelic, a failed delete with its retries used up: Retry opens a confirmation first."},
-          {:shopadelic_hostile_ids_long_error, :shopadelic_hostile_ids, 52, false, "render only",
-           "Shopadelic, a Meilisearch error with a very long message, shown as the backend sent it (finding F2)."}
+           "A failed Meilisearch task. It has no Retry, and the row says why."},
+          {:shopadelic_failed_journey_delete_retry, :shopadelic_failed_journey, 104, false,
+           "A failed delete with no automatic retries left. Retry asks for confirmation first."},
+          {:shopadelic_hostile_ids_long_error, :shopadelic_hostile_ids, 52, false,
+           "A Meilisearch error with a very long message, shown exactly as the backend sent it."}
         ] do
       scenario = ScrypathFixtures.Scenarios.get!(scenario_id, now)
       {loads, scope} = loads_and_scope(scenario)
@@ -49,8 +60,6 @@ defmodule ScrypathOps.Catalog.Stories.Areas.FailedRow do
       %Variation{
         id: id,
         description: description,
-        note:
-          "Adopter: Shopadelic (fictional) · Persona: On-call (ROLE-OPS) · Job: JOB-03 · Proof: #{proof}",
         attributes: %{
           row: Enum.find(view.rows, &(&1.id == job_id)),
           now: now,
