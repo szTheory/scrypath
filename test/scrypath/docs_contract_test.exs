@@ -36,6 +36,7 @@ defmodule Scrypath.DocsContractTest do
   @verify_release_publish Scrypath.RepoTooling.task_source!("verify.release_publish.ex")
   @guide_paths [
     "guides/common-mistakes.md",
+    "guides/testing-your-app.md",
     "guides/drift-recovery.md",
     "guides/getting-started.md",
     "guides/golden-path.md",
@@ -175,6 +176,10 @@ defmodule Scrypath.DocsContractTest do
              "[JTBD and user flows](jtbd-and-user-flows.md)",
              "[Common mistakes](common-mistakes.md)"
            )
+  end
+
+  test "the testing guide is a docs extra" do
+    assert_docs_extras(["guides/testing-your-app.md"])
   end
 
   test "request-edge guide is the canonical v1.21 contract and root docs point to it" do

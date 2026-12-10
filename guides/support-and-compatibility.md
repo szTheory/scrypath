@@ -118,6 +118,8 @@ The public v1 write-path contract covers:
 
 This guide names the supported modes, but it does not restate their operational semantics. Use [Sync modes and visibility](sync-modes-and-visibility.md) for what those modes mean, how eventual consistency shows up, and what "done" does or does not imply.
 
+The supported way to test an app that uses these modes, and what that support covers, is stated in [Testing your app](testing-your-app.md). Scrypath ships no test backend or fake; that guide names the one HTTP option and the Oban worker names and job arguments that are supported.
+
 ## Verification command family
 
 These verification commands run from a source checkout of the Scrypath repository; they are not part of the Hex package.

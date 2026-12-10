@@ -26,7 +26,8 @@ defmodule Scrypath.Release.PackageMetadataTest do
        "guides/composing-real-app-search.md",
        "guides/related-data-and-reindexing.md",
        "guides/multitenancy.md",
-       "guides/common-mistakes.md"
+       "guides/common-mistakes.md",
+       "guides/testing-your-app.md"
      ]},
     {"Phoenix",
      [

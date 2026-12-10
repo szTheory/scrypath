@@ -102,6 +102,33 @@ Recovery posture:
 
 Use `:oban` when durable enqueue matters more than immediate search visibility.
 
+### Configure the Oban path
+
+`:oban` needs `sync_mode`, `oban_queue` and a repo in your Scrypath config, and that queue listed in your Oban config:
+
+```elixir
+import Config
+
+# config/runtime.exs
+config :scrypath, :defaults,
+  backend: Scrypath.Meilisearch,
+  meilisearch_url: System.get_env("SCRYPATH_MEILISEARCH_URL") || "http://127.0.0.1:7700",
+  meilisearch_api_key: System.get_env("SCRYPATH_MEILISEARCH_API_KEY"),
+  repo: MyApp.Repo,
+  sync_mode: :oban,
+  oban_queue: :scrypath_sync
+
+# config/config.exs
+config :my_app, Oban,
+  repo: MyApp.Repo,
+  queues: [scrypath_sync: 10]
+```
+
+- `oban_queue:` is required and has no default name. Without it a sync call raises `oban_queue is required when sync_mode is :oban`.
+- Oban only runs queues it lists, so the name must also appear under `queues:`. Otherwise jobs stay queued.
+- `oban:` names the running Oban instance. It defaults to `Oban`; add `oban: MyApp.Oban` only if you named yours differently.
+- Set the Meilisearch URL and key in config, not per call: jobs do not carry the key, and a different key on one call raises.
+
 What you can see:
 
 - the enqueue is durable
@@ -118,6 +145,8 @@ Recovery posture:
 - inspect retryable work first
 - use `mix scrypath.retry` only with one explicit failed-work id
 - move to backfill or reindex when the issue is larger than one queue replay
+
+To test code that enqueues Scrypath jobs, with no network and without running them, read [Testing your app](testing-your-app.md).
 
 ### What an Oban job carries
 
@@ -168,7 +197,7 @@ If you do call a sync function inside a transaction on the Oban repo, Scrypath w
 
 #### Upgrading from 0.3.15 or earlier
 
-Oban mode now needs a repo, either passed as `repo:` when you sync or configured under `:scrypath`. Without one, `Scrypath.sync_record/3` and friends raise and explain the fix. Upsert jobs queued by 0.3.15 or earlier still carry their document snapshot. From 0.3.17 they reload current records when a repo is available, and otherwise write the snapshot they carry, as before. Under 0.3.16 those jobs were cancelled when no repo was available. To avoid relying on either path, drain the `:scrypath` queue before upgrading.
+Oban mode now needs a repo, either passed as `repo:` when you sync or configured under `:scrypath`. Without one, `Scrypath.sync_record/3` and friends raise and explain the fix. Upsert jobs queued by 0.3.15 or earlier still carry their document snapshot. From 0.3.17 they reload current records when a repo is available, and otherwise write the snapshot they carry, as before. Under 0.3.16 those jobs were cancelled when no repo was available. To avoid relying on either path, drain the queue you set as `oban_queue:` before upgrading.
 
 Identical pending jobs are deduplicated. One narrow race remains: if two jobs for the same record load it at nearly the same moment, the one that finishes last wins, even if it loaded a moment earlier. Meilisearch has no conditional write to reject it, so the next change to that record corrects the document. Use a backfill when you need to settle a burst of concurrent writes immediately.
 

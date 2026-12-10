@@ -12,9 +12,12 @@ The task layer accepts the same runtime options Scrypath already understands:
 - `--sync-mode inline|manual|oban`
 - `--index-prefix tenant`
 - `--meilisearch-url http://127.0.0.1:7700`
+- `--meilisearch-api-key KEY`
 - `--oban MyApp.Oban`
 - `--oban-queue search_sync`
 - `--task-history-limit 1000` (how many Meilisearch tasks of each status to read)
+
+The tasks read the Meilisearch URL and API key from `config :scrypath, :defaults`, the same config your app uses (see [Application config](golden-path.md#application-config)). They start your application, so `config/runtime.exs` runs; if it reads `SCRYPATH_MEILISEARCH_API_KEY`, export that variable in the shell that runs the task. `--meilisearch-url` and `--meilisearch-api-key` override the config for one run. Prefer config for the key: a flag lands in your shell history and the process list.
 
 Keep backend-native search under `Scrypath.Meilisearch.*`. The operator tasks are for visibility and recovery, not a second search product surface.
 

@@ -224,6 +224,7 @@ defmodule Scrypath.MixProject do
         "guides/related-data-and-reindexing.md",
         "guides/multitenancy.md",
         "guides/common-mistakes.md",
+        "guides/testing-your-app.md",
         "guides/phoenix-walkthrough.md",
         "guides/phoenix-contexts.md",
         "guides/phoenix-controllers-and-json.md",
@@ -261,7 +262,8 @@ defmodule Scrypath.MixProject do
           "guides/composing-real-app-search.md",
           "guides/related-data-and-reindexing.md",
           "guides/multitenancy.md",
-          "guides/common-mistakes.md"
+          "guides/common-mistakes.md",
+          "guides/testing-your-app.md"
         ],
         Phoenix: [
           "guides/phoenix-walkthrough.md",

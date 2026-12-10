@@ -141,7 +141,11 @@ Plans:
   3. The walk's findings are ranked in a recorded list, its documentation fixes are made, and library defects it found that are not small are listed for the maintainer.
   4. Both REL-01 release points are recorded: release point 1 (after Phase 199) and release point 2 (this phase, carrying the guide and the documentation fixes) each happened only after the maintainer's explicit yes, and each published package passed the release verification (`mix verify.release_publish`, `mix verify.release_parity`) plus a keyed live smoke from the Hex package.
   5. The failed walk tasks are rerun against the release point 2 package with the same grader, and the results are recorded beside the baselines; then the milestone-end review (FLOW-04) is offered before the audit.
-**Plans**: TBD (estimate about 2, cap 5). **Cut line** after this phase.
+**Plans**: 0/2 plans complete (cap 5; two plans, wave 1 then wave 2, run one at a time). Decisions: [201-CONTEXT.md](phases/201-testing-guide/201-CONTEXT.md). Stops at a blocking decision for the maintainer's own "publish 0.4.2" before anything is published. **Cut line** after this phase.
+
+Plans:
+- [ ] 201-01-PLAN.md — the Testing your app guide with its offline extraction and worker-contract tests, the four documentation fixes with their pin test, the full local lane mirror and compiled-code equality with 0.4.1, the merged `fix:` PR and the open 0.4.2 release PR
+- [ ] 201-02-PLAN.md — walk-instrument version pin and pre-registered comparison, release readiness and the decision, the verified publish, the 0.4.2 rerun walks and their recorded comparison, the records PR, and the milestone-end review stop
 
 ## Progress
 

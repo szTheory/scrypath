@@ -245,6 +245,14 @@ defmodule Scrypath do
   expectations are defined in
   [guides/per-query-tuning-pipeline.md](guides/per-query-tuning-pipeline.md).
 
+  ## Result
+
+  `{:ok, result}` holds `records` (your structs, in hit order), `hits` (the raw documents),
+  `missing_ids` (matched ids whose rows could not be loaded) and `page`. The keys of `page`
+  depend on the call: with a `page:` option they include `total_hits` and `total_pages`, and
+  without it they are `estimated_total_hits`, `offset` and `limit`. See
+  [What a search returns](guides/golden-path.md#what-a-search-returns).
+
   ## Errors vs raises
 
   * **`ArgumentError`** — some invalid shapes are rejected synchronously before
