@@ -53,7 +53,7 @@ LiveView should own:
 - current query text
 - filter and sort params that belong in the URL
 - loading state
-- selected ids and pagination state
+- selected ids and pagination state (the keys a result's `page` map holds are listed in [What a search returns](golden-path.md#what-a-search-returns))
 
 The context should own:
 

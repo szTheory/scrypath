@@ -26,6 +26,21 @@ If a schema declares `ranking_rules:` as a list, Scrypath expects the list to in
 
 At **compile time**, incomplete lists emit a stderr warning. At **managed reindex** (`Scrypath.reindex/2`), the same condition raises `ArgumentError` before any Meilisearch work begins, unless `ranking_rules_strict?: false` appears in the schema `settings` map (including under `__unrecognized__` when declared that way).
 
+## Sort order and relevance
+
+`sort:` on a search does not override relevance. With the default ranking rules, Meilisearch first ranks hits by how well they match, and `:sort` is fifth of six, so it only orders hits that match equally well. A weaker match can appear above a newer post.
+
+For a strict order, put `:sort` first in `ranking_rules` (keep all six rules; only the order changes):
+
+```elixir
+use Scrypath,
+  fields: [:title, :body, :status, :inserted_at],
+  sortable: [:inserted_at],
+  settings: %{ranking_rules: [:sort, :words, :typo, :proximity, :attribute, :exactness]}
+```
+
+Relevance then only breaks ties between hits with the same sort value. To keep "matches all the words" first, put `:sort` right after `:words`. A ranking rules change is relevance contract work: apply it with `Scrypath.apply_settings/2` or a managed reindex, not hot apply, and check a few real queries first.
+
 ## Verify and drift semantics
 
 After settings are applied and the Meilisearch task is waited on, managed reindex performs a **read-back drift check** using the internal settings verification helper (verify applied vs declared).

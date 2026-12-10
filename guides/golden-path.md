@@ -170,7 +170,22 @@ result.missing_ids
 result.page
 ```
 
-A successful search returns one `%Scrypath.SearchResult{}` with the raw backend hits, the loaded records, pagination metadata, and `missing_ids` for stale or missing source rows. If the search fails or comes back empty:
+`sort:` orders hits only after relevance. With the default ranking rules a better match can outrank a newer post; for a strict newest-first order, see [Sort order and relevance](relevance-tuning.md#sort-order-and-relevance).
+
+### What a search returns
+
+A successful `Scrypath.search/3` returns `{:ok, %Scrypath.SearchResult{}}`. Use these fields:
+
+| Field | Holds |
+| --- | --- |
+| `records` | your Ecto structs, in hit order |
+| `hits` | the raw documents Meilisearch returned |
+| `missing_ids` | ids that matched but whose rows could not be loaded (stale or deleted) |
+| `page` | paging numbers, see below |
+
+With `page: [number: 1, size: 20]` the `page` map holds `number`, `size`, `total_hits` and `total_pages`. Without `page:` Meilisearch returns `estimated_total_hits`, `offset` and `limit` instead, and the exact totals are absent from the map, so `result.page.total_pages` raises a `KeyError`. Read the totals with `Map.get(result.page, :total_pages)`, or always pass `page:`. A key Meilisearch did not return is not in the map. Facet results are in `facets`; see [Faceted search with Phoenix LiveView](faceted-search-with-phoenix-liveview.md).
+
+If the search fails or comes back empty:
 
 | You see | Cause and fix |
 | --- | --- |
@@ -197,5 +212,5 @@ You do not need `MyAppWeb` modules. The same context-owned pattern applies in an
 ## What is next
 
 - **Sync modes:** When you outgrow inline sync for throughput or durability, read [Sync Modes and Visibility](sync-modes-and-visibility.md) (`guides/sync-modes-and-visibility.md`) for **`:oban`** and **`:manual`**, operator lifecycle states, and recovery language. Production often uses **`:oban`**; the first hour above stays **inline** on purpose.
-- **Oban:** If you choose **`:oban`**, add Oban as a dependency and follow its installation guides; Scrypath stays explicit about enqueue vs visibility—see the sync guide for the contract.
+- **Oban:** If you choose **`:oban`**, add Oban as a dependency and follow its installation guides; Scrypath stays explicit about enqueue vs visibility—see the sync guide for the contract, and [Configure the Oban path](sync-modes-and-visibility.md#configure-the-oban-path) for the config you need.
 - **Tests:** To test the code you wrote here with no network, inline and with Oban, read [Testing your app](testing-your-app.md).

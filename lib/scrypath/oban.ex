@@ -12,6 +12,9 @@ defmodule Scrypath.Oban do
   reads committed rows and never collapses into a pending job that could run before your
   commit. The cost is that an identical pending job may run twice, which is harmless because
   upserts and deletes are keyed by id.
+
+  Under `sync_mode: :oban`, `oban_queue:` is required and has no default name; see
+  [Configure the Oban path](guides/sync-modes-and-visibility.md#configure-the-oban-path).
   """
   @compile {:no_warn_undefined, Oban}
 
