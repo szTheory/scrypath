@@ -6,19 +6,28 @@ defmodule Mix.Tasks.ScrypathOps.Catalog.Serve do
 
       CATALOG_PORT=4003 mix scrypath_ops.catalog.serve
 
-  The port is `CATALOG_PORT`, default 4003. The server starts no Repo and no code reloader, so it
-  needs no database and gives the same pages every run: the stories are code and the fixtures are
-  pinned to a fixed instant. If something already listens on the port, the task looks at its
-  `/storybook/welcome` page and compares the checkout and `HEAD` it prints with this checkout's: the
-  same checkout at the same commit is this catalog already serving (the task says so and exits 0).
-  A catalog from another checkout or another commit, and anything that is not a catalog, is an error
-  naming what holds the port when it can. It never signals that process. Uncommitted edits made after
-  a catalog started are not compared; the build facts on the page show whether the tree was dirty
-  when it started.
+  The port is `CATALOG_PORT`, default 4003. The server starts no Repo, so it needs no database, and
+  the fixtures are pinned to a fixed instant, so the same source gives the same pages.
+
+  A page refresh shows the current source: before each page request the endpoint runs the code
+  reloader on this app and `scrypath_fixtures` (`ScrypathOps.Catalog.Reload`), and the storybook
+  compiles a story file when the page loads. Edited stories, components and fixtures need no restart.
+  Settings and libraries (`mix.exs`, `mix.lock`, `config/*.exs`) are read once at start. When one of
+  them changes, the pages say so with a banner and the task has to be stopped and started again;
+  the Start here page shows the same check.
+
+  If something already listens on the port, the task looks at its `/storybook/welcome` page and
+  compares the checkout and `HEAD` it prints with this checkout's: the same checkout at the same
+  commit is this catalog already serving (the task says so and exits 0; that catalog follows source
+  edits but not settings or library changes). A catalog from another checkout or another commit, and
+  anything that is not a catalog, is an error naming what holds the port when it can. It never
+  signals that process. The build facts on the page are taken when the catalog starts and say so;
+  they show whether the tree was dirty then.
 
   Before it starts, the task stores `build_info/1` (the checkout, `main` and `HEAD` shas, whether the
   checkout has uncommitted changes, and the fixtures time) so the welcome page can print where the
-  storybook comes from.
+  storybook comes from, and a snapshot of the files only a restart can pick up
+  (`ScrypathOps.Catalog.Freshness`) so the pages can say when it is out of date.
 
   Development and tests only.
   """
@@ -48,7 +57,9 @@ defmodule Mix.Tasks.ScrypathOps.Catalog.Serve do
 
       :ours ->
         Mix.shell().info(
-          "This catalog is already serving on http://127.0.0.1:#{port}#{@landing_path}. Nothing was started or stopped."
+          "This catalog is already serving on http://127.0.0.1:#{port}#{@landing_path}. Nothing was started or stopped. " <>
+            "It shows your latest edits to stories, components and fixtures when you refresh a page. " <>
+            "After a change to settings or libraries (mix.exs, mix.lock, config), stop it and start it again."
         )
 
       {:held, message} ->
@@ -219,6 +230,7 @@ defmodule Mix.Tasks.ScrypathOps.Catalog.Serve do
 
   defp serve(port, info) do
     :persistent_term.put(@build_info_key, info)
+    ScrypathOps.Catalog.Freshness.put(ScrypathOps.Catalog.Freshness.capture())
 
     # Neither the Repo nor the main endpoint starts when the app is not standalone.
     Application.put_env(:scrypath_ops, :standalone, false)
@@ -231,7 +243,11 @@ defmodule Mix.Tasks.ScrypathOps.Catalog.Serve do
       "Catalog from #{info.checkout} at main@#{info.main_sha} (HEAD #{info.head_sha}, uncommitted changes: #{info.dirty})"
     )
 
-    Mix.shell().info("Catalog on http://127.0.0.1:#{port}/storybook (Ctrl+C twice to stop)")
+    Mix.shell().info(
+      "Catalog on http://127.0.0.1:#{port}/storybook (Ctrl+C twice to stop). " <>
+        "A page refresh shows your latest source; restart after changing mix.exs, mix.lock or config."
+    )
+
     Process.sleep(:infinity)
   end
 

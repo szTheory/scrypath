@@ -5,8 +5,10 @@ defmodule ScrypathOps.Catalog.Stories.Welcome do
   # an iframe, so it uses plain markup and the product's text classes only.
   #
   # `mix scrypath_ops.catalog.serve` stores the build facts before it starts the endpoint; this page
-  # reads them at render time. Without them (a test, or an endpoint started another way) every git
-  # value reads "unknown", never a guess. The `data-catalog-*` attributes are the stable markers a
+  # reads them at render time. They are the facts of the moment the server started: the pages follow
+  # the working tree (`ScrypathOps.Catalog.Reload`), the facts do not. The status line under them
+  # (`ScrypathOps.Catalog.Freshness`) says whether a restart is needed. Without them (a test, or an
+  # endpoint started another way) every git value reads "unknown", never a guess. The `data-catalog-*` attributes are the stable markers a
   # script reads from the dead render (`npm run ui:preflight` and the serve task's port check).
   #
   # The page claims no design is approved. Keep it that way: approval is the maintainer's to give.
@@ -27,7 +29,12 @@ defmodule ScrypathOps.Catalog.Stories.Welcome do
   def doc, do: "How to read this storybook."
 
   def render(assigns) do
-    assigns = Phoenix.Component.assign(assigns, info: info(), layout: @layout)
+    assigns =
+      Phoenix.Component.assign(assigns,
+        info: info(),
+        freshness: ScrypathOps.Catalog.Freshness.check(),
+        layout: @layout
+      )
 
     ~H"""
     <style phx-no-curly-interpolation>
@@ -41,7 +48,10 @@ defmodule ScrypathOps.Catalog.Stories.Welcome do
       <section aria-labelledby="catalog-source">
         <h2 id="catalog-source" class="text-ops-h2">Where this storybook comes from</h2>
         <p class="text-ops-body">
-          Compare these with the code you expect to see. If they differ, this storybook is out of date.
+          These facts were taken when this storybook started. Pages follow your files, so a refresh shows your latest edits.
+        </p>
+        <p class="text-ops-body" id="catalog-freshness" data-catalog-freshness={@freshness.state}>
+          <strong>{freshness_label(@freshness.state)}</strong> {freshness_detail(@freshness.state)}
         </p>
         <dl class="ops-facts">
           <div>
@@ -49,11 +59,11 @@ defmodule ScrypathOps.Catalog.Stories.Welcome do
             <dd data-catalog-main-sha={@info.main_sha}>main@{@info.main_sha}</dd>
           </div>
           <div>
-            <dt>Code shown</dt>
+            <dt>Code at start</dt>
             <dd data-catalog-head-sha={@info.head_sha}>{@info.head_sha}</dd>
           </div>
           <div>
-            <dt>Uncommitted changes</dt>
+            <dt>Uncommitted changes at start</dt>
             <dd data-catalog-dirty={@info.dirty}>{dirty_label(@info.dirty)}</dd>
           </div>
           <div>
@@ -141,6 +151,23 @@ defmodule ScrypathOps.Catalog.Stories.Welcome do
       stored
     )
   end
+
+  defp freshness_label(:current), do: "Up to date."
+  defp freshness_label(:moved), do: "Up to date."
+  defp freshness_label(:restart), do: "Out of date."
+  defp freshness_label(:unknown), do: "Not checked."
+
+  defp freshness_detail(:current), do: "A refresh shows your latest edits."
+
+  defp freshness_detail(:moved),
+    do:
+      "The checkout has moved to a newer commit since this storybook started. Pages show its current files."
+
+  defp freshness_detail(:restart),
+    do: "Settings or libraries changed after this storybook started. Stop it and start it again."
+
+  defp freshness_detail(:unknown),
+    do: "This storybook was not started the usual way, so it cannot tell."
 
   defp dirty_label("true"), do: "Yes"
   defp dirty_label("false"), do: "No"

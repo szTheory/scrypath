@@ -2,9 +2,12 @@ defmodule ScrypathOps.Catalog.Endpoint do
   @moduledoc false
 
   # The review server for the component catalog (`mix scrypath_ops.catalog.serve`): a small
-  # endpoint with no Repo, no code reloader and no watchers, so it answers the same way whether or
-  # not a database is running. It exists only in dev and test (`catalog/lib`), binds loopback in
-  # `config/dev.exs`, and serves nothing but the storybook and its static files.
+  # endpoint with no Repo and no watchers, so it answers the same way whether or not a database is
+  # running. A refresh shows the current source: `ScrypathOps.Catalog.Reload` runs the code reloader
+  # configured in `config/dev.exs` before the router (the stock `code_reloader: true` plug is not
+  # used, so the same plug can be tested), and says on the page when only a restart can help. It
+  # exists only in dev and test (`catalog/lib`), binds loopback in `config/dev.exs`, and serves
+  # nothing but the storybook and its static files.
   use Phoenix.Endpoint, otp_app: :scrypath_ops
 
   @session_options [
@@ -17,6 +20,8 @@ defmodule ScrypathOps.Catalog.Endpoint do
   socket("/live", Phoenix.LiveView.Socket, websocket: [connect_info: [session: @session_options]])
 
   plug(Plug.Static, at: "/", from: :scrypath_ops, only: ScrypathOpsWeb.static_paths())
+
+  plug(ScrypathOps.Catalog.Reload)
 
   plug(Plug.RequestId)
 
