@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 200 walk harness. Usage: walk.sh <up|down|build|cleanup|exec|smoke-container|smoke|walk|capture|grade|selftest> <run> [...]
+# Phase 200 walk harness. Usage: walk.sh <up|down|build|cleanup|exec|smoke-container|smoke|walk|capture|grade|selftest|render-check> <run> [...]
 # Label: maintainer-side friction evidence, not outside-adopter evidence
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -25,6 +25,7 @@ case "$cmd" in
   capture)  capture_run "$run" ;;
   grade)    shift 2; grade_run "$run" "$@" ;;
   selftest) selftest_run "$run" ;;
+  render-check) render_check "${2:-}" ;;
   _walk_inner) _walk_inner "$run" ;;
-  *) echo "usage: walk.sh <up|down|build|cleanup|exec|smoke-container|smoke|walk|capture|grade|selftest> <run>" >&2; exit 2 ;;
+  *) echo "usage: walk.sh <up|down|build|cleanup|exec|smoke-container|smoke|walk|capture|grade|selftest|render-check> <run>" >&2; exit 2 ;;
 esac

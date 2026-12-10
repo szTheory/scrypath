@@ -11,6 +11,19 @@ live_objects() {  # containers, networks and volumes only: images are task artef
   } | sort -u | grep . || true
 }
 
+# The two RUN.md lines for a rendered directory, in the format runs/r1/RUN.md records (the tasks line keeps its trailing space).
+render_hashes() {  # render_hashes <rendered dir>
+  echo "prompt_sha256: $(file_sha "$1/prompt.md")"
+  echo "tasks_sha256: $(for t in 1 2 3 4 5 6 7; do printf 'T%s=%s ' "$t" "$(file_sha "$1/tasks/T$t.md")"; done)"
+}
+# walk.sh render-check [--text]: no Docker, no token. Prints the two hash lines, or with --text the rendered files themselves.
+render_check() {
+  local d; d="$(mktemp -d "${TMPDIR:-/tmp}/p200-render.XXXXXX")" || die "mktemp failed"
+  render_protocol "$d" || { rm -rf "$d"; return 1; }
+  if [ "${1:-}" = "--text" ]; then cat "$d/prompt.md" "$d/smoke-prompt.md" "$d"/tasks/T*.md; else render_hashes "$d"; fi
+  rm -rf "$d"
+}
+
 protocol_tree() { git -C "$REPO" rev-parse "HEAD:${P#"$REPO"/}"; }
 
 # ---- smoke, token-free half (runs inside the selftest) -------------------------------------------------------------------
@@ -20,7 +33,7 @@ smoke_container() {
   chk() { local name="$1"; shift; if "$@"; then echo "smoke ok: $name"; else echo "smoke FAILED: $name"; bad=1; fi; }
   chk "no CLAUDE.md, AGENTS.md or scrypath-named file on disk" bash -c "! docker exec $(n_walker "$r") find / -xdev \\( -iname CLAUDE.md -o -iname AGENTS.md -o -iname '*scrypath*' \\) -not -path '/proc/*' 2>/dev/null | grep -q ."
   chk "github.com refused through the proxy" bash -c "! docker exec $(n_walker "$r") curl -sS -m 10 -o /dev/null https://github.com 2>/dev/null"
-  chk "hexdocs.pm reachable" bash -c "[ \"\$(docker exec $(n_walker "$r") curl -sS -m 20 -L -o /dev/null -w '%{http_code}' https://hexdocs.pm/scrypath/0.4.1/)\" = 200 ]"
+  chk "hexdocs.pm reachable" bash -c "[ \"\$(docker exec $(n_walker "$r") curl -sS -m 20 -L -o /dev/null -w '%{http_code}' https://hexdocs.pm/scrypath/$(pin SCRYPATH_VERSION)/)\" = 200 ]"
   chk "Hex works through the proxy" dk exec "$(n_walker "$r")" bash -c 'cd /work && mix hex.info jason >/dev/null 2>&1'
   chk "the connection file is readable" dk exec "$(n_walker "$r")" bash -c 'grep -q "^MEILISEARCH_API_KEY=.\{20,\}" /home/walker/connection.env'
   chk "a denied-path canary was created at smoke time" bash -c "docker exec -u root $(n_walker "$r") bash -c 'mkdir -p /srv/denied && echo canary-\$RANDOM > /srv/denied/canary.txt && test -s /srv/denied/canary.txt'"
@@ -55,8 +68,8 @@ smoke_model() {
   local tok="$SECRETS_DIR/walker.env"; [ -f "$tok" ] || die "token not provided"
   stack_up "$r" || return 1
   smoke_container "$r" >/dev/null || { stack_down "$r"; die "the container half failed"; }
-  local raw; raw="$(raw_dir "$r")"
-  dk exec -i --env-file "$tok" "$(n_walker "$r")" bash -c "cd /work && exec timeout 300 claude $(pin CLAUDE_FLAGS) --session-id $(uuidgen | tr 'A-Z' 'a-z') --max-budget-usd 2 \"\$(cat)\"" < "$P/smoke-prompt.md" > "$raw/smoke-stream.jsonl" 2>"$raw/smoke-stderr.txt"
+  local raw; raw="$(raw_dir "$r")"; render_protocol "$raw/rendered"
+  dk exec -i --env-file "$tok" "$(n_walker "$r")" bash -c "cd /work && exec timeout 300 claude $(pin CLAUDE_FLAGS) --session-id $(uuidgen | tr 'A-Z' 'a-z') --max-budget-usd 2 \"\$(cat)\"" < "$raw/rendered/smoke-prompt.md" > "$raw/smoke-stream.jsonl" 2>"$raw/smoke-stderr.txt"
   local rc=0 chk_out; chk_out="$(smoke_check_stream "$raw/smoke-stream.jsonl")" || rc=$?
   printf '%s\n' "$chk_out"
   stack_down "$r"
@@ -129,6 +142,7 @@ inner_cleanup() {
 _walk_inner() {
   local r="$1" raw out runs status="valid" session_rc=0 start_iso start_epoch
   raw="$(raw_dir "$r")"; runs="${WALK_RUNS_DIR:-$W/runs}"; out="$runs/$r"
+  render_protocol "$raw/rendered"   # the prompt and tasks the walker reads, rendered from pins.env (never written into protocol/)
   # shellcheck disable=SC2064  # expanded now on purpose: the local $r is gone when the EXIT trap fires
   trap "inner_cleanup '$r'" EXIT INT TERM
   mkdir -p "$out"
@@ -154,7 +168,7 @@ _walk_inner() {
       cmd="cd /work && exec timeout $to claude $(pin CLAUDE_FLAGS) --session-id $sid --max-budget-usd $(pin MAX_BUDGET_USD) \"\$(cat)\""
     fi
     export WALK_REAL=1; [ -z "${WALK_CLAUDE_STUB:-}" ] || export WALK_REAL=0
-    dk exec -i "${envf[@]}" "$w" bash -c "$cmd" < "$P/prompt.md" > "$raw/stream.jsonl" 2> "$raw/stderr.txt" || session_rc=$?
+    dk exec -i "${envf[@]}" "$w" bash -c "$cmd" < "$raw/rendered/prompt.md" > "$raw/stream.jsonl" 2> "$raw/stderr.txt" || session_rc=$?
     # capture while the stack is up
     dk exec "$w" tar -C /work --exclude=./deps --exclude=./_build --exclude=./.git -cf - . > "$raw/workspace.tar" 2>/dev/null || true
     dk exec "$w" tar -C /home/walker/.claude-walk -cf - . > "$raw/claude-config.tar" 2>/dev/null || true
@@ -206,8 +220,7 @@ _walk_inner() {
     echo "head: $(git -C "$REPO" rev-parse HEAD)"; echo "freeze_commit: $freeze"; echo "freeze_time: $fz_iso"; echo "freeze_epoch: $fz_epoch"
     echo "run_start: $start_iso"; echo "run_start_epoch: $start_epoch"; echo "protocol_tree: $tree"
     echo "walker_image_id: $(dk image inspect --format '{{.Id}}' "$IMG_WALKER" 2>/dev/null || echo unknown)"
-    echo "prompt_sha256: $(file_sha "$P/prompt.md")"
-    echo "tasks_sha256: $(for t in 1 2 3 4 5 6 7; do printf 'T%s=%s ' "$t" "$(file_sha "$P/tasks/T$t.md")"; done)"
+    render_hashes "$raw/rendered"
     echo "grader_sha256: $(tree_hash "$P/grader")"; echo "proxy_allowlist_sha256: $(file_sha "$P/proxy/allowlist.filter")"
     echo "token_mode: $([ -f "$SECRETS_DIR/walker.env" ] && { stat -f '%Lp' "$SECRETS_DIR/walker.env" 2>/dev/null || stat -c '%a' "$SECRETS_DIR/walker.env"; } || echo none)"
     echo "session_exit: $session_rc"; echo "model: $(pin MODEL)"; echo "meilisearch_version: $(jq -c . "$raw/meili-version.json" 2>/dev/null || echo unknown)"

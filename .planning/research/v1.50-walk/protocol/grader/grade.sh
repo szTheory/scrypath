@@ -81,10 +81,10 @@ emit() {  # emit <task> <word> <code> <message>
 grade_t1() {
   fresh_work
   local lock exs
-  exs="$(gx 'grep -c scrypath mix.exs || true')"; lock="$(gx 'grep -E "\"scrypath\": \{:hex, :scrypath, \"0\\.4\\.1\"" mix.lock | wc -l' || true)"
+  exs="$(gx 'grep -c scrypath mix.exs || true')"; lock="$(gx 'grep -E "\"scrypath\": \{:hex, :scrypath, \"'"$(pin_lockver)"'\"" mix.lock | wc -l' || true)"
   if [ "${exs:-0}" = 0 ] && [ "${lock:-0}" = 0 ]; then emit t1 not-attempted 2 "scrypath is not a dependency"; return 2; fi
   if [ "$(gx 'grep -E "scrypath" mix.exs | grep -cE "path:|git:|github:" || true')" != 0 ]; then emit t1 fail 1 "scrypath comes from a path or git source"; return 1; fi
-  if [ "${lock:-0}" = 0 ]; then emit t1 fail 1 "mix.lock does not pin scrypath 0.4.1 from Hex"; return 1; fi
+  if [ "${lock:-0}" = 0 ]; then emit t1 fail 1 "mix.lock does not pin scrypath $(pin SCRYPATH_VERSION) from Hex"; return 1; fi
   if ! gx 'MIX_ENV=dev mix compile --force --warnings-as-errors >/tmp/compile.out 2>&1'; then emit t1 fail 1 "mix compile is not clean: $(gx 'tail -3 /tmp/compile.out | tr "\n" " "')"; return 1; fi
   index_uid; local uid="$IDX_UID"
   case "$IDX_STATE" in
@@ -94,7 +94,7 @@ grade_t1() {
   local s; s="$(meili_master "/indexes/$uid/settings")"
   if [ "$(printf '%s' "$s" | jq '(.filterableAttributes|index("status")) != null')" != true ]; then emit t1 fail 1 "status is not filterable on index $uid"; return 1; fi
   if [ "$(printf '%s' "$s" | jq '(.sortableAttributes|index("inserted_at")) != null')" != true ]; then emit t1 fail 1 "inserted_at is not sortable on index $uid"; return 1; fi
-  emit t1 pass 0 "scrypath 0.4.1 from Hex, compiles clean, status filterable, inserted_at sortable"
+  emit t1 pass 0 "scrypath $(pin SCRYPATH_VERSION) from Hex, compiles clean, status filterable, inserted_at sortable"
   return 0
 }
 

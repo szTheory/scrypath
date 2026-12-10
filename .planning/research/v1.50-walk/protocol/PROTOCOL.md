@@ -8,7 +8,7 @@ the published documentation of one pinned library release. Each task is graded b
 walk records where the published documentation is not enough. It does not estimate demand and it is not an outside adopter.
 
 ## Pins
-`pins.env` holds every pin: library 0.4.1, the Elixir, Meilisearch, Postgres, Alpine and Node images by digest, phx_new 1.8.17,
+`pins.env` holds every pin: the pinned library version (SCRYPATH_VERSION), the Elixir, Meilisearch, Postgres, Alpine and Node images by digest, phx_new 1.8.17,
 Claude Code 2.1.340 with its integrity hash, the model, effort, wall clock and budget tripwire, and the walker environment.
 
 ## Tasks

@@ -8,7 +8,7 @@ build_context() {
   rm -rf "$ctx"; mkdir -p "$ctx/walker" "$ctx/proxy"
   cp -R "$P/image/." "$ctx/walker/"
   cp -R "$P/skeleton" "$ctx/walker/skeleton"
-  cp -R "$P/tasks" "$ctx/walker/tasks"
+  render_protocol "$ctx/rendered" && cp -R "$ctx/rendered/tasks" "$ctx/walker/tasks"   # tasks carry the pinned version, rendered from pins.env
   cp "$P/managed-settings.json" "$ctx/walker/managed-settings.json"
   cp -R "$P/proxy/." "$ctx/proxy/"
   # The build context holds only these entries: nothing from the grader, the reference, the repository or the secrets.

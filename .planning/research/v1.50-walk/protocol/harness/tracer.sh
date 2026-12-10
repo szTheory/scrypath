@@ -38,8 +38,8 @@ rc=0; bash "$GRADE" t1 "$RUN" >"$raw/t1-untouched.out" 2>&1 || rc=$?
 [ "$rc" = 2 ] || { cat "$raw/t1-untouched.out" >&2; fail grade "untouched skeleton graded $rc, want 2"; }
 ok "untouched skeleton exit 2"
 ref_apply "$RUN" T1 >"$raw/t1-reference.out" 2>&1 || { tail -20 "$raw/t1-reference.out" >&2; fail reference "reference T1 failed to apply"; }
-wexec "$RUN" bash -c 'ls ~/.hex/packages/hexpm/ | grep -q "^scrypath-0.4.1"' || fail egress "Hex did not fetch scrypath 0.4.1 through the proxy"
-ok "Hex fetched scrypath 0.4.1 through the proxy"
+wexec "$RUN" bash -c 'ls ~/.hex/packages/hexpm/ | grep -q "^scrypath-'"$(pin SCRYPATH_VERSION)"'"' || fail egress "Hex did not fetch scrypath $(pin SCRYPATH_VERSION) through the proxy"
+ok "Hex fetched scrypath $(pin SCRYPATH_VERSION) through the proxy"
 rc=0; bash "$GRADE" t1 "$RUN" >"$raw/t1-reference-grade.out" 2>&1 || rc=$?
 [ "$rc" = 0 ] || { cat "$raw/t1-reference-grade.out" >&2; fail grade "reference T1 graded $rc, want 0"; }
 ok "grade t1 exit 0"

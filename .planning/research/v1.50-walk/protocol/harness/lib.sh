@@ -22,6 +22,25 @@ say() { echo "[walk] $*"; }
 
 pin() { grep -m1 "^$1=" "$P/pins.env" | cut -d= -f2-; }
 
+# The library version is written once, in pins.env. prompt.md, smoke-prompt.md and tasks/T1.md carry the placeholder
+# @SCRYPATH_VERSION@; render_protocol writes the rendered copies to a directory outside protocol/ (never into it).
+# The replacement keeps every other byte, so at an unchanged pin the rendered files hash like the files a run recorded earlier.
+render_protocol() {  # render_protocol <dir>
+  local d="$1" v f c; v="$(pin SCRYPATH_VERSION)"
+  [ -n "$v" ] || die "SCRYPATH_VERSION missing from pins.env"
+  mkdir -p "$d/tasks"
+  for f in prompt.md smoke-prompt.md tasks/T1.md tasks/T2.md tasks/T3.md tasks/T4.md tasks/T5.md tasks/T6.md tasks/T7.md; do
+    c="$(cat "$P/$f"; printf x)"; c="${c%x}"; printf '%s' "${c//@SCRYPATH_VERSION@/$v}" > "$d/$f"
+  done
+}
+# The dots of the pinned version escaped for a regular expression: once for a plain ERE, doubled for text inside a double-quoted shell string.
+pin_re() { pin SCRYPATH_VERSION | sed 's/[.]/\\./g'; }
+pin_lockver() { pin SCRYPATH_VERSION | sed 's/[.]/\\\\./g'; }
+# The ERE that matches the scrypath line of a mix.lock for the pinned version.
+lock_pattern() { printf '"scrypath": \\{:hex, :scrypath, "%s"' "$(pin_re)"; }
+# Subcommand of grade.sh (via its extra_ dispatch): print the pattern and stop, without the PASS epilogue.
+extra_lock-pattern() { lock_pattern; printf '\n'; exit 0; }
+
 sha256_of() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -d' ' -f1; else shasum -a 256 | cut -d' ' -f1; fi
 }
