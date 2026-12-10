@@ -1,0 +1,191 @@
+defmodule Scrypath.Release.TestingGuideRunTest do
+  # Deliberately untagged, so the core lane runs it. It needs no network and no server.
+  #
+  # guides/testing-your-app.md is a guide about tests, so its proof is that the tests it prints run.
+  # test/support/testing_guide_eval.exs compiles the guide's config, stub and test modules in a
+  # `mix run --no-start` subprocess (the harness is the closed list at the top of that file) and
+  # runs them with ExUnit. This file runs that subprocess and reads its output.
+  #
+  #   * The green run must exit 0, report the exact test count below and name each behavior the
+  #     guide promises as a test, so a deleted test cannot hide behind an unchanged count.
+  #   * Three planted copies of the guide must each fail with their own reason: the stub without
+  #     its tasks route, the stub without its documents route, and a config without the plug.
+  #     Each plant asserts that it changed the text, so a plant that edits nothing fails too.
+  #   * Static checks hold the guide to its own rules: a stub of at most 30 lines, a `.test` host
+  #     and no API key in the setup and stub fences.
+  #
+  # The planted copies are written under System.tmp_dir!/0; no shipped file is changed.
+  use ExUnit.Case, async: false
+
+  alias Scrypath.TestSupport.Guides
+
+  @guide "guides/testing-your-app.md"
+  @script "test/support/testing_guide_eval.exs"
+
+  # The tests in the guide's fences, the live smoke test counted as excluded.
+  @expected_tests 4
+  @expected_excluded 0
+
+  # Words every run must show in the name of a passed test.
+  @named_behaviors ["inline upsert", "inline delete", "hydrated search", "error path"]
+
+  describe "the guide's tests run offline" do
+    @tag timeout: 120_000
+    test "a green run exits 0 with the exact count and every named behavior" do
+      {output, status} = run_guide(@guide)
+
+      assert status == 0, output
+      assert output =~ "#{@expected_tests} tests, 0 failures", output
+
+      if @expected_excluded > 0 do
+        assert output =~ "#{@expected_excluded} excluded", output
+      end
+
+      for behavior <- @named_behaviors do
+        assert output =~ ~r/\* test #{Regex.escape(behavior)}[^\n]*\(\d/, output
+      end
+    end
+
+    @tag timeout: 120_000
+    test "planted: a stub without its tasks route fails and names the route" do
+      planted =
+        plant!(fn text ->
+          Regex.replace(~r/        \{"GET", \["tasks", uid\]\} ->\n[^\n]*\n\n/, text, "")
+        end)
+
+      {output, status} = run_guide(planted)
+
+      refute status == 0, output
+      assert output =~ "unstubbed Meilisearch call", output
+      assert output =~ "tasks", output
+    end
+
+    @tag timeout: 120_000
+    test "planted: a stub without its documents route fails" do
+      planted =
+        plant!(fn text ->
+          Regex.replace(
+            ~r/        \{"POST", \["indexes", _, "documents" \| _\]\} ->\n[^\n]*\n\n/,
+            text,
+            ""
+          )
+        end)
+
+      {output, status} = run_guide(planted)
+
+      refute status == 0, output
+      assert output =~ "unstubbed Meilisearch call", output
+      assert output =~ "documents", output
+    end
+
+    @tag timeout: 120_000
+    test "planted: a config without the plug fails on the transport, not on the network" do
+      planted =
+        plant!(fn text ->
+          text
+          |> String.replace("plug: {Req.Test, MyApp.Meili}, ", "")
+          |> String.replace("http://meili.test:7700", "http://127.0.0.1:1")
+        end)
+
+      started = System.monotonic_time(:millisecond)
+      {output, status} = run_guide(planted)
+      elapsed = System.monotonic_time(:millisecond) - started
+
+      refute status == 0, output
+      assert output =~ "econnrefused", output
+      assert elapsed < 30_000
+    end
+  end
+
+  describe "the guide keeps its own rules" do
+    test "the stub is one copy-paste module of at most 30 lines" do
+      stub = section_fence!("## The stub", "defmodule MyApp.MeiliStub do")
+      lines = stub |> String.trim_trailing("\n") |> String.split("\n") |> length()
+
+      assert lines >= 5
+      assert lines <= 30
+    end
+
+    test "the config uses a .test host and no fence in Setup or The stub sets an API key" do
+      config = Guides.fence!(@guide, "config :my_app, Oban")
+      assert config =~ ~r{meilisearch_url: "http://[a-z0-9.-]+\.test(:\d+)?"}
+
+      fences =
+        for heading <- ["## Setup", "## The stub"],
+            body <- section_fences(heading),
+            do: body
+
+      assert fences != []
+
+      for body <- fences do
+        refute body =~ ~r/api[_ ]?key/i
+      end
+    end
+
+    test "the eval script edits no guide text and calls only what its header allows" do
+      calls = script_calls(File.read!(@script))
+
+      for banned <- ~w(String.replace Regex.replace File.write File.write! Code.eval_string) do
+        refute banned in calls, "#{@script} calls #{banned}"
+      end
+
+      for needed <- ~w(Guides.fence! Guides.fences Guides.compile! Config.Reader.eval!) do
+        assert needed in calls, "#{@script} no longer calls #{needed}"
+      end
+
+      refute "ExUnit.run" in script_calls(File.read!("test/release/testing_guide_run_test.exs")),
+             "a test must not nest ExUnit.run"
+    end
+  end
+
+  defp run_guide(path) do
+    System.cmd("mix", ["run", "--no-start", @script],
+      env: [{"MIX_ENV", "test"}, {"TESTING_GUIDE_PATH", path}],
+      stderr_to_stdout: true
+    )
+  end
+
+  # Writes an edited copy of the guide and returns its path; the edit must change the text.
+  defp plant!(edit) do
+    original = File.read!(@guide)
+    planted = edit.(original)
+    refute planted == original, "the plant changed nothing"
+
+    path =
+      Path.join(System.tmp_dir!(), "testing-guide-plant-#{System.unique_integer([:positive])}.md")
+
+    File.write!(path, planted)
+    on_exit(fn -> File.rm(path) end)
+    path
+  end
+
+  defp section_fence!(heading, needle) do
+    [body] = Enum.filter(section_fences(heading), &String.contains?(&1, needle))
+    body
+  end
+
+  defp section_fences(heading) do
+    text = File.read!(@guide)
+
+    [_, rest] = String.split(text, "\n" <> heading <> "\n", parts: 2)
+    section = rest |> String.split("\n## ", parts: 2) |> hd()
+
+    Guides.fences(section, "", [])
+  end
+
+  defp script_calls(source) do
+    {:ok, ast} = Code.string_to_quoted(source)
+
+    {_, calls} =
+      Macro.prewalk(ast, [], fn
+        {{:., _, [{:__aliases__, _, parts}, fun]}, _, _} = node, acc when is_atom(fun) ->
+          {node,
+           [Enum.map_join(parts, ".", &Atom.to_string/1) <> "." <> Atom.to_string(fun) | acc]}
+
+        node, acc ->
+          {node, acc}
+      end)
+
+    Enum.uniq(calls)
+  end
+end
