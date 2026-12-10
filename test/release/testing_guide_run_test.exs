@@ -22,12 +22,20 @@ defmodule Scrypath.Release.TestingGuideRunTest do
   @guide "guides/testing-your-app.md"
   @script "test/support/testing_guide_eval.exs"
 
-  # The tests in the guide's fences, the live smoke test counted as excluded.
-  @expected_tests 4
-  @expected_excluded 0
+  # The tests in the guide's fences, the live smoke test counted and reported as excluded.
+  @expected_tests 8
+  @expected_excluded 1
 
   # Words every run must show in the name of a passed test.
-  @named_behaviors ["inline upsert", "inline delete", "hydrated search", "error path"]
+  @named_behaviors [
+    "inline upsert",
+    "inline delete",
+    "hydrated search",
+    "error path",
+    "perform_job upsert",
+    "perform_job delete",
+    "oban error path"
+  ]
 
   describe "the guide's tests run offline" do
     @tag timeout: 120_000
@@ -37,9 +45,7 @@ defmodule Scrypath.Release.TestingGuideRunTest do
       assert status == 0, output
       assert output =~ "#{@expected_tests} tests, 0 failures", output
 
-      if @expected_excluded > 0 do
-        assert output =~ "#{@expected_excluded} excluded", output
-      end
+      assert output =~ "(#{@expected_excluded} excluded)", output
 
       for behavior <- @named_behaviors do
         assert output =~ ~r/\* test #{Regex.escape(behavior)}[^\n]*\(\d/, output
@@ -76,6 +82,7 @@ defmodule Scrypath.Release.TestingGuideRunTest do
       refute status == 0, output
       assert output =~ "unstubbed Meilisearch call", output
       assert output =~ "documents", output
+      assert output =~ "(MyApp.ObanSearchTest)", output
     end
 
     @tag timeout: 120_000

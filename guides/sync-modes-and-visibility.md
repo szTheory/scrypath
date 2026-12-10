@@ -119,6 +119,8 @@ Recovery posture:
 - use `mix scrypath.retry` only with one explicit failed-work id
 - move to backfill or reindex when the issue is larger than one queue replay
 
+To test code that enqueues Scrypath jobs, with no network and without running them, read [Testing your app](testing-your-app.md).
+
 ### What an Oban job carries
 
 An Oban upsert job carries document ids, not document data. When the job runs, it loads the records as they are now, projects them, upserts the ones that exist, and deletes the documents whose rows are gone. This is the same approach Searchkick and Laravel Scout take, and it means a delayed job, an automatic Oban retry or an operator retry can never write an older copy over newer index data.
