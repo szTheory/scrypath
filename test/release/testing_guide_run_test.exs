@@ -43,9 +43,7 @@ defmodule Scrypath.Release.TestingGuideRunTest do
       {output, status} = run_guide(@guide)
 
       assert status == 0, output
-      assert output =~ "#{@expected_tests} tests, 0 failures", output
-
-      assert output =~ "(#{@expected_excluded} excluded)", output
+      assert test_counts(output) == {@expected_tests, 0, @expected_excluded}, output
 
       for behavior <- @named_behaviors do
         assert output =~ ~r/\* test #{Regex.escape(behavior)}[^\n]*\(\d/, output
@@ -142,6 +140,29 @@ defmodule Scrypath.Release.TestingGuideRunTest do
 
       refute "ExUnit.run" in script_calls(File.read!("test/release/testing_guide_run_test.exs")),
              "a test must not nest ExUnit.run"
+    end
+  end
+
+  # {tests that ran, failures, excluded} from ExUnit's summary line. Elixir 1.19 prints
+  # "8 tests, 0 failures (1 excluded)" and counts only the tests that ran; Elixir 1.17 and 1.18
+  # print "9 tests, 0 failures, 1 excluded" and count the excluded ones in the total.
+  defp test_counts(output) do
+    case Regex.run(
+           ~r/(\d+) tests?, (\d+) failures?(?: \((\d+) excluded\)|, (\d+) excluded)?/,
+           output
+         ) do
+      [_, total, failures, excluded] ->
+        {String.to_integer(total), String.to_integer(failures), String.to_integer(excluded)}
+
+      [_, total, failures, "", excluded] ->
+        total = String.to_integer(total) - String.to_integer(excluded)
+        {total, String.to_integer(failures), String.to_integer(excluded)}
+
+      [_, total, failures] ->
+        {String.to_integer(total), String.to_integer(failures), 0}
+
+      nil ->
+        :no_summary
     end
   end
 

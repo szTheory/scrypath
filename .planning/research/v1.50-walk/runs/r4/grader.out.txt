@@ -1,0 +1,16 @@
+WARNING: The requested image's platform (linux/amd64) does not match the detected host platform (linux/arm64/v8) and no specific platform was requested
+GRADE t1 pass exit=0 :: scrypath 0.4.2 from Hex, compiles clean, status filterable, inserted_at sortable
+JSON {"task":"t1","exit":0,"message":"scrypath 0.4.2 from Hex, compiles clean, status filterable, inserted_at sortable"}
+GRADE t2 pass exit=0 :: a scoped key without a wildcard action is saved and configured
+JSON {"task":"t2","exit":0,"message":"a scoped key without a wildcard action is saved and configured"}
+GRADE t3 pass exit=0 :: create, update, delete reach the index; filter and sort return [3, 2, 4]
+JSON {"task":"t3","exit":0,"message":"create, update, delete reach the index; filter and sort return [3, 2, 4]"}
+GRADE t4 pass exit=0 :: create_post enqueued 1 Scrypath job(s) on queue scrypath_sync; the post became searchable
+JSON {"task":"t4","exit":0,"message":"create_post enqueued 1 Scrypath job(s) on queue scrypath_sync; the post became searchable"}
+GRADE t5 pass exit=0 :: 14 tests pass with the search server stopped; sync spans=25 search spans=6
+JSON {"task":"t5","exit":0,"message":"14 tests pass with the search server stopped; sync spans=25 search spans=6"}
+GRADE t6 pass exit=0 :: 5 per page, pages 1 to 4 behave, drafts hidden, total shown, page link works
+JSON {"task":"t6","exit":0,"message":"5 per page, pages 1 to 4 behave, drafts hidden, total shown, page link works"}
+GRADE t7 pass exit=0 :: the missing post is searchable and RECOVERY.md names task 34
+JSON {"task":"t7","exit":0,"message":"the missing post is searchable and RECOVERY.md names task 34"}
+PASS
