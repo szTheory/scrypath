@@ -128,3 +128,8 @@ How the rerun will be read: two walks against two baselines, one model family, a
 Recommendation: publish. It changes documentation only, the required checks are green on the exact head, and the rerun needs the published docs. Holding keeps the old docs on HexDocs, and any other merge to main rebuilds the release branch and makes this evidence stale.
 
 Reply wanted: "publish 0.4.2" or "hold".
+
+decision_reply: publish 0.4.2
+decision_source: maintainer-direct
+decision_time: 2026-12-10T02:18:00Z
+decision_head: 1248f81fcfe06262dd7f78f0904c83a8bb4af8ac
