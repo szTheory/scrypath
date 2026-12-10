@@ -68,6 +68,8 @@ The list is in `201-SENTINELS.md`: 16 phrases (8 for the guide's sections, 8 for
 
 ## Pull request and merge
 
+merge_sha: 38d731b98c7743bed294eed3ef81e7642790794d
+
 - Fix PR: #216, titled `fix: add the testing guide and close the documentation gaps the fresh-consumer walk found`, body ending in one override block (markers once each, the closing marker the last line, no `Release-As`, no internal id; one `feat(docs)` and four `fix(docs)` lines).
 - Pushed head: `07024d78d6a09c9414e2cc5dabb1fdbe589f84c0`. Hosted CI run 48446354069, pushed at 01:12 UTC on 2026-12-10, required checks green at about 01:34 UTC (about 22 minutes wall).
 - Required checks on that exact head (job seconds): `backend` 120, `package` 188, `ops-ui` (path-scoped) 492, `repository-contracts` 595, `core` 591, `ecommerce-mounted` 1312 (of its 30 minute limit; no timeout, no rerun). The path classifiers took 9 to 13 seconds each.
@@ -88,3 +90,41 @@ Read on 2026-12-10 at that head: title `chore(main): release scrypath 0.4.2`, `m
 ## Cleanup
 
 Removed `p201-meili` and the Compose project `p201` (container, network and volume); `docker ps -a`, `docker network ls` and `docker volume ls` filtered by `p201` print nothing. `docker system df` after: images 246 (105.5GB), containers 57, local volumes 138, build cache 296 (32.46GB); no image was added by this plan and nothing of another project was touched.
+
+## Release readiness (Plan 201-02, Task 2)
+
+- Main did not move: `origin/main` equals `merge_sha` (38d731b98c7743bed294eed3ef81e7642790794d) after a fetch on 2026-12-10.
+- Release head: `release_head: 1248f81fcfe06262dd7f78f0904c83a8bb4af8ac` (branch tip equals the PR head). `mix.exs` reads 0.4.2, the manifest reads 0.4.2, the CHANGELOG `## [0.4.2]` section holds exactly the five bullets (one feat, four fix).
+- Lib behavior equality on the release head: `modules a=102 b=102 only-a=[] only-b=[] changed=[]`, exit 0; `mix.lock` and `scrypath_ops/lib` unchanged against `scrypath-v0.4.1` (0 files).
+- CI trigger: the bot PR had no checks. `gh pr update-branch 217` answered "already up-to-date" (head unchanged), so the PR was closed and reopened by the maintainer's account; the head stayed `1248f81f`, run 48450664111 started.
+- Required checks on that exact head, all pass: `backend` 1m42s, `package` 2m35s, `core` 11m20s, `repository-contracts` 9m54s, `ecommerce-mounted` 19m30s, plus `ops-ui` (path-scoped) 8m16s. Zero required checks not passing.
+- Advisory: `compatibility` on Elixir 1.17.3 and 1.18.4 failed on the one known test (`testing_guide_run_test.exs`, ExUnit summary format; 1721 other tests pass); 1.19 cells pass. The fix is the `test:` commit `feb643e7` on the records branch and is not on main, so this head still shows it. `deep-quality` failed on the known upstream advisory. Neither is required and neither changes the published package.
+- The decision is asked only after the above. decision_source: pending (no reply yet).
+
+## Decision for 0.4.2
+
+Release PR #217, exact head `1248f81fcfe06262dd7f78f0904c83a8bb4af8ac`. Merging it publishes 0.4.2 to Hex and cannot be undone (Hex allows a revert for about an hour).
+
+What 0.4.2 adds: a new "Testing your app" guide, and four documentation fixes the fresh-consumer walk found (the Oban configuration in one place, the search result shape, sort versus relevance, and where the operator Mix tasks read the Meilisearch key from). No library behavior changes: the compiled code of all 102 modules equals 0.4.1 (the comparison on the release head shows no changed module), and `mix.lock` and `scrypath_ops/lib` are untouched.
+
+The one new support promise, in the exact words of the guide:
+
+> Supported in 0.4.x and pinned by a test in the Scrypath repository: `req_options` in `config :scrypath, :defaults` is passed to the
+> HTTP client for every Meilisearch request, and its `plug:` and `retry:` entries work as shown here; the worker names
+> `"Scrypath.Oban.UpsertWorker"` and `"Scrypath.Oban.DeleteWorker"`; and the job arguments `operation`, `schema` and `document_ids`.
+> Everything else in a job, every other Scrypath module and every other `req_options` entry is not covered. If Scrypath changes its
+> HTTP client, the change is listed as breaking in the CHANGELOG and this guide changes in the same release.
+
+In plain words: Scrypath ships no test backend or fake; the guide teaches the real seam, which is `req_options` with `plug:`.
+
+The result-field promise: the keys of a search result's `page` map are documented in the golden path ("What a search returns") and pinned by a test, so `records`, `hits`, `missing_ids` and `page` (with `total_hits` and `total_pages`) are now supported. `raw` and `query` stay undocumented on purpose.
+
+Evidence: the local mirror of every required lane passed on the merged code head; hosted required checks were green on the fix PR's exact head and are green on this release PR's exact head (backend, package, core, repository contracts, ecommerce-mounted, ops-ui); the equality check is clean. The advisory Elixir 1.17 and 1.18 cells fail on one test of mine that reads the ExUnit summary in only the 1.19 format; it is fixed on the records branch and does not affect the package.
+
+After a yes: the publish job runs about 3.5 minutes, then I run the post-publish checks (Hex and HexDocs presence, a keyed smoke), flip the walk's version pin, and run two full walks on the published 0.4.2.
+
+How the rerun will be read: two walks against two baselines, one model family, a greenfield app, the guide author saw the task text, the grader cannot see documentation quality. If nothing differs, the record says "no change detected in these runs", never that the guide works.
+
+Recommendation: publish. It changes documentation only, the required checks are green on the exact head, and the rerun needs the published docs. Holding keeps the old docs on HexDocs, and any other merge to main rebuilds the release branch and makes this evidence stale.
+
+Reply wanted: "publish 0.4.2" or "hold".
