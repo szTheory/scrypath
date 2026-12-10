@@ -65,3 +65,26 @@ The list is in `201-SENTINELS.md`: 16 phrases (8 for the guide's sections, 8 for
 
 - The two worker names are written in the guide as quoted strings (`"Scrypath.Oban.UpsertWorker"`), not as bare module names. Both modules are `@moduledoc false`, and ExDoc warns on a backticked reference to a hidden module, which fails `mix docs --warnings-as-errors`. `guides/telemetry.md` already names them as strings, and the strings are what a job stores in its `worker` column. The boxed sentence says "worker names" instead of "worker modules". The contract test pins the new wording.
 - The guide's tagged live test was verified once by hand against the keyed container (above); CI does not run it.
+
+## Pull request and merge
+
+- Fix PR: #216, titled `fix: add the testing guide and close the documentation gaps the fresh-consumer walk found`, body ending in one override block (markers once each, the closing marker the last line, no `Release-As`, no internal id; one `feat(docs)` and four `fix(docs)` lines).
+- Pushed head: `07024d78d6a09c9414e2cc5dabb1fdbe589f84c0`. Hosted CI run 48446354069, pushed at 01:12 UTC on 2026-12-10, required checks green at about 01:34 UTC (about 22 minutes wall).
+- Required checks on that exact head (job seconds): `backend` 120, `package` 188, `ops-ui` (path-scoped) 492, `repository-contracts` 595, `core` 591, `ecommerce-mounted` 1312 (of its 30 minute limit; no timeout, no rerun). The path classifiers took 9 to 13 seconds each.
+- Advisory cells that failed on that head: `compatibility` on Elixir 1.17.3 and 1.18.4, and `deep-quality`. The compatibility failure is a defect of this phase's test, not of the library: `test/release/testing_guide_run_test.exs` read the ExUnit summary in the 1.19 format ("8 tests, 0 failures (1 excluded)"), while 1.17 and 1.18 print "9 tests, 0 failures, 1 excluded". All other 1720 tests passed in those cells. The fix is committed on the local records branch (`test(201): read the ExUnit summary line in both the 1.17-1.18 and 1.19 formats`) and is not on `main`: the plan holds `main` still between the fix PR and the release decision, so Plan 201-02 carries it in the records PR (a `test:` commit, which opens no release). `deep-quality` failed in its dependency audit step, the known upstream advisory (see the sigra and cloak note); it is red on the same cause before this change.
+- Squash-merged by the agent on green required checks on the exact head. `merge_sha: 38d731b98c7743bed294eed3ef81e7642790794d` (the squash-merge commit on `origin/main`); its message carries the override block, wrapped at 72 characters by GitHub, and Release Please parsed all five lines.
+- Non-`.planning` diff between `lanes_sha` and the merged head: none (the one commit after the lanes head touches only `.planning/` files; the guard printed `non-planning=0`).
+- Privacy guard before the push: no home path and no account name in commit messages, added lines or the three record files. One deviation: the already committed plan file `201-02-PLAN.md` holds the walker container's own path in its own verify text (the container path is exempt in that plan's rule), so the guard excluded that one file; the PR title and body hold none. The three protected config files are absent from the PR file list.
+- `git worktree list` shows only the main checkout and the retained preview worktree.
+
+## Release pull request
+
+release_pr: 217
+release_branch: release-please--branches--main--components--scrypath
+release_head: 1248f81fcfe06262dd7f78f0904c83a8bb4af8ac
+
+Read on 2026-12-10 at that head: title `chore(main): release scrypath 0.4.2`, `mix.exs` `@version "0.4.2"`, `.release-please-manifest.json` `0.4.2`, the CHANGELOG heading `## [0.4.2]` with exactly five bullets matching the override block (one under Features, four under Bug Fixes). No `Release-As` recovery was needed. The release PR is open and not merged; its CI has not been triggered (bot-authored; Plan 201-02 does it after its prep).
+
+## Cleanup
+
+Removed `p201-meili` and the Compose project `p201` (container, network and volume); `docker ps -a`, `docker network ls` and `docker volume ls` filtered by `p201` print nothing. `docker system df` after: images 246 (105.5GB), containers 57, local volumes 138, build cache 296 (32.46GB); no image was added by this plan and nothing of another project was touched.
