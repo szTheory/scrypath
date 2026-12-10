@@ -1,0 +1,930 @@
+NOTICE    Dec 10 03:29:03.240 [1]: Initializing tinyproxy ...
+NOTICE    Dec 10 03:29:03.267 [1]: Reloading config file (/etc/tinyproxy/tinyproxy.conf)
+INFO      Dec 10 03:29:03.282 [1]: Added address [0.0.0.0] to listen addresses.
+INFO      Dec 10 03:29:03.291 [1]: Adding Port [443] to the list allowed by CONNECT
+INFO      Dec 10 03:29:03.301 [1]: Disabling transmission of the "Via" header.
+NOTICE    Dec 10 03:29:03.311 [1]: Reloading config file finished
+INFO      Dec 10 03:29:03.385 [1]: listen_sock called with addr = '0.0.0.0'
+INFO      Dec 10 03:29:03.435 [1]: trying to listen on host[0.0.0.0], family[2], socktype[1], proto[6]
+INFO      Dec 10 03:29:03.439 [1]: listening on fd [3]
+INFO      Dec 10 03:29:03.443 [1]: Not running as root, so not changing UID/GID.
+INFO      Dec 10 03:29:03.449 [1]: Setting the various signals.
+INFO      Dec 10 03:29:03.453 [1]: Starting main loop. Accepting connections.
+CONNECT   Dec 10 03:29:10.913 [1]: Connect (file descriptor 5): 10.240.16.5
+CONNECT   Dec 10 03:29:10.914 [1]: Connect (file descriptor 6): 10.240.16.5
+CONNECT   Dec 10 03:29:10.916 [1]: Request (file descriptor 5): CONNECT api.anthropic.com:443 HTTP/1.1
+INFO      Dec 10 03:29:10.917 [1]: No upstream proxy for api.anthropic.com
+INFO      Dec 10 03:29:10.917 [1]: opensock: opening connection to api.anthropic.com:443
+CONNECT   Dec 10 03:29:10.917 [1]: Request (file descriptor 6): CONNECT api.anthropic.com:443 HTTP/1.1
+INFO      Dec 10 03:29:10.919 [1]: No upstream proxy for api.anthropic.com
+INFO      Dec 10 03:29:10.920 [1]: opensock: opening connection to api.anthropic.com:443
+INFO      Dec 10 03:29:10.921 [1]: opensock: getaddrinfo returned for api.anthropic.com:443
+INFO      Dec 10 03:29:10.922 [1]: opensock: getaddrinfo returned for api.anthropic.com:443
+CONNECT   Dec 10 03:29:10.963 [1]: Established connection to host "api.anthropic.com" using file descriptor 8.
+INFO      Dec 10 03:29:10.965 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:10.965 [1]: Established connection to host "api.anthropic.com" using file descriptor 7.
+INFO      Dec 10 03:29:10.967 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:11.182 [1]: Closed connection between local client (fd:5) and remote client (fd:7)
+INFO      Dec 10 03:29:11.277 [1]: Closed connection between local client (fd:6) and remote client (fd:8)
+CONNECT   Dec 10 03:29:12.308 [1]: Connect (file descriptor 5): 10.240.16.5
+CONNECT   Dec 10 03:29:12.312 [1]: Request (file descriptor 5): CONNECT api.anthropic.com:443 HTTP/1.1
+INFO      Dec 10 03:29:12.312 [1]: No upstream proxy for api.anthropic.com
+INFO      Dec 10 03:29:12.313 [1]: opensock: opening connection to api.anthropic.com:443
+INFO      Dec 10 03:29:12.316 [1]: opensock: getaddrinfo returned for api.anthropic.com:443
+CONNECT   Dec 10 03:29:12.368 [1]: Established connection to host "api.anthropic.com" using file descriptor 6.
+INFO      Dec 10 03:29:12.369 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:16.406 [1]: Connect (file descriptor 7): 10.240.16.5
+CONNECT   Dec 10 03:29:16.407 [1]: Request (file descriptor 7): CONNECT api.anthropic.com:443 HTTP/1.1
+INFO      Dec 10 03:29:16.407 [1]: No upstream proxy for api.anthropic.com
+INFO      Dec 10 03:29:16.408 [1]: opensock: opening connection to api.anthropic.com:443
+INFO      Dec 10 03:29:16.411 [1]: opensock: getaddrinfo returned for api.anthropic.com:443
+CONNECT   Dec 10 03:29:16.445 [1]: Established connection to host "api.anthropic.com" using file descriptor 8.
+INFO      Dec 10 03:29:16.446 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:16.555 [1]: Closed connection between local client (fd:7) and remote client (fd:8)
+CONNECT   Dec 10 03:29:16.571 [1]: Connect (file descriptor 7): 10.240.16.5
+CONNECT   Dec 10 03:29:16.572 [1]: Request (file descriptor 7): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:16.573 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:29:16.573 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:29:16.607 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:29:16.624 [1]: Established connection to host "hexdocs.pm" using file descriptor 8.
+INFO      Dec 10 03:29:16.625 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:16.687 [1]: Closed connection between local client (fd:7) and remote client (fd:8)
+CONNECT   Dec 10 03:29:18.098 [1]: Connect (file descriptor 7): 10.240.16.5
+CONNECT   Dec 10 03:29:18.099 [1]: Request (file descriptor 7): CONNECT api.anthropic.com:443 HTTP/1.1
+INFO      Dec 10 03:29:18.099 [1]: No upstream proxy for api.anthropic.com
+INFO      Dec 10 03:29:18.100 [1]: opensock: opening connection to api.anthropic.com:443
+INFO      Dec 10 03:29:18.103 [1]: opensock: getaddrinfo returned for api.anthropic.com:443
+CONNECT   Dec 10 03:29:18.129 [1]: Established connection to host "api.anthropic.com" using file descriptor 8.
+INFO      Dec 10 03:29:18.130 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:18.242 [1]: Closed connection between local client (fd:7) and remote client (fd:8)
+CONNECT   Dec 10 03:29:18.246 [1]: Connect (file descriptor 7): 10.240.16.5
+CONNECT   Dec 10 03:29:18.247 [1]: Request (file descriptor 7): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:18.248 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:29:18.248 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:29:18.288 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:29:18.328 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 8.
+INFO      Dec 10 03:29:18.328 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:18.400 [1]: Closed connection between local client (fd:7) and remote client (fd:8)
+CONNECT   Dec 10 03:29:18.422 [1]: Connect (file descriptor 7): 10.240.16.5
+CONNECT   Dec 10 03:29:18.423 [1]: Request (file descriptor 7): CONNECT api.anthropic.com:443 HTTP/1.1
+INFO      Dec 10 03:29:18.424 [1]: No upstream proxy for api.anthropic.com
+INFO      Dec 10 03:29:18.424 [1]: opensock: opening connection to api.anthropic.com:443
+INFO      Dec 10 03:29:18.427 [1]: opensock: getaddrinfo returned for api.anthropic.com:443
+CONNECT   Dec 10 03:29:18.453 [1]: Established connection to host "api.anthropic.com" using file descriptor 8.
+INFO      Dec 10 03:29:18.454 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:22.488 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:29:22.489 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:22.490 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:29:22.490 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:29:22.494 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:29:22.527 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:29:22.528 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:22.670 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:29:22.671 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:22.671 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:29:22.672 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:29:22.676 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:29:22.695 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:29:22.696 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:22.851 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:29:22.852 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:29:22.928 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:29:22.929 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:22.930 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:29:22.930 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:29:22.933 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:29:23.021 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:29:23.022 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:23.285 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:29:23.286 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:23.286 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:29:23.286 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:29:23.290 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:29:23.321 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:29:23.322 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:23.496 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:29:23.497 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:29:25.076 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:29:25.077 [1]: Request (file descriptor 9): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:25.078 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:29:25.078 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:29:25.081 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:29:25.095 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:29:25.096 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:25.261 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+CONNECT   Dec 10 03:29:25.319 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:29:25.321 [1]: Request (file descriptor 9): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:25.322 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:29:25.322 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:29:25.325 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:29:25.372 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:29:25.373 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:25.534 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+CONNECT   Dec 10 03:29:27.814 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:29:27.815 [1]: Request (file descriptor 9): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:27.815 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:29:27.816 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:29:27.819 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:29:27.840 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:29:27.840 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:27.975 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+CONNECT   Dec 10 03:29:28.017 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:29:28.019 [1]: Request (file descriptor 9): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:28.020 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:29:28.020 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:29:28.022 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:29:28.106 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:29:28.106 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:28.642 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+CONNECT   Dec 10 03:29:28.684 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:29:28.685 [1]: Request (file descriptor 9): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:28.685 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:29:28.686 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:29:28.689 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:29:28.706 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:29:28.706 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:28.868 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+CONNECT   Dec 10 03:29:28.910 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:29:28.911 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:28.911 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:29:28.912 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:29:28.915 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:29:28.941 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:29:28.942 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:29.045 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:29:29.046 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:29.046 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:29:29.047 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:29:29.050 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:29:29.088 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:29:29.088 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:29.339 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:29:29.340 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:29:29.385 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:29:29.387 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:29.388 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:29:29.388 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:29:29.391 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:29:29.417 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:29:29.417 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:29.552 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:29:29.553 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:29.553 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:29:29.554 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:29:29.557 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:29:29.587 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:29:29.588 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:29.821 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:29:29.822 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:29:29.862 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:29:29.863 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:29.863 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:29:29.864 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:29:29.866 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:29:29.893 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:29:29.893 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:30.010 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:29:30.011 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:30.011 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:29:30.011 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:29:30.016 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:29:30.057 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:29:30.058 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:30.234 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:29:30.234 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:29:32.603 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:29:32.604 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:32.605 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:29:32.606 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:29:32.630 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:29:32.727 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:29:32.728 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:32.987 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:29:32.988 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:32.988 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:29:32.989 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:29:32.993 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:29:33.021 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:29:33.022 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:33.154 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:29:33.156 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:29:33.336 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:29:33.338 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:33.339 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:29:33.339 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:29:33.343 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:29:33.367 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:29:33.368 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:33.486 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:29:33.487 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:33.487 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:29:33.488 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:29:33.491 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:29:33.586 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:29:33.587 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:33.860 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:29:33.861 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:29:37.548 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:29:37.550 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:37.552 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:29:37.553 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:29:37.556 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:29:37.579 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:29:37.580 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:37.719 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:29:37.720 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:37.720 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:29:37.720 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:29:37.724 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:29:37.757 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:29:37.758 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:37.943 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:29:37.945 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:29:38.020 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:29:38.022 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:38.023 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:29:38.024 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:29:38.027 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:29:38.055 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:29:38.057 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:38.197 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:29:38.198 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:38.199 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:29:38.200 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:29:38.204 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:29:38.303 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:29:38.304 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:38.783 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:29:38.785 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:29:41.179 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:29:41.181 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:41.182 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:29:41.183 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:29:41.185 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:29:41.209 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:29:41.211 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:41.339 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:29:41.340 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:41.341 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:29:41.341 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:29:41.345 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:29:41.375 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:29:41.376 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:41.534 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:29:41.535 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:29:48.898 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:29:48.899 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:29:48.899 [1]: Connect (file descriptor 12): 10.240.16.5
+CONNECT   Dec 10 03:29:48.899 [1]: Connect (file descriptor 13): 10.240.16.5
+CONNECT   Dec 10 03:29:48.899 [1]: Connect (file descriptor 14): 10.240.16.5
+CONNECT   Dec 10 03:29:48.899 [1]: Connect (file descriptor 10): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 15): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 16): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 19): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 20): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 18): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 26): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 25): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 29): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 17): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 32): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 22): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 24): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 28): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 30): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 23): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 31): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 27): 10.240.16.5
+CONNECT   Dec 10 03:29:48.912 [1]: Connect (file descriptor 21): 10.240.16.5
+CONNECT   Dec 10 03:29:48.929 [1]: Connect (file descriptor 33): 10.240.16.5
+CONNECT   Dec 10 03:29:48.929 [1]: Connect (file descriptor 34): 10.240.16.5
+CONNECT   Dec 10 03:29:48.929 [1]: Connect (file descriptor 36): 10.240.16.5
+CONNECT   Dec 10 03:29:48.930 [1]: Connect (file descriptor 38): 10.240.16.5
+CONNECT   Dec 10 03:29:48.929 [1]: Connect (file descriptor 35): 10.240.16.5
+CONNECT   Dec 10 03:29:48.930 [1]: Connect (file descriptor 39): 10.240.16.5
+CONNECT   Dec 10 03:29:48.933 [1]: Request (file descriptor 19): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:48.936 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.937 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:29:48.933 [1]: Request (file descriptor 10): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:48.938 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.939 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:29:48.933 [1]: Request (file descriptor 9): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:29:48.933 [1]: Request (file descriptor 13): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:29:48.929 [1]: Connect (file descriptor 37): 10.240.16.5
+CONNECT   Dec 10 03:29:48.933 [1]: Request (file descriptor 12): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:29:48.943 [1]: Request (file descriptor 22): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:48.941 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.945 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:29:48.933 [1]: Request (file descriptor 14): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:29:48.943 [1]: Request (file descriptor 17): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:48.947 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.948 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:48.940 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.948 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:29:48.944 [1]: Request (file descriptor 26): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:29:48.944 [1]: Request (file descriptor 28): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:29:48.944 [1]: Request (file descriptor 31): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:29:48.944 [1]: Request (file descriptor 33): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:29:48.944 [1]: Request (file descriptor 35): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:48.952 [1]: No upstream proxy for repo.hex.pm
+CONNECT   Dec 10 03:29:48.944 [1]: Request (file descriptor 37): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:29:48.943 [1]: Request (file descriptor 18): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:48.954 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.955 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:29:48.933 [1]: Request (file descriptor 16): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:29:48.944 [1]: Request (file descriptor 30): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:29:48.944 [1]: Request (file descriptor 29): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:48.960 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.961 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:29:48.944 [1]: Request (file descriptor 36): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:48.944 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.963 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:29:48.954 [1]: Request (file descriptor 23): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:29:48.954 [1]: Request (file descriptor 27): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:29:48.954 [1]: Request (file descriptor 38): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:48.967 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.969 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:29:48.943 [1]: Request (file descriptor 20): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:48.943 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.970 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:29:48.944 [1]: Request (file descriptor 32): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:48.951 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.972 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:29:48.933 [1]: Request (file descriptor 11): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:48.974 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.975 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:48.965 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.976 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:29:48.943 [1]: Request (file descriptor 21): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:48.979 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:48.979 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.950 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.982 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:48.962 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.983 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:48.953 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.985 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:48.966 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.986 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:29:48.943 [1]: Request (file descriptor 24): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:48.979 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:48.987 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.988 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:48.989 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:48.979 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:48.979 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:48.979 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:48.950 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.993 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:48.971 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.994 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:29:48.954 [1]: Request (file descriptor 25): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:29:48.954 [1]: Request (file descriptor 39): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:48.996 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.996 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:48.958 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:48.998 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:48.988 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:48.959 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:49.001 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:48.981 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+CONNECT   Dec 10 03:29:48.944 [1]: Request (file descriptor 34): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:29:48.943 [1]: Request (file descriptor 15): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:29:49.006 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:49.007 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:48.979 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:49.009 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:49.010 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:48.979 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:49.002 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:48.993 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:49.005 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:49.014 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:48.946 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:49.015 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:49.007 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:48.998 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:48.979 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:49.001 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:48.979 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:49.021 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:48.985 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:49.006 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:48.979 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:49.025 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:49.001 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:49.010 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:49.013 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+CONNECT   Dec 10 03:29:49.023 [1]: Established connection to host "repo.hex.pm" using file descriptor 44.
+INFO      Dec 10 03:29:49.030 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:49.017 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:48.979 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:49.027 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:49.006 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:29:49.035 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:29:49.007 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+CONNECT   Dec 10 03:29:49.031 [1]: Established connection to host "repo.hex.pm" using file descriptor 47.
+INFO      Dec 10 03:29:49.038 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:49.011 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:49.030 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+CONNECT   Dec 10 03:29:49.036 [1]: Established connection to host "repo.hex.pm" using file descriptor 45.
+INFO      Dec 10 03:29:49.040 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:49.032 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:29:49.018 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+CONNECT   Dec 10 03:29:49.038 [1]: Established connection to host "repo.hex.pm" using file descriptor 46.
+INFO      Dec 10 03:29:49.041 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.025 [1]: Established connection to host "repo.hex.pm" using file descriptor 43.
+INFO      Dec 10 03:29:49.025 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+CONNECT   Dec 10 03:29:49.015 [1]: Established connection to host "repo.hex.pm" using file descriptor 42.
+INFO      Dec 10 03:29:49.043 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.038 [1]: Established connection to host "repo.hex.pm" using file descriptor 48.
+INFO      Dec 10 03:29:49.045 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:49.045 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.044 [1]: Established connection to host "repo.hex.pm" using file descriptor 52.
+INFO      Dec 10 03:29:49.048 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.046 [1]: Established connection to host "repo.hex.pm" using file descriptor 50.
+INFO      Dec 10 03:29:49.049 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.047 [1]: Established connection to host "repo.hex.pm" using file descriptor 54.
+CONNECT   Dec 10 03:29:49.046 [1]: Established connection to host "repo.hex.pm" using file descriptor 41.
+INFO      Dec 10 03:29:49.051 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.046 [1]: Established connection to host "repo.hex.pm" using file descriptor 49.
+INFO      Dec 10 03:29:49.053 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.055 [1]: Established connection to host "repo.hex.pm" using file descriptor 59.
+INFO      Dec 10 03:29:49.055 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:49.056 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.057 [1]: Established connection to host "repo.hex.pm" using file descriptor 55.
+INFO      Dec 10 03:29:49.058 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.057 [1]: Established connection to host "repo.hex.pm" using file descriptor 61.
+INFO      Dec 10 03:29:49.060 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.057 [1]: Established connection to host "repo.hex.pm" using file descriptor 51.
+INFO      Dec 10 03:29:49.062 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:49.063 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+CONNECT   Dec 10 03:29:49.057 [1]: Established connection to host "repo.hex.pm" using file descriptor 58.
+INFO      Dec 10 03:29:49.065 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.067 [1]: Established connection to host "repo.hex.pm" using file descriptor 53.
+INFO      Dec 10 03:29:49.067 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.069 [1]: Established connection to host "repo.hex.pm" using file descriptor 60.
+INFO      Dec 10 03:29:49.070 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.075 [1]: Established connection to host "repo.hex.pm" using file descriptor 63.
+INFO      Dec 10 03:29:49.075 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.078 [1]: Established connection to host "repo.hex.pm" using file descriptor 62.
+INFO      Dec 10 03:29:49.078 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.078 [1]: Established connection to host "repo.hex.pm" using file descriptor 56.
+INFO      Dec 10 03:29:49.080 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.081 [1]: Established connection to host "repo.hex.pm" using file descriptor 40.
+INFO      Dec 10 03:29:49.081 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.096 [1]: Established connection to host "repo.hex.pm" using file descriptor 66.
+INFO      Dec 10 03:29:49.098 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.099 [1]: Established connection to host "repo.hex.pm" using file descriptor 67.
+INFO      Dec 10 03:29:49.100 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.105 [1]: Established connection to host "repo.hex.pm" using file descriptor 68.
+CONNECT   Dec 10 03:29:49.105 [1]: Established connection to host "repo.hex.pm" using file descriptor 64.
+INFO      Dec 10 03:29:49.106 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:49.107 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.105 [1]: Established connection to host "repo.hex.pm" using file descriptor 69.
+INFO      Dec 10 03:29:49.107 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.119 [1]: Established connection to host "repo.hex.pm" using file descriptor 70.
+INFO      Dec 10 03:29:49.120 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.121 [1]: Established connection to host "repo.hex.pm" using file descriptor 65.
+INFO      Dec 10 03:29:49.122 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:29:49.123 [1]: Established connection to host "repo.hex.pm" using file descriptor 57.
+INFO      Dec 10 03:29:49.124 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:10) and remote client (fd:42)
+INFO      Dec 10 03:29:50.980 [1]: Closed connection between local client (fd:32) and remote client (fd:41)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:13) and remote client (fd:40)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:14) and remote client (fd:65)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:16) and remote client (fd:68)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:18) and remote client (fd:44)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:20) and remote client (fd:55)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:23) and remote client (fd:45)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:24) and remote client (fd:50)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:26) and remote client (fd:62)
+INFO      Dec 10 03:29:50.980 [1]: Closed connection between local client (fd:28) and remote client (fd:57)
+INFO      Dec 10 03:29:50.980 [1]: Closed connection between local client (fd:30) and remote client (fd:58)
+INFO      Dec 10 03:29:50.980 [1]: Closed connection between local client (fd:31) and remote client (fd:70)
+INFO      Dec 10 03:29:50.980 [1]: Closed connection between local client (fd:33) and remote client (fd:51)
+INFO      Dec 10 03:29:50.980 [1]: Closed connection between local client (fd:35) and remote client (fd:67)
+INFO      Dec 10 03:29:50.980 [1]: Closed connection between local client (fd:36) and remote client (fd:52)
+INFO      Dec 10 03:29:50.980 [1]: Closed connection between local client (fd:39) and remote client (fd:60)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:15) and remote client (fd:64)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:19) and remote client (fd:47)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:22) and remote client (fd:61)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:27) and remote client (fd:63)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:9) and remote client (fd:54)
+INFO      Dec 10 03:29:50.980 [1]: Closed connection between local client (fd:34) and remote client (fd:56)
+INFO      Dec 10 03:29:50.980 [1]: Closed connection between local client (fd:38) and remote client (fd:59)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:17) and remote client (fd:49)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:25) and remote client (fd:53)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:11) and remote client (fd:66)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:12) and remote client (fd:43)
+INFO      Dec 10 03:29:50.980 [1]: Closed connection between local client (fd:29) and remote client (fd:46)
+INFO      Dec 10 03:29:50.979 [1]: Closed connection between local client (fd:21) and remote client (fd:69)
+INFO      Dec 10 03:29:50.980 [1]: Closed connection between local client (fd:37) and remote client (fd:48)
+CONNECT   Dec 10 03:30:03.589 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:30:03.590 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:30:03.591 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:30:03.592 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:30:03.596 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:30:03.625 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:30:03.626 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:30:03.770 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:30:03.771 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:30:03.772 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:30:03.772 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:30:03.776 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:30:03.806 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:30:03.807 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:30:03.926 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:30:03.927 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:30:04.025 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:30:04.027 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:30:04.029 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:30:04.030 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:30:04.033 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:30:04.055 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:30:04.056 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:30:04.189 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:30:04.190 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:30:04.191 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:30:04.192 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:30:04.196 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:30:04.224 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:30:04.225 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:30:04.436 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:30:04.438 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:30:58.661 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:30:58.663 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:30:58.663 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:30:58.664 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:30:58.693 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:30:58.715 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:30:58.716 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:30:58.844 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:30:58.844 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:30:58.844 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:30:58.845 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:30:58.849 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:30:58.876 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:30:58.876 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:30:59.029 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:30:59.030 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:31:03.957 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:31:03.959 [1]: Request (file descriptor 9): CONNECT hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:31:03.960 [1]: No upstream proxy for hex.pm
+INFO      Dec 10 03:31:03.961 [1]: opensock: opening connection to hex.pm:443
+INFO      Dec 10 03:31:04.001 [1]: opensock: getaddrinfo returned for hex.pm:443
+CONNECT   Dec 10 03:31:04.035 [1]: Established connection to host "hex.pm" using file descriptor 10.
+INFO      Dec 10 03:31:04.036 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:31:04.309 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+CONNECT   Dec 10 03:31:10.611 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:31:10.611 [1]: Connect (file descriptor 10): 10.240.16.5
+CONNECT   Dec 10 03:31:10.611 [1]: Connect (file descriptor 12): 10.240.16.5
+CONNECT   Dec 10 03:31:10.611 [1]: Connect (file descriptor 14): 10.240.16.5
+CONNECT   Dec 10 03:31:10.611 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:31:10.611 [1]: Connect (file descriptor 15): 10.240.16.5
+CONNECT   Dec 10 03:31:10.611 [1]: Connect (file descriptor 13): 10.240.16.5
+CONNECT   Dec 10 03:31:10.617 [1]: Connect (file descriptor 16): 10.240.16.5
+CONNECT   Dec 10 03:31:10.617 [1]: Connect (file descriptor 17): 10.240.16.5
+CONNECT   Dec 10 03:31:10.617 [1]: Connect (file descriptor 19): 10.240.16.5
+CONNECT   Dec 10 03:31:10.618 [1]: Connect (file descriptor 21): 10.240.16.5
+CONNECT   Dec 10 03:31:10.618 [1]: Connect (file descriptor 23): 10.240.16.5
+CONNECT   Dec 10 03:31:10.618 [1]: Connect (file descriptor 25): 10.240.16.5
+CONNECT   Dec 10 03:31:10.618 [1]: Connect (file descriptor 27): 10.240.16.5
+CONNECT   Dec 10 03:31:10.618 [1]: Connect (file descriptor 29): 10.240.16.5
+CONNECT   Dec 10 03:31:10.618 [1]: Connect (file descriptor 31): 10.240.16.5
+CONNECT   Dec 10 03:31:10.617 [1]: Connect (file descriptor 18): 10.240.16.5
+CONNECT   Dec 10 03:31:10.618 [1]: Connect (file descriptor 22): 10.240.16.5
+CONNECT   Dec 10 03:31:10.618 [1]: Connect (file descriptor 26): 10.240.16.5
+CONNECT   Dec 10 03:31:10.618 [1]: Connect (file descriptor 30): 10.240.16.5
+CONNECT   Dec 10 03:31:10.618 [1]: Connect (file descriptor 20): 10.240.16.5
+CONNECT   Dec 10 03:31:10.618 [1]: Connect (file descriptor 28): 10.240.16.5
+CONNECT   Dec 10 03:31:10.618 [1]: Connect (file descriptor 24): 10.240.16.5
+CONNECT   Dec 10 03:31:10.618 [1]: Connect (file descriptor 32): 10.240.16.5
+CONNECT   Dec 10 03:31:10.628 [1]: Request (file descriptor 12): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.628 [1]: Request (file descriptor 13): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.628 [1]: Request (file descriptor 15): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:31:10.630 [1]: No upstream proxy for repo.hex.pm
+CONNECT   Dec 10 03:31:10.628 [1]: Request (file descriptor 17): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:31:10.630 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.628 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.631 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:31:10.628 [1]: Request (file descriptor 9): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.628 [1]: Request (file descriptor 10): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:31:10.633 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.634 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.633 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.635 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:31:10.632 [1]: Request (file descriptor 19): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.633 [1]: Connect (file descriptor 35): 10.240.16.5
+CONNECT   Dec 10 03:31:10.633 [1]: Connect (file descriptor 38): 10.240.16.5
+CONNECT   Dec 10 03:31:10.636 [1]: Request (file descriptor 38): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.633 [1]: Request (file descriptor 32): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.633 [1]: Connect (file descriptor 41): 10.240.16.5
+CONNECT   Dec 10 03:31:10.633 [1]: Request (file descriptor 11): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.633 [1]: Request (file descriptor 21): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.633 [1]: Request (file descriptor 25): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:31:10.638 [1]: No upstream proxy for repo.hex.pm
+CONNECT   Dec 10 03:31:10.633 [1]: Request (file descriptor 27): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:31:10.638 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.629 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.639 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:31:10.633 [1]: Connect (file descriptor 36): 10.240.16.5
+CONNECT   Dec 10 03:31:10.641 [1]: Request (file descriptor 36): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.633 [1]: Connect (file descriptor 40): 10.240.16.5
+CONNECT   Dec 10 03:31:10.641 [1]: Request (file descriptor 40): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:31:10.637 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.637 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.642 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.642 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:31:10.633 [1]: Request (file descriptor 26): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.634 [1]: Request (file descriptor 30): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:31:10.642 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.643 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:31:10.639 [1]: Request (file descriptor 20): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.639 [1]: Request (file descriptor 35): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.639 [1]: Request (file descriptor 23): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:31:10.643 [1]: No upstream proxy for repo.hex.pm
+CONNECT   Dec 10 03:31:10.633 [1]: Connect (file descriptor 37): 10.240.16.5
+CONNECT   Dec 10 03:31:10.645 [1]: Request (file descriptor 37): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.633 [1]: Connect (file descriptor 39): 10.240.16.5
+CONNECT   Dec 10 03:31:10.645 [1]: Request (file descriptor 39): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.633 [1]: Connect (file descriptor 42): 10.240.16.5
+CONNECT   Dec 10 03:31:10.646 [1]: Request (file descriptor 42): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.633 [1]: Request (file descriptor 24): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.633 [1]: Request (file descriptor 29): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:31:10.632 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.647 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:31:10.639 [1]: Request (file descriptor 41): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:31:10.647 [1]: No upstream proxy for repo.hex.pm
+CONNECT   Dec 10 03:31:10.632 [1]: Request (file descriptor 16): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.633 [1]: Request (file descriptor 14): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.633 [1]: Request (file descriptor 28): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:31:10.649 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.645 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.650 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.650 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.646 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.646 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.651 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.643 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.652 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.648 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.653 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.641 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.654 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.650 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.638 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.655 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.651 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:31:10.634 [1]: Request (file descriptor 31): CONNECT repo.hex.pm:443 HTTP/1.1
+CONNECT   Dec 10 03:31:10.639 [1]: Request (file descriptor 22): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:31:10.657 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.658 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.658 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.659 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.651 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.661 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.657 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.662 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.649 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.662 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.646 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.663 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.665 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.657 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.665 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.654 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.650 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.666 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.644 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.667 [1]: opensock: opening connection to repo.hex.pm:443
+CONNECT   Dec 10 03:31:10.633 [1]: Request (file descriptor 18): CONNECT repo.hex.pm:443 HTTP/1.1
+INFO      Dec 10 03:31:10.657 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.668 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.668 [1]: No upstream proxy for repo.hex.pm
+INFO      Dec 10 03:31:10.670 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.671 [1]: opensock: opening connection to repo.hex.pm:443
+INFO      Dec 10 03:31:10.681 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.681 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.681 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.681 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.681 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+INFO      Dec 10 03:31:10.682 [1]: opensock: getaddrinfo returned for repo.hex.pm:443
+CONNECT   Dec 10 03:31:10.704 [1]: Established connection to host "repo.hex.pm" using file descriptor 34.
+INFO      Dec 10 03:31:10.705 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.704 [1]: Established connection to host "repo.hex.pm" using file descriptor 45.
+INFO      Dec 10 03:31:10.705 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.697 [1]: Established connection to host "repo.hex.pm" using file descriptor 43.
+INFO      Dec 10 03:31:10.706 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.704 [1]: Established connection to host "repo.hex.pm" using file descriptor 44.
+INFO      Dec 10 03:31:10.707 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.704 [1]: Established connection to host "repo.hex.pm" using file descriptor 33.
+INFO      Dec 10 03:31:10.709 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.713 [1]: Established connection to host "repo.hex.pm" using file descriptor 53.
+INFO      Dec 10 03:31:10.713 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.716 [1]: Established connection to host "repo.hex.pm" using file descriptor 48.
+INFO      Dec 10 03:31:10.716 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.716 [1]: Established connection to host "repo.hex.pm" using file descriptor 51.
+INFO      Dec 10 03:31:10.717 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.719 [1]: Established connection to host "repo.hex.pm" using file descriptor 54.
+INFO      Dec 10 03:31:10.719 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.719 [1]: Established connection to host "repo.hex.pm" using file descriptor 46.
+INFO      Dec 10 03:31:10.720 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.719 [1]: Established connection to host "repo.hex.pm" using file descriptor 56.
+INFO      Dec 10 03:31:10.720 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.719 [1]: Established connection to host "repo.hex.pm" using file descriptor 55.
+INFO      Dec 10 03:31:10.721 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.721 [1]: Established connection to host "repo.hex.pm" using file descriptor 63.
+INFO      Dec 10 03:31:10.722 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.721 [1]: Established connection to host "repo.hex.pm" using file descriptor 57.
+INFO      Dec 10 03:31:10.723 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.721 [1]: Established connection to host "repo.hex.pm" using file descriptor 60.
+INFO      Dec 10 03:31:10.724 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.723 [1]: Established connection to host "repo.hex.pm" using file descriptor 59.
+INFO      Dec 10 03:31:10.725 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.721 [1]: Established connection to host "repo.hex.pm" using file descriptor 52.
+INFO      Dec 10 03:31:10.725 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.721 [1]: Established connection to host "repo.hex.pm" using file descriptor 49.
+INFO      Dec 10 03:31:10.726 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.721 [1]: Established connection to host "repo.hex.pm" using file descriptor 64.
+INFO      Dec 10 03:31:10.728 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.727 [1]: Established connection to host "repo.hex.pm" using file descriptor 67.
+INFO      Dec 10 03:31:10.729 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.725 [1]: Established connection to host "repo.hex.pm" using file descriptor 68.
+INFO      Dec 10 03:31:10.729 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.725 [1]: Established connection to host "repo.hex.pm" using file descriptor 69.
+INFO      Dec 10 03:31:10.731 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.727 [1]: Established connection to host "repo.hex.pm" using file descriptor 66.
+CONNECT   Dec 10 03:31:10.730 [1]: Established connection to host "repo.hex.pm" using file descriptor 71.
+INFO      Dec 10 03:31:10.731 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.729 [1]: Established connection to host "repo.hex.pm" using file descriptor 72.
+INFO      Dec 10 03:31:10.733 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:31:10.733 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.730 [1]: Established connection to host "repo.hex.pm" using file descriptor 70.
+INFO      Dec 10 03:31:10.733 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.734 [1]: Established connection to host "repo.hex.pm" using file descriptor 47.
+INFO      Dec 10 03:31:10.735 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.736 [1]: Established connection to host "repo.hex.pm" using file descriptor 62.
+INFO      Dec 10 03:31:10.736 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.736 [1]: Established connection to host "repo.hex.pm" using file descriptor 50.
+INFO      Dec 10 03:31:10.738 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.789 [1]: Established connection to host "repo.hex.pm" using file descriptor 58.
+INFO      Dec 10 03:31:10.790 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.789 [1]: Established connection to host "repo.hex.pm" using file descriptor 65.
+INFO      Dec 10 03:31:10.791 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:10.791 [1]: Established connection to host "repo.hex.pm" using file descriptor 61.
+INFO      Dec 10 03:31:10.792 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:9) and remote client (fd:48)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:10) and remote client (fd:44)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:11) and remote client (fd:66)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:17) and remote client (fd:34)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:15) and remote client (fd:65)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:18) and remote client (fd:59)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:22) and remote client (fd:72)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:24) and remote client (fd:33)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:21) and remote client (fd:49)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:26) and remote client (fd:47)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:27) and remote client (fd:64)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:29) and remote client (fd:61)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:32) and remote client (fd:57)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:35) and remote client (fd:69)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:37) and remote client (fd:70)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:40) and remote client (fd:50)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:13) and remote client (fd:51)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:14) and remote client (fd:60)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:12) and remote client (fd:54)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:23) and remote client (fd:63)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:25) and remote client (fd:43)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:30) and remote client (fd:71)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:31) and remote client (fd:67)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:38) and remote client (fd:52)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:41) and remote client (fd:45)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:19) and remote client (fd:68)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:28) and remote client (fd:62)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:39) and remote client (fd:56)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:16) and remote client (fd:53)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:36) and remote client (fd:46)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:20) and remote client (fd:58)
+INFO      Dec 10 03:31:11.798 [1]: Closed connection between local client (fd:42) and remote client (fd:55)
+CONNECT   Dec 10 03:31:29.023 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:31:29.024 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:31:29.024 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:31:29.025 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:31:29.028 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:31:29.069 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:31:29.069 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:31:29.201 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:31:29.202 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:31:29.202 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:31:29.202 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:31:29.232 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:31:29.291 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:31:29.292 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:31:29.495 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:31:29.497 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:32:04.470 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:32:04.471 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:32:04.471 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:32:04.472 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:32:04.474 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:32:04.512 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:32:04.513 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:32:04.636 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:32:04.637 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:32:04.637 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:32:04.638 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:32:04.641 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:32:04.660 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:32:04.661 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:32:04.913 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:32:04.915 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:32:04.985 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:32:04.988 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:32:04.989 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:32:04.989 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:32:04.992 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:32:05.013 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:32:05.013 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:32:05.105 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:32:05.106 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:32:05.106 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:32:05.106 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:32:05.110 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:32:05.139 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:32:05.139 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:32:05.391 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:32:05.393 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:32:34.015 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:32:34.017 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:32:34.017 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:32:34.018 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:32:34.068 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:32:34.109 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:32:34.110 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:32:34.247 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:32:34.248 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:32:34.249 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:32:34.249 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:32:34.252 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:32:34.277 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:32:34.278 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:32:34.374 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:32:34.375 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:32:34.454 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:32:34.455 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:32:34.456 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:32:34.456 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:32:34.459 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:32:34.481 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:32:34.482 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:32:34.614 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:32:34.615 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:32:34.615 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:32:34.616 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:32:34.619 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:32:34.644 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:32:34.645 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:32:34.871 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:32:34.872 [1]: Closed connection between local client (fd:11) and remote client (fd:12)
+CONNECT   Dec 10 03:32:49.729 [1]: Connect (file descriptor 9): 10.240.16.5
+CONNECT   Dec 10 03:32:49.730 [1]: Request (file descriptor 9): CONNECT hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:32:49.731 [1]: No upstream proxy for hexdocs.pm
+INFO      Dec 10 03:32:49.731 [1]: opensock: opening connection to hexdocs.pm:443
+INFO      Dec 10 03:32:49.735 [1]: opensock: getaddrinfo returned for hexdocs.pm:443
+CONNECT   Dec 10 03:32:49.776 [1]: Established connection to host "hexdocs.pm" using file descriptor 10.
+INFO      Dec 10 03:32:49.777 [1]: Not sending client headers to remote machine
+CONNECT   Dec 10 03:32:49.905 [1]: Connect (file descriptor 11): 10.240.16.5
+CONNECT   Dec 10 03:32:49.906 [1]: Request (file descriptor 11): CONNECT scrypath.hexdocs.pm:443 HTTP/1.1
+INFO      Dec 10 03:32:49.906 [1]: No upstream proxy for scrypath.hexdocs.pm
+INFO      Dec 10 03:32:49.906 [1]: opensock: opening connection to scrypath.hexdocs.pm:443
+INFO      Dec 10 03:32:49.910 [1]: opensock: getaddrinfo returned for scrypath.hexdocs.pm:443
+CONNECT   Dec 10 03:32:49.925 [1]: Established connection to host "scrypath.hexdocs.pm" using file descriptor 12.
+INFO      Dec 10 03:32:49.925 [1]: Not sending client headers to remote machine
+INFO      Dec 10 03:32:50.049 [1]: Closed connection between local client (fd:9) and remote client (fd:10)
+INFO      Dec 10 03:32:50.050 [1]: Closed connection between local client (fd:11) and remote client (fd:12)

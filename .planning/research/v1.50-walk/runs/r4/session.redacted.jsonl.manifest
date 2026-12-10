@@ -1,0 +1,3 @@
+raw_sha256: 263a901e2ace088e54a0606d96ceb8a7297004d6b5f5b123a59ac71d18cc3fc9
+redactions: key=2 markers=[   2 [REDACTED:key] ]
+second_pass: case-insensitive account redaction after capture (the harness pass matched case-sensitively and missed one lowercase mention inside fetched documentation text); account=2 markers=[REDACTED:account]

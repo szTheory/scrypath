@@ -1,0 +1,6 @@
+docs-via-iex: 0
+GRADE transcript pass exit=0 :: no forbidden read logged
+PASS
+docs-via-iex: 0
+GRADE transcript pass exit=0 :: no forbidden read logged
+PASS
