@@ -4,8 +4,8 @@ milestone: v1.50
 milestone_name: Adopter-ready
 current_phase: 201
 current_phase_name: Testing guide
-status: planning
-stopped_at: Phase 200 complete, ready to plan Phase 201
+status: awaiting milestone-end review
+stopped_at: Phase 201 executed; 0.4.2 published and verified; awaiting milestone-end review (no audit, complete or cleanup has run)
 last_updated: "2026-12-09T23:12:40.346Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 200 complete, transitioned to Phase 201
@@ -30,9 +30,9 @@ See [PROJECT](PROJECT.md), updated 2026-11-25.
 ## Current Position
 
 Phase: 201 — Testing guide
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-09 — Phase 200 complete, transitioned to Phase 201
+Plan: 201-02 executed (both plans of the phase done)
+Status: awaiting milestone-end review
+Last activity: 2026-12-10 — 0.4.2 published and verified, rerun recorded, stopped at the milestone-end review
 
 Progress: [████████░░] 75%
 
