@@ -6,4 +6,8 @@ defmodule ScrypathOps.Catalog.Indexes.Screens do
   def folder_name, do: "Screens"
   def folder_open?, do: true
   def folder_index, do: 3
+
+  # Sidebar names in plain words; the file name is the key.
+  def entry("failed_sync"), do: [name: "Failed sync"]
+  def entry("search_health"), do: [name: "Search health"]
 end

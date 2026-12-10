@@ -12,6 +12,7 @@ defmodule ScrypathOps.Catalog.Stories.Areas.DocumentFreshness do
   # made, so the area says it is unavailable and shows no effect, index or document ids.
   use PhoenixStorybook.Story, :component
 
+  alias ScrypathOps.Catalog.Provenance
   alias ScrypathOps.RecoveryView
 
   @journey "Mounted scrypath_ops/test/scrypath_ops_web/live/catalog_journey_test.exs"
@@ -22,28 +23,35 @@ defmodule ScrypathOps.Catalog.Stories.Areas.DocumentFreshness do
   def job, do: "JOB-03"
   def covers, do: [ScrypathOpsWeb.SyncDriftLive]
 
+  # What each variation claims, for the contract test; the storybook does not print it.
+  def provenance do
+    Provenance.table([
+      {:shopadelic_failed_journey_verified_upsert, "Shopadelic", @journey},
+      {:shopadelic_failed_journey_verified_delete, "Shopadelic", "render only"},
+      {:shopadelic_failed_journey_running, "Shopadelic", "render only"},
+      {:shopadelic_failed_journey_unchecked, "Shopadelic", @d3_test}
+    ])
+  end
+
   def variations do
     now = ScrypathFixtures.preview_epoch()
     checked_at = DateTime.add(now, -120, :second)
 
-    for {id, status, document, proof, description} <- [
+    for {id, status, document, description} <- [
           {:shopadelic_failed_journey_verified_upsert, :verified,
-           observed(:verified, :upsert, checked_at), @journey,
-           "Shopadelic, the retried upsert: the expected effect was observed in the active index, for SPD-2041 and SPD-2042."},
+           observed(:verified, :upsert, checked_at),
+           "The retried add or update was seen in the active index, for SPD-2041 and SPD-2042."},
           {:shopadelic_failed_journey_verified_delete, :verified,
-           observed(:verified, :delete, checked_at), "render only",
-           "Shopadelic, a retried delete: the expected delete was seen in the active index."},
+           observed(:verified, :delete, checked_at),
+           "The retried delete was seen in the active index."},
           {:shopadelic_failed_journey_running, :running, observed(:running, :upsert, checked_at),
-           "render only",
-           "Shopadelic, the backend task is still running: the area says to refresh and check again."},
-          {:shopadelic_failed_journey_unchecked, :unknown, unchecked(), @d3_test,
-           "Shopadelic, the retry's handle cannot be resolved: nothing was checked, and no effect or document ids show."}
+           "The Meilisearch task is still running. The area says to refresh and check again."},
+          {:shopadelic_failed_journey_unchecked, :unknown, unchecked(),
+           "The retry can't be found, so nothing was checked. No effect, index or document ids show."}
         ] do
       %Variation{
         id: id,
         description: description,
-        note:
-          "Adopter: Shopadelic (fictional) · Persona: On-call (ROLE-OPS) · Job: JOB-03 · Proof: #{proof}",
         attributes: %{view: view(status, document, checked_at), now: now}
       }
     end

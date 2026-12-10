@@ -266,12 +266,44 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
       assert problems == [], "provenance problems: #{inspect(problems)}"
 
       # The cause is real data: variations were linted, and the proof labels in use are all kinds
-      # (render only, a Mounted test, a Mounted test with a Claim).
-      notes = for {_path, _story, variation} <- checked, do: variation.note
-      refute notes == []
-      assert Enum.any?(notes, &(&1 =~ "Proof: render only"))
-      assert Enum.any?(notes, &(&1 =~ ~r/Proof: Mounted \S+\z/m))
-      assert Enum.any?(notes, &(&1 =~ " · Claim: "))
+      # (render only, a Mounted test, a Mounted test with a Claim). The lines come from each story's
+      # `provenance/0`; the storybook never prints them.
+      lines =
+        for {_path, story, variation} <- checked, do: Map.fetch!(story.provenance(), variation.id)
+
+      refute lines == []
+      assert Enum.any?(lines, &(&1 =~ "Proof: render only"))
+      assert Enum.any?(lines, &(&1 =~ ~r/Proof: Mounted \S+\z/m))
+      assert Enum.any?(lines, &(&1 =~ " · Claim: "))
+    end
+
+    test "a provenance table has no entry for a variation the story does not have" do
+      for {path, story} <- loaded_stories(),
+          CatalogChecks.tier(path) != :primitive,
+          story.storybook_type() == :component do
+        ids = MapSet.new(story.variations(), & &1.id)
+        extra = story.provenance() |> Map.keys() |> Enum.reject(&MapSet.member?(ids, &1))
+        assert extra == [], "#{path} has provenance for unknown variations: #{inspect(extra)}"
+      end
+    end
+
+    test "nothing a story prints reads like a code name: ids, phases, file names or module names" do
+      texts =
+        for {path, story} <- loaded_stories(),
+            story.storybook_type() == :component,
+            text <- story_texts(story),
+            is_binary(text),
+            do: {path, text}
+
+      # The cause is real data: descriptions, page docs and attribute docs were all read.
+      assert length(texts) > 50
+
+      printed =
+        for {path, text} <- texts, problem <- CatalogChecks.code_name_problems(text) do
+          {path, problem}
+        end
+
+      assert printed == [], "code names in printed story text: #{inspect(printed)}"
     end
 
     test "the flow story's file name carries its job id and it names the journey test as its proof" do
@@ -284,7 +316,8 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
       assert ScrypathOpsWeb.FailedSyncLive in story.covers()
 
       for variation <- story.variations() do
-        assert variation.note =~ "Proof: Mounted #{@journey_test}"
+        assert Map.fetch!(story.provenance(), variation.id) =~
+                 "Proof: Mounted #{@journey_test}"
       end
     end
   end
@@ -438,32 +471,34 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
       journey = File.read!(Path.join(@repo_root, @journey_test))
       claim = "an unresolved recovery handle renders a closed unavailable state"
 
-      note = fn tail ->
+      line = fn tail ->
         "Adopter: Shopadelic (fictional) · Persona: On-call (ROLE-OPS) · Job: JOB-03 · Proof: " <>
           tail
       end
 
+      # A planted variation carries its provenance line beside it, as a story's `provenance/0`
+      # carries it beside the variation.
       variation = fn tail, opts ->
         %{
           id: Keyword.get(opts, :id, :shopadelic_failed_journey_planted),
           description: Keyword.get(opts, :description, "Planted, within the limit."),
-          note: Keyword.get(opts, :note, note.(tail))
+          line: Keyword.get(opts, :line, line.(tail))
         }
       end
 
       check = fn variation, known, path, story ->
-        CatalogChecks.provenance_problems(path, story, variation, known)
+        CatalogChecks.provenance_problems(path, story, variation, variation.line, known)
       end
 
       reader = fn text -> %{real | read_file: fn _path -> {:ok, text} end} end
 
-      # Controls: a render-only note, and a Mounted note whose file holds the scenario id, pass.
+      # Controls: a render-only line, and a Mounted line whose file holds the scenario id, pass.
       assert check.(variation.("render only", []), real, path, story) == []
       assert check.(variation.("Mounted #{@journey_test}", []), real, path, story) == []
 
       # A job nothing defines (the story and the file name say the same job, so only that is reported).
       bad_job =
-        variation.("render only", note: String.replace(note.("render only"), "JOB-03", "JOB-99"))
+        variation.("render only", line: String.replace(line.("render only"), "JOB-03", "JOB-99"))
 
       assert check.(
                bad_job,
@@ -472,11 +507,11 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
                ScrypathOpsWeb.CatalogContractTest.PlantedJob99Story
              ) == [{:bad_job, "JOB-99"}]
 
-      # A note whose job is not the story's own (the file name carries the note's job, so only the
+      # A line whose job is not the story's own (the file name carries the line's job, so only the
       # mismatch is reported).
       assert check.(
                variation.("render only",
-                 note: String.replace(note.("render only"), "JOB-03", "JOB-02")
+                 line: String.replace(line.("render only"), "JOB-03", "JOB-02")
                ),
                real,
                "/flows/job_02_planted",
@@ -539,10 +574,10 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
       assert check.(variation.("render only", description: ""), real, path, story) ==
                [{:missing_description, "shopadelic_failed_journey_planted"}]
 
-      # An adopter or role that is not registered, and a note that is not a provenance line at all.
+      # An adopter or role that is not registered, and a line that is not a provenance line at all.
       assert check.(
                variation.("render only",
-                 note: String.replace(note.("render only"), "Shopadelic", "Acmeco")
+                 line: String.replace(line.("render only"), "Shopadelic", "Acmeco")
                ),
                real,
                path,
@@ -551,7 +586,7 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
 
       assert check.(
                variation.("render only",
-                 note: String.replace(note.("render only"), "ROLE-OPS", "ROLE-ZZZ")
+                 line: String.replace(line.("render only"), "ROLE-OPS", "ROLE-ZZZ")
                ),
                real,
                path,
@@ -562,29 +597,68 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
             nil,
             "",
             "Shopadelic, on-call, JOB-03",
-            String.replace(note.("render only"), " (fictional)", "")
+            String.replace(line.("render only"), " (fictional)", "")
           ] do
-        assert check.(variation.("render only", note: bad), real, path, story) ==
+        assert check.(variation.("render only", line: bad), real, path, story) ==
                  [{:no_provenance, "shopadelic_failed_journey_planted"}]
       end
     end
 
-    test "provenance_problems/4 reads only the first line of the note, so a caption can follow it" do
+    test "provenance_problems/5 reads only the first line, so a caption can follow it" do
       story = ScrypathOpsWeb.CatalogContractTest.PlantedJobStory
 
-      variation = %{
-        id: :shopadelic_failed_journey_planted,
-        description: "Planted.",
-        note:
-          "Adopter: Shopadelic (fictional) · Persona: On-call (ROLE-OPS) · Job: JOB-03 · Proof: render only\n\nA caption paragraph."
-      }
+      variation = %{id: :shopadelic_failed_journey_planted, description: "Planted."}
+
+      line =
+        "Adopter: Shopadelic (fictional) · Persona: On-call (ROLE-OPS) · Job: JOB-03 · Proof: render only\n\nA caption paragraph."
 
       assert CatalogChecks.provenance_problems(
                "/flows/job_03_planted",
                story,
                variation,
+               line,
                known_provenance()
              ) == []
+    end
+
+    test "provenance_problems/4 reads the line from the story's provenance/0 and flags a variation without one" do
+      story = ScrypathOpsWeb.CatalogContractTest.PlantedJobStory
+      path = "/flows/job_03_planted"
+      known = known_provenance()
+
+      listed = %{id: :listed, description: "Planted."}
+      unlisted = %{id: :unlisted, description: "Planted."}
+
+      assert CatalogChecks.provenance_problems(path, story, listed, known) == []
+
+      assert CatalogChecks.provenance_problems(path, story, unlisted, known) ==
+               [{:no_provenance, "unlisted"}]
+
+      # A story that answers no provenance/0 at all has no line for any variation.
+      assert CatalogChecks.provenance_problems(
+               path,
+               ScrypathOpsWeb.CatalogContractTest.PlantedJob99Story,
+               listed,
+               known
+             ) == [{:no_provenance, "listed"}]
+    end
+
+    test "code_name_problems/1 reports each kind of code name and passes plain language" do
+      assert CatalogChecks.code_name_problems("A failed sync job. The row offers Retry.") == []
+      assert CatalogChecks.code_name_problems(nil) == []
+
+      # Planted strings are built by concatenation, so this file never spells a bare code name.
+      for {text, match} <- [
+            {"On-call, " <> "JOB-" <> "03: the page", "JOB-03"},
+            {"Persona " <> "ROLE-" <> "OPS", "ROLE-OPS"},
+            {"The " <> "Phase " <> "173 controls", "Phase 173"},
+            {"See failed_sync_live_test" <> ".exs", ".exs"},
+            {"Sorted by " <> "ScrypathOps" <> ".Posture.sort_by_urgency/1", "ScrypathOps.P"},
+            {"Pro" <> "of: render only", "Proof:"},
+            {"Mount" <> "ed scrypath_ops/test", "Mounted "}
+          ] do
+        assert [{:code_name, ^match}] = CatalogChecks.code_name_problems(text)
+      end
     end
 
     test "copy_problems/2 reports a planted phrase with its row, and ignores clean markup" do
@@ -901,26 +975,29 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
       assert title =~ "Start here"
 
       for phrase <- [
-            "same components as the real app",
+            "same code as the real app",
             "made up",
             "Logistify",
             "Shopadelic",
             "Wikily",
             "Buttons and links do nothing",
+            "invented shops",
             "2026-11-20 14:00 UTC",
             "Primitives",
             "Patterns",
             "Areas",
             "Screens",
             "Flows",
-            "on-call engineer (ROLE-OPS)",
-            "JOB-03",
-            "journey test",
-            "upstream storybook library",
+            "on-call engineer",
+            "running ScrypathOps preview",
+            "Phoenix Storybook library",
             "Nothing here is an approved design"
           ] do
         assert text =~ phrase, "the welcome page does not say: #{phrase}"
       end
+
+      # The page reads as plain language: no job or role ids, phase numbers, file or module names.
+      assert CatalogChecks.code_name_problems(text) == []
     end
 
     test "the welcome page sets the product font on its own sandbox container",
@@ -1374,6 +1451,28 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
         do: {entry.path, story}
   end
 
+  # Every string a component story prints: the page description (the component's doc, header and
+  # body), each variation's description and note, and each attribute and slot doc.
+  defp story_texts(story) do
+    doc = story.doc()
+
+    doc_texts =
+      case doc do
+        %{header: header, body: body} -> [header, body]
+        _none -> []
+      end
+
+    variation_texts =
+      Enum.flat_map(story.variations(), fn variation ->
+        [variation.description, variation.note]
+      end)
+
+    declared_texts =
+      for declared <- story.merged_attributes() ++ story.merged_slots(), do: declared.doc
+
+    doc_texts ++ variation_texts ++ declared_texts
+  end
+
   # What stories show: the function each component story renders, and the LiveViews that screen and
   # flow stories cover. Area and pattern stories name a LiveView for traceability only.
   defp story_index do
@@ -1439,12 +1538,19 @@ end
 
 defmodule ScrypathOpsWeb.CatalogContractTest.PlantedJobStory do
   @moduledoc false
-  # A story module that only answers `job/0`, for the provenance plants.
+  # A story module that answers `job/0` and `provenance/0`, for the provenance plants.
   def job, do: "JOB-03"
+
+  def provenance do
+    %{
+      listed:
+        "Adopter: Shopadelic (fictional) · Persona: On-call (ROLE-OPS) · Job: JOB-03 · Proof: render only"
+    }
+  end
 end
 
 defmodule ScrypathOpsWeb.CatalogContractTest.PlantedJob99Story do
   @moduledoc false
-  # Answers a job nothing defines, so a note naming it fails on the job alone.
+  # Answers a job nothing defines, so a line naming it fails on the job alone.
   def job, do: "JOB-99"
 end

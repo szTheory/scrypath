@@ -10,6 +10,7 @@ defmodule ScrypathOps.Catalog.Stories.Screens.FailedSync do
   use PhoenixStorybook.Story, :component
 
   alias Scrypath.Operator.FailedSyncWorkInspection
+  alias ScrypathOps.Catalog.Provenance
   alias ScrypathOps.FailedSyncView
 
   @seam "Mounted scrypath_ops/test/scrypath_ops_web/live/failed_sync_live_test.exs"
@@ -19,22 +20,28 @@ defmodule ScrypathOps.Catalog.Stories.Screens.FailedSync do
   def job, do: "JOB-03"
   def covers, do: [ScrypathOpsWeb.FailedSyncLive]
 
+  # What each variation claims, for the contract test; the storybook does not print it.
+  def provenance do
+    Provenance.table([
+      {:shopadelic_failed_journey, "Shopadelic", @seam},
+      {:wikily_missing_backend, "Wikily", @seam}
+    ])
+  end
+
   def variations do
     now = ScrypathFixtures.preview_epoch()
 
-    for {id, adopter, description} <- [
-          {:shopadelic_failed_journey, "Shopadelic",
-           "Shopadelic, on-call, JOB-03: the whole page with four failed jobs, one retrying and one failed Meilisearch task."},
-          {:wikily_missing_backend, "Wikily",
-           "Wikily, backend missing: the whole page shows the runtime-not-configured state and no rows."}
+    for {id, description} <- [
+          {:shopadelic_failed_journey,
+           "Shopadelic has five items: three failed jobs, one retrying job and one failed Meilisearch task."},
+          {:wikily_missing_backend,
+           "Wikily has no search backend set up, so the page says so and lists no rows."}
         ] do
       scenario = ScrypathFixtures.Scenarios.get!(id, now)
 
       %Variation{
         id: id,
         description: description,
-        note:
-          "Adopter: #{adopter} (fictional) · Persona: On-call (ROLE-OPS) · Job: JOB-03 · Proof: #{@seam}",
         attributes: %{
           view: view(scenario, now),
           mount_path: "/ops",

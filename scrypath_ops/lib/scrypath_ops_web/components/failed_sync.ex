@@ -25,13 +25,13 @@ defmodule ScrypathOpsWeb.Components.FailedSync do
   @clamp_length 240
   @known_metadata [:worker, :queue, :index, :task_uid, :type]
 
-  @doc """
-  The schema and cause filter chips. Each chip is a checkbox named by its wrapping label; the form
-  sends `filter` on change and the LiveView patches the URL.
-  """
+  # Each chip is a checkbox named by its wrapping label; the form sends `filter` on change and the
+  # LiveView patches the URL. The `@doc` below is what the storybook prints, so it stays one plain
+  # sentence and its detail lives in comments.
+  @doc "The filter chips for schema and cause, each with its count."
   attr(:view, FailedSyncView,
     required: true,
-    doc: "built by `ScrypathOps.FailedSyncView.build/4`"
+    doc: "What the screen shows: rows, filters and messages."
   )
 
   def failed_filters(assigns) do
@@ -98,14 +98,13 @@ defmodule ScrypathOpsWeb.Components.FailedSync do
     """
   end
 
-  @doc """
-  The answer at the top of Failed sync: any schema that could not be loaded, then the verdict
-  (headline, guidance, the hidden-by-filters note) and the filter chips. When every schema in scope
-  failed to load, only the load errors show.
-  """
+  # Order: any schema that could not be loaded, then the verdict (headline, guidance, the
+  # hidden-by-filters note) and the filter chips. When every schema in scope failed to load, only the
+  # load errors show.
+  @doc "The answer at the top of Failed sync: the verdict, what to do next and the filter chips."
   attr(:view, FailedSyncView,
     required: true,
-    doc: "built by `ScrypathOps.FailedSyncView.build/4`"
+    doc: "What the screen shows: rows, filters and messages."
   )
 
   attr(:mount_path, :string, required: true)
@@ -179,12 +178,10 @@ defmodule ScrypathOpsWeb.Components.FailedSync do
     """
   end
 
-  @doc """
-  The block shown in place of Retry once a retry was queued: the replacement Oban job, a plain
-  statement that completion is not confirmed, and a link to check its status on Sync and index when
-  the receipt could be registered for observation.
-  """
-  attr(:row, Row, required: true, doc: "a row whose `action` is `:receipt`")
+  # Shows the replacement Oban job, a plain statement that completion is not confirmed, and a link to
+  # check its status on Sync and index when the receipt could be registered for observation.
+  @doc "What replaces Retry once a retry is queued: the new job, a not-confirmed note and a status link."
+  attr(:row, Row, required: true, doc: "A row that has a retry receipt.")
   attr(:mount_path, :string, required: true)
 
   def retry_receipt(assigns) do
@@ -212,13 +209,17 @@ defmodule ScrypathOpsWeb.Components.FailedSync do
     """
   end
 
-  @doc """
-  One failed or retrying sync job: its status word, schema and operation, source, record ids, times,
-  the error text, the Retry action (or its receipt, or why it cannot be retried) and the secondary
-  details. Every time is measured against `now`, never the clock.
-  """
-  attr(:row, Row, required: true, doc: "a row built by `ScrypathOps.FailedSyncView.build/4`")
-  attr(:now, DateTime, required: true, doc: "the view's snapshot instant")
+  # Content: status word, schema and operation, source, record ids, times, the error text, the Retry
+  # action (or its receipt, or why it cannot be retried) and the secondary details. Every time is
+  # measured against `now`, never the clock.
+  @doc "One failed or retrying sync job, with its status, error, times and Retry action."
+  attr(:row, Row, required: true, doc: "The failed or retrying job to show.")
+
+  attr(:now, DateTime,
+    required: true,
+    doc: "The moment the page treats as now. Times are measured from it."
+  )
+
   attr(:mount_path, :string, required: true)
 
   def failed_row(assigns) do
@@ -346,13 +347,12 @@ defmodule ScrypathOpsWeb.Components.FailedSync do
     """
   end
 
-  @doc """
-  The confirmation dialog for retrying a delete: the schema, the index and every document id the
-  retry would delete, with a Keep action focused first.
-  """
+  # Names the schema, the index and every document id the retry would delete, with a Keep action
+  # focused first.
+  @doc "The dialog that asks before a failed delete is retried."
   attr(:row, Row,
     required: true,
-    doc: "a row whose operation is `:delete` and that has a recovery"
+    doc: "A failed delete that can be retried."
   )
 
   def delete_confirmation(assigns) do
@@ -401,14 +401,13 @@ defmodule ScrypathOpsWeb.Components.FailedSync do
     """
   end
 
-  @doc """
-  The whole Failed sync page inside the operator shell: header and refresh control, the setup or
-  unavailable states, the summary and filters, the rows, the handoff to Sync and index and, when a
-  delete retry is awaiting confirmation, its dialog.
-  """
+  # Content: header and refresh control, the setup or unavailable states, the summary and filters,
+  # the rows, the handoff to Sync and index and, when a delete retry is awaiting confirmation, its
+  # dialog.
+  @doc "The whole Failed sync page, with the app's header, the summary and filters, the rows and the link to Sync and index."
   attr(:view, FailedSyncView,
     required: true,
-    doc: "built by `ScrypathOps.FailedSyncView.build/4`"
+    doc: "What the screen shows: rows, filters and messages."
   )
 
   attr(:mount_path, :string, required: true)
@@ -418,8 +417,7 @@ defmodule ScrypathOpsWeb.Components.FailedSync do
 
   attr(:last_refresh_at, :any,
     default: nil,
-    doc:
-      "when the work was last loaded, shown by the refresh control; `nil` before the first load"
+    doc: "When the work was last loaded, shown beside Refresh. Empty before the first load."
   )
 
   def screen(assigns) do

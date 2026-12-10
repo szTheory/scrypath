@@ -91,9 +91,8 @@ defmodule ScrypathOpsWeb.OpsUi do
     """
   end
 
-  @doc """
-  Flat bordered panel for primary JTBD blocks (D-12).
-  """
+  # Used for the primary job-to-be-done blocks of a screen (decision D-12).
+  @doc "A flat, bordered box for a main block of content."
   attr(:class, :any, default: nil)
   attr(:rest, :global)
   slot(:inner_block, required: true)
@@ -178,7 +177,7 @@ defmodule ScrypathOpsWeb.OpsUi do
     """
   end
 
-  @doc "Button styling wrapper for operator actions."
+  @doc "A button for operator actions, in a default, primary or ghost style."
   attr(:variant, :atom,
     default: :default,
     values: [:default, :primary, :ghost]
@@ -470,13 +469,10 @@ defmodule ScrypathOpsWeb.OpsUi do
     """
   end
 
-  @doc """
-  Plain muted label for a non-sync fact (for example the Search run state).
-
-  It is text, not a pill: no border, no tint, no color of its own. Sync states never use it; they
-  render through `ops_sync_status/1` and `ops_condition/1`. `kind` stays readable as
-  `data-badge-kind` and has no visual effect.
-  """
+  # It is text, not a pill: no border, no tint, no color of its own. Sync states never use it; they
+  # render through `ops_sync_status/1` and `ops_condition/1`. `kind` stays readable as
+  # `data-badge-kind` and has no visual effect.
+  @doc "A plain muted label for a fact that is not a sync state, such as the Search run state."
   attr(:kind, :atom,
     default: :neutral,
     values: [:neutral, :info, :success, :warning, :error, :partial, :running]
@@ -493,19 +489,16 @@ defmodule ScrypathOpsWeb.OpsUi do
     """
   end
 
-  @doc """
-  The one sync-status vocabulary: a word first, then a 16 px bar icon.
-
-  `status` is one of `:failed`, `:retrying`, `:pending` or `:clear`. The word is the accessible
-  text; the icon is decoration, so it carries no role and no name and never appears without its
-  word. The four icons differ by shape (`data-shape` is `notched`, `bottom-filled`, `hollow` or
-  `filled`), so the status reads without color. Word and icon take their color from
-  `--ops-status-<status>` through `currentColor`.
-
-  Words and shapes come from a private table, never from the input, and the attr rejects any
-  other atom at compile time. `Clear` is only for an observed-clear source; callers that did not
-  observe something must render an `ops_condition/1` word instead.
-  """
+  # `status` is one of `:failed`, `:retrying`, `:pending` or `:clear`. The word is the accessible
+  # text; the icon is decoration, so it carries no role and no name and never appears without its
+  # word. The four icons differ by shape (`data-shape` is `notched`, `bottom-filled`, `hollow` or
+  # `filled`), so the status reads without color. Word and icon take their color from
+  # `--ops-status-<status>` through `currentColor`.
+  #
+  # Words and shapes come from a private table, never from the input, and the attr rejects any
+  # other atom at compile time. `Clear` is only for an observed-clear source; callers that did not
+  # observe something must render an `ops_condition/1` word instead.
+  @doc "A sync status as a word plus a small icon: Failed, Retrying, Pending or Clear. The icon shapes differ, so it reads without color."
   attr(:status, :atom, required: true, values: [:failed, :retrying, :pending, :clear])
   attr(:class, :any, default: nil)
 
@@ -714,7 +707,7 @@ defmodule ScrypathOpsWeb.OpsUi do
     """
   end
 
-  @doc "Consistent empty/config state."
+  @doc "A titled message for a screen or section with nothing to show yet."
   attr(:title, :string, required: true)
   attr(:class, :any, default: nil)
   slot(:actions)

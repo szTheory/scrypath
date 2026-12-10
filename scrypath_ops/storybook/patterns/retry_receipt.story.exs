@@ -9,6 +9,7 @@ defmodule ScrypathOps.Catalog.Stories.Patterns.RetryReceipt do
   use PhoenixStorybook.Story, :component
 
   alias Scrypath.Operator.FailedSyncWorkInspection
+  alias ScrypathOps.Catalog.Provenance
   alias ScrypathOps.FailedSyncView
 
   @journey "Mounted scrypath_ops/test/scrypath_ops_web/live/catalog_journey_test.exs"
@@ -17,6 +18,11 @@ defmodule ScrypathOps.Catalog.Stories.Patterns.RetryReceipt do
   def container, do: :iframe
   def job, do: "JOB-03"
   def covers, do: [ScrypathOpsWeb.FailedSyncLive]
+
+  # What each variation claims, for the contract test; the storybook does not print it.
+  def provenance do
+    Provenance.table([{:shopadelic_failed_journey_queued, "Shopadelic", @journey}])
+  end
 
   def variations do
     now = ScrypathFixtures.preview_epoch()
@@ -45,9 +51,7 @@ defmodule ScrypathOps.Catalog.Stories.Patterns.RetryReceipt do
       %Variation{
         id: :shopadelic_failed_journey_queued,
         description:
-          "Shopadelic, Retry was pressed on job 101: the replacement job, a plain not-yet-confirmed line, and the status link.",
-        note:
-          "Adopter: Shopadelic (fictional) · Persona: On-call (ROLE-OPS) · Job: JOB-03 · Proof: #{@journey}",
+          "Retry was pressed on job 101. The receipt shows the replacement job, says the result is not confirmed and links to the status.",
         attributes: %{row: Enum.find(view.rows, &(&1.id == 101)), mount_path: "/ops"}
       }
     ]
