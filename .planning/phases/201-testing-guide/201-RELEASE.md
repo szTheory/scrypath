@@ -148,3 +148,18 @@ release_merge_by: orchestrating session (the session that itself received the ma
 - HexDocs (curl -fsSL, retried up to about ten minutes; attempt 1 was enough): all 16 sentinel phrases of `201-SENTINELS.md` are on their pages at `/0.4.2/`; the same phrases on `/0.4.1/` (control): 0 hits; `/9.9.9/` answers 404; the guide page `testing-your-app.html` is in the "Guides by task" sidebar group.
 - Cleanup: `p201-meili` removed; `docker ps -a`, `docker network ls` and `docker volume ls` filtered by `p201` print nothing. docker system df before: images 246 (105.5GB), containers 58, local volumes 138 (42.61GB), build cache 296 (32.46GB). docker system df after: images 246 (105.5GB), containers 57, local volumes 138 (42.61GB), build cache 296 (32.46GB). Nothing of another project was touched (the image reclaimable figure moved because the one container using the Meilisearch image was removed).
 - ledger: CI-EFFICIENCY.md (0.4.2 entry under Release (CD) timings)
+
+## Records PR 1 (docs-only plus one test fix), local mirror
+
+Head built by merging `origin/main` (the 0.4.2 release commit `0e511ceb`) into `gsd/phase-201-records` locally; the lanes ran on the merged head before the push. The only non-`.planning` change against main is `test/release/testing_guide_run_test.exs` (the `test:` commit that reads the ExUnit summary in both the 1.17-1.18 and 1.19 formats).
+
+| Lane or check | Command | Result |
+| --- | --- | --- |
+| format | `mix format --check-formatted` | pass |
+| release tests and docs contract | `mix test test/release test/scrypath/docs_contract_test.exs` | pass, 327 tests, 3 excluded (107 s) |
+| pre-push script | `scripts/ci/pre_push.sh` | pass, 11 checks (about 70 s) |
+| repository contracts | `mix verify.repository_contracts` (first run, escalated for `FETCH_HEAD`) | pass, 184 tests (587 s) |
+| Node half | `node scripts/ci/ui_literal_policy.cjs`, then `node --test` on the five files the CI step lists | pass |
+| leak guard | the plan's privacy check over commits, added lines and the record files | home-paths=0, account-name=0, protected-files=0 |
+
+Skipped with reason: `core` and `package` and `backend` (no library or package file changed; the diff against main is one test file and `.planning/`), `ops-ui`, `ecommerce-mounted` and the other Docker browser lanes (no `scrypath_ops` or ecommerce change), the Elixir 1.17 and 1.18 cells (toolchain not installed here; the test fix reads both formats and is checked on 1.19 only, so the advisory hosted cells are its real check). Known risk, not an assumption.
