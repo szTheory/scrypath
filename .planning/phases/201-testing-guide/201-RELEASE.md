@@ -135,3 +135,16 @@ decision_time: 2026-12-10T02:18:00Z
 decision_head: 1248f81fcfe06262dd7f78f0904c83a8bb4af8ac
 release_merge_by: orchestrating session
 release_merge_sha: 0e511ceb0cc562de8d98d2ca5a1d77982cd64979
+
+## Published release 0.4.2
+
+release_merge_by: orchestrating session (the session that itself received the maintainer's reply; this plan's continuation agent ran no merge)
+
+- Release PR #217 merged 2026-12-10 at 02:18:05 UTC, merge commit `0e511ceb0cc562de8d98d2ca5a1d77982cd64979` (the PR head at merge equals `decision_head`); tag `scrypath-v0.4.2` points at it.
+- Release Please run 48455364664: `release-please` job success (19 s), `publish-hex` success (02:18:32 to 02:22:51 UTC, 4 min 19 s; workspace clean, release contract gate, Hex dry run, publish, "Verify the live published release" and "Verify release parity (tarball vs tag)" all success). About 4.7 minutes from merge to a verified package, no manual step.
+- Local after the publish: `mix verify.release_publish 0.4.2` exit 0 (Hex availability, published package consumer smoke and versioned HexDocs availability each passed on attempt 1); `mix verify.release_parity 0.4.2` exit 0 ("Release parity OK for scrypath 0.4.2: tag and Hex tarball agree on lib/ + guides/ + docs/", after fetching the tag, which the command needs locally).
+- Tag notes check on `scrypath-v0.4.2` (GitHub release body): `section-chars=1163 missing=0`, all five bullets present.
+- Keyed Hex smoke: `SMOKE_SCRYPATH=0.4.2` against a fresh keyed Meilisearch v1.15 in production mode (`p201-meili`, throwaway key never written down). unauthenticated-request-code: 401. Output: "scrypath 0.4.2 installed from Hex", `ordered ids: [4, 1, 2]`, `sync_status: ok`; exit 0.
+- HexDocs (curl -fsSL, retried up to about ten minutes; attempt 1 was enough): all 16 sentinel phrases of `201-SENTINELS.md` are on their pages at `/0.4.2/`; the same phrases on `/0.4.1/` (control): 0 hits; `/9.9.9/` answers 404; the guide page `testing-your-app.html` is in the "Guides by task" sidebar group.
+- Cleanup: `p201-meili` removed; `docker ps -a`, `docker network ls` and `docker volume ls` filtered by `p201` print nothing. docker system df before: images 246 (105.5GB), containers 58, local volumes 138 (42.61GB), build cache 296 (32.46GB). docker system df after: images 246 (105.5GB), containers 57, local volumes 138 (42.61GB), build cache 296 (32.46GB). Nothing of another project was touched (the image reclaimable figure moved because the one container using the Meilisearch image was removed).
+- ledger: CI-EFFICIENCY.md (0.4.2 entry under Release (CD) timings)
