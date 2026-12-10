@@ -133,3 +133,5 @@ decision_reply: publish 0.4.2
 decision_source: maintainer-direct
 decision_time: 2026-12-10T02:18:00Z
 decision_head: 1248f81fcfe06262dd7f78f0904c83a8bb4af8ac
+release_merge_by: orchestrating session
+release_merge_sha: 0e511ceb0cc562de8d98d2ca5a1d77982cd64979
