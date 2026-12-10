@@ -5,17 +5,17 @@ milestone_name: Adopter-ready
 current_phase: 201
 current_phase_name: Testing guide
 status: awaiting milestone-end review
-stopped_at: Phase 201 executed; 0.4.2 published and verified; awaiting milestone-end review (no audit, complete or cleanup has run)
+stopped_at: Phase 201 complete and verified; 0.4.2 published; awaiting milestone-end review (no audit, complete or cleanup has run)
 last_updated: "2026-12-09T23:12:40.346Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 200 complete, transitioned to Phase 201
 state_head: a0052d9272e61893ec444fd50768e17036e84f16
 progress:
   total_phases: 4
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 8
   completed_plans: 8
-  percent: 75
+  percent: 100
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See [PROJECT](PROJECT.md), updated 2026-11-25.
 ## Current Position
 
 Phase: 201 — Testing guide
-Plan: 201-02 executed (both plans of the phase done)
+Plan: 201-02 executed (both plans of the phase done); phase verified passed
 Status: awaiting milestone-end review
 Last activity: 2026-12-10 — 0.4.2 published and verified, rerun recorded, stopped at the milestone-end review
 
-Progress: [████████░░] 75%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -164,7 +164,7 @@ Four v1.49 verification overrides were chosen by the maintainer on 2026-11-25 (1
 Last session: 2026-12-01T18:12:19.100Z
 Stopped at: Phase 200 complete, ready to plan Phase 201
 
-Acting next: plan Phase 201 (testing guide) from the Phase 200 handoff list. Waiting on the maintainer: a scope yes or no for findings N15, N31 and N32 in 199-FINDINGS.md (SWAP-01 and PROMO-01 stay deferred), and the F-02 question in HANDOFF-201.md (default recommendation: no new public seam).
+Acting next: the maintainer looks at the preview (http://127.0.0.1:4002) and storybook (http://127.0.0.1:4013/storybook/welcome) per .planning/research/201-milestone-end-review.md, revokes the walker token, and says whether to cut a quick 0.4.3 docs release for the config/test.exs versus config/runtime.exs stub friction (N-1) or fold it into the next milestone. Then: milestone audit, complete, cleanup. Open scope items: N15, N31, N32.
 
 Resume file: None
 

@@ -37,7 +37,7 @@ v1.48 Discovery and onboarding is archived ([audit](milestones/v1.48-MILESTONE-A
 - [x] **Phase 199: Documented path works** - reproduce first, then make the golden path's filtered and sorted search, `sortable:` settings, the Oban queue read and task history past 1,000 work against a keyed Meilisearch, plus the approved primary-key and reindex fixes (5 plans) (completed 2026-12-01)
 - [x] **Phase 199.1: Correct the 0.4.0 promotion advice and fix the crashing reconcile backfill command** - the code review's follow-up for release 0.4.1: working `--action backfill` with a new `--batch-size`, honest promotion advice, a `reindex/2` doc (inserted; about 1 plan; needs the maintainer's yes to release) (completed 2026-12-09)
 - [x] **Phase 200: Fresh-consumer walk** - a blind walk from the published package and HexDocs only, graded by a separate script, recorded unedited as maintainer-side friction evidence (1 plan; needs the 0.4.1 release from Phase 199.1) (completed 2026-12-09)
-- [ ] **Phase 201: Testing guide** - "Testing your app" with no new public API, the walk's documentation fixes, release point 2 and a rerun of failed walk tasks; **cut line** (about 2 plans)
+- [x] **Phase 201: Testing guide** - "Testing your app" with no new public API, the walk's documentation fixes, release point 2 and a rerun of failed walk tasks; **cut line** (about 2 plans) (completed 2026-12-09)
 
 ## Phase Details
 
@@ -141,11 +141,11 @@ Plans:
   3. The walk's findings are ranked in a recorded list, its documentation fixes are made, and library defects it found that are not small are listed for the maintainer.
   4. Both REL-01 release points are recorded: release point 1 (after Phase 199) and release point 2 (this phase, carrying the guide and the documentation fixes) each happened only after the maintainer's explicit yes, and each published package passed the release verification (`mix verify.release_publish`, `mix verify.release_parity`) plus a keyed live smoke from the Hex package.
   5. The failed walk tasks are rerun against the release point 2 package with the same grader, and the results are recorded beside the baselines; then the milestone-end review (FLOW-04) is offered before the audit.
-**Plans**: 0/2 plans complete (cap 5; two plans, wave 1 then wave 2, run one at a time). Decisions: [201-CONTEXT.md](phases/201-testing-guide/201-CONTEXT.md). Stops at a blocking decision for the maintainer's own "publish 0.4.2" before anything is published. **Cut line** after this phase.
+**Plans**: 2/2 plans complete (cap 5; two plans, wave 1 then wave 2, run one at a time). Decisions: [201-CONTEXT.md](phases/201-testing-guide/201-CONTEXT.md). Stops at a blocking decision for the maintainer's own "publish 0.4.2" before anything is published. **Cut line** after this phase.
 
 Plans:
-- [ ] 201-01-PLAN.md — the Testing your app guide with its offline extraction and worker-contract tests, the four documentation fixes with their pin test, the full local lane mirror and compiled-code equality with 0.4.1, the merged `fix:` PR and the open 0.4.2 release PR
-- [ ] 201-02-PLAN.md — walk-instrument version pin and pre-registered comparison, release readiness and the decision, the verified publish, the 0.4.2 rerun walks and their recorded comparison, the records PR, and the milestone-end review stop
+- [x] 201-01-PLAN.md — the Testing your app guide with its offline extraction and worker-contract tests, the four documentation fixes with their pin test, the full local lane mirror and compiled-code equality with 0.4.1, the merged `fix:` PR and the open 0.4.2 release PR
+- [x] 201-02-PLAN.md — walk-instrument version pin and pre-registered comparison, release readiness and the decision, the verified publish, the 0.4.2 rerun walks and their recorded comparison, the records PR, and the milestone-end review stop
 
 ## Progress
 
@@ -153,7 +153,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 199. Documented path works | 5/5 | Complete    | 2026-12-01 |
 | 200. Fresh-consumer walk | 1/1 | Complete    | 2026-12-09 |
-| 201. Testing guide | 0/TBD | Not started | - |
+| 201. Testing guide | 2/2 | Complete    | 2026-12-09 |
 
 <details>
 <summary>✅ v1.49 Catalog foundation (Phases 195-197) — SHIPPED 2026-11-25</summary>

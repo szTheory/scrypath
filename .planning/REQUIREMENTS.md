@@ -32,10 +32,10 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 
 ### Testing guide (Phase 201, cut line after it)
 
-- [ ] **TEST-01**: `guides/testing-your-app.md` shows inline and Oban testing with no new public API; a test extracts its code, compiles and runs it with no network, and a planted failure fails it.
-- [ ] **TEST-02**: The worker names and job argument keys the guide asserts on are declared supported and pinned by a contract test.
-- [ ] **TEST-03**: The walk's findings are ranked, its documentation fixes made, and its failed tasks rerun against the published release; library defects it found that are not small are listed for the maintainer.
-- [ ] **REL-01**: The milestone's library fixes are released to Hex with the maintainer's explicit yes, and the published package passes the release verification.
+- [x] **TEST-01**: `guides/testing-your-app.md` shows inline and Oban testing with no new public API; a test extracts its code, compiles and runs it with no network, and a planted failure fails it.
+- [x] **TEST-02**: The worker names and job argument keys the guide asserts on are declared supported and pinned by a contract test.
+- [x] **TEST-03**: The walk's findings are ranked, its documentation fixes made, and its failed tasks rerun against the published release; library defects it found that are not small are listed for the maintainer.
+- [x] **REL-01**: The milestone's library fixes are released to Hex with the maintainer's explicit yes, and the published package passes the release verification.
 
 ### Standing rules (every phase)
 
@@ -81,10 +81,10 @@ Scope source: the maintainer's adoption on 2026-11-25 of [v1.50-prep/SYNTHESIS.m
 | REL-02 | Phase 199.1 | Complete |
 | WALK-01 | Phase 200 | Complete |
 | WALK-02 | Phase 200 | Complete |
-| TEST-01 | Phase 201 | Pending |
-| TEST-02 | Phase 201 | Pending |
-| TEST-03 | Phase 201 | Pending |
-| REL-01 | Phase 201 (met at two release points: after Phase 199, before the walk; and in Phase 201, before the rerun) | Pending |
+| TEST-01 | Phase 201 | Complete |
+| TEST-02 | Phase 201 | Complete |
+| TEST-03 | Phase 201 | Complete |
+| REL-01 | Phase 201 (met at two release points: after Phase 199, before the walk; and in Phase 201, before the rerun) | Complete |
 | FLOW-01 | Phase 199 (standing, every phase) | Pending |
 | FLOW-02 | Phase 199 (standing, every phase) | Pending |
 | FLOW-03 | Phase 199 (standing, every phase) | Pending |
