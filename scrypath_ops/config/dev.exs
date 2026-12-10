@@ -74,8 +74,10 @@ config :scrypath_ops, dev_routes: true
 # Mount the component catalog (phoenix_storybook) at /storybook. The dev endpoint binds 127.0.0.1.
 config :scrypath_ops, catalog_routes: true
 
-# The catalog's own server (`mix scrypath_ops.catalog.serve`): no Repo, no code reloader, no
-# watchers, so it answers without a database. It binds loopback only and never anything wider.
+# The catalog's own server (`mix scrypath_ops.catalog.serve`): no Repo and no watchers, so it
+# answers without a database. It binds loopback only and never anything wider. A page request runs
+# `:reloader` (ScrypathOps.Catalog.Reload) so a refresh shows edited stories, components and fixtures;
+# config files and dependencies are read once at start, and the page says so when they changed.
 # CATALOG_PORT picks the port (default 4003); a value that is not a port number falls back to the default.
 catalog_port =
   case Integer.parse(System.get_env("CATALOG_PORT") || "") do
@@ -90,6 +92,8 @@ config :scrypath_ops, ScrypathOps.Catalog.Endpoint,
   pubsub_server: ScrypathOps.PubSub,
   check_origin: false,
   code_reloader: false,
+  reloader: &Phoenix.CodeReloader.reload/2,
+  reloadable_apps: [:scrypath_ops, :scrypath_fixtures],
   debug_errors: true,
   render_errors: [formats: [html: ScrypathOpsWeb.ErrorHTML], layout: false],
   live_view: [signing_salt: "catalogliveview"],
