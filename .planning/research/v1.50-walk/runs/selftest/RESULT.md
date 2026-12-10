@@ -14,4 +14,4 @@ record: ok
 findings: ok
 digest: ok
 stub_launcher: ok
-protocol_tree: cdaa1ff2127e76c5266854aad88da97f363703ea
+protocol_tree: f563901674625be4303ad9330dd978a749922bf5
