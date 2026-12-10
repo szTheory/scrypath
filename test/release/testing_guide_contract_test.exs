@@ -20,12 +20,15 @@ defmodule Scrypath.Release.TestingGuideContractTest do
 
   @guide "guides/testing-your-app.md"
 
-  @promise "Supported in 0.4.x and pinned by a test in the Scrypath repository: " <>
-             "`req_options` in `config :scrypath, :defaults` is passed to the " <>
-             "HTTP client for every Meilisearch request, and its `plug:` and `retry:` entries work as shown here; the worker names " <>
-             "`\"Scrypath.Oban.UpsertWorker\"` and `\"Scrypath.Oban.DeleteWorker\"`; and the job arguments `operation`, `schema` and `document_ids`. " <>
-             "Everything else in a job, every other Scrypath module and every other `req_options` entry is not covered. If Scrypath changes its " <>
-             "HTTP client, the change is listed as breaking in the CHANGELOG and this guide changes in the same release."
+  @promise ~S"""
+           Supported in 0.4.x and pinned by a test in the Scrypath repository: `req_options` in `config :scrypath, :defaults` is passed to the
+           HTTP client for every Meilisearch request, and its `plug:` and `retry:` entries work as shown here; the worker names
+           `"Scrypath.Oban.UpsertWorker"` and `"Scrypath.Oban.DeleteWorker"`; and the job arguments `operation`, `schema` and `document_ids`.
+           Everything else in a job, every other Scrypath module and every other `req_options` entry is not covered. If Scrypath changes its
+           HTTP client, the change is listed as breaking in the CHANGELOG and this guide changes in the same release.
+           """
+           |> String.split("\n", trim: true)
+           |> Enum.map_join(" ", &String.trim/1)
 
   # Names the code cannot derive: the HTTP client options the guide shows.
   @fixed_names ["req_options", "plug", "retry"]
