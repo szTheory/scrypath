@@ -10,6 +10,6 @@
     "test:contract": "node --test scripts/site-contract.test.mjs"
   },
   "devDependencies": {
-    "playwright": "^1.65.1"
+    "playwright": "^1.65.2"
   }
 }
