@@ -27,7 +27,7 @@ defmodule ScrypathOps.Catalog.Stories.Flows.Job03OnCallRecoversFailedSync do
   # The flow's page header (summary and walk steps) is the doc on this wrapper; the screen story
   # keeps the component's own doc.
   def function, do: &FlowScreens.job_03_on_call_recovers_failed_sync/1
-  def container, do: ScrypathOps.Catalog.Frames.full_width()
+  def container, do: ScrypathOps.Catalog.Frames.screen()
   def job, do: "JOB-03"
   def covers, do: [ScrypathOpsWeb.FailedSyncLive]
 
