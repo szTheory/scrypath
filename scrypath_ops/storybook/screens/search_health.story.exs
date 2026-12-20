@@ -14,7 +14,7 @@ defmodule ScrypathOps.Catalog.Stories.Screens.SearchHealth do
   @mounted "Mounted scrypath_ops/test/scrypath_ops_web/live/posture_live_test.exs"
 
   def function, do: &ScrypathOpsWeb.Components.SearchHealth.screen/1
-  def container, do: ScrypathOps.Catalog.Frames.full_width()
+  def container, do: ScrypathOps.Catalog.Frames.screen()
   def job, do: "JOB-03"
   def covers, do: [ScrypathOpsWeb.PostureLive]
 

@@ -344,8 +344,20 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
                Enum.sort(tiers)
 
       for {path, story} <- stories do
-        assert story.container() == ScrypathOps.Catalog.Frames.full_width(), path
+        expected =
+          if CatalogChecks.tier(path) == :area,
+            do: ScrypathOps.Catalog.Frames.full_width(),
+            else: ScrypathOps.Catalog.Frames.screen()
+
+        assert story.container() == expected, path
       end
+    end
+
+    test "screen and flow frames are a laptop-shaped viewport, not the content height" do
+      style = ScrypathOps.Catalog.Frames.screen() |> elem(1) |> Keyword.fetch!(:style)
+
+      assert style =~ "aspect-ratio: 16 / 10"
+      assert style =~ "min-height: 40rem"
     end
   end
 
