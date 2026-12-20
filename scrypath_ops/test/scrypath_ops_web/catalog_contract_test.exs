@@ -315,6 +315,14 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
       assert story.job() == "JOB-03"
       assert ScrypathOpsWeb.FailedSyncLive in story.covers()
 
+      # The flow's page header lists the walk's steps in the storybook's own doc list, visible above
+      # the variations rather than collapsed behind "Read more".
+      doc = story.doc()
+      assert doc, "the flow story has no page doc"
+      assert doc.header =~ ~s(<div class="psb-doc"><ul>)
+      assert length(String.split(doc.header, "<li>")) - 1 >= 2
+      assert is_nil(doc.body) or doc.body == ""
+
       for variation <- story.variations() do
         assert Map.fetch!(story.provenance(), variation.id) =~
                  "Proof: Mounted #{@journey_test}"

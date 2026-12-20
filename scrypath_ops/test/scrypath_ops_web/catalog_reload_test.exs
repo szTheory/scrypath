@@ -18,6 +18,7 @@ defmodule ScrypathOpsWeb.CatalogReloadTest do
   import Phoenix.ConnTest
 
   alias ScrypathOps.Catalog.Freshness
+  alias ScrypathOps.Catalog.Reload
 
   @endpoint ScrypathOps.Catalog.Endpoint
 
@@ -32,6 +33,7 @@ defmodule ScrypathOpsWeb.CatalogReloadTest do
 
     on_exit(fn ->
       Application.put_env(:scrypath_ops, @endpoint, previous_config)
+      Reload.forget()
 
       case previous_snapshot do
         nil -> :persistent_term.erase({ScrypathOps.Catalog, :freshness})
@@ -43,6 +45,9 @@ defmodule ScrypathOpsWeb.CatalogReloadTest do
     end)
 
     :persistent_term.erase({ScrypathOps.Catalog, :freshness})
+    # No recorded mtime: the first request of each test runs the reloader, as the serve task does
+    # not run here to mark the server current.
+    Reload.forget()
 
     edited = Path.join(tmp_dir, "welcome.story.exs")
     File.write!(edited, String.replace(File.read!(@story_path), @anchor, "#{@anchor} #{@marker}"))
@@ -104,21 +109,44 @@ defmodule ScrypathOpsWeb.CatalogReloadTest do
       assert html =~ @anchor
     end
 
-    test "the reloader runs once per page and not for the storybook's own assets" do
+    test "the reloader runs once per source change, not once per page or for the storybook's own assets" do
       test_pid = self()
       start_endpoint(fn _endpoint, _opts -> send(test_pid, :reloaded) && :ok end)
 
+      # The first request compiles (no mtime is recorded yet); a second page with no source change
+      # is served without compiling, and so is a story frame or the storybook's own assets.
       page()
       assert_received :reloaded
       refute_received :reloaded
 
+      page()
+      refute_received :reloaded
+
       page("/storybook/iframe/primitives/ops_button?variation_id=default&theme=light")
-      assert_received :reloaded
+      refute_received :reloaded
 
       build_conn() |> get("/storybook/assets/css/phoenix_storybook.css")
       refute_received :reloaded
 
       build_conn() |> get("/assets/css/app.css")
+      refute_received :reloaded
+
+      # A source edit is what asks for another compile.
+      Reload.forget()
+      page()
+      assert_received :reloaded
+      refute_received :reloaded
+    end
+
+    test "a marked server serves the first page without compiling", %{edited: edited} do
+      test_pid = self()
+      start_endpoint(fn _endpoint, _opts -> send(test_pid, :reloaded) && :ok end)
+
+      # What the serve task does once the app is compiled: record the source as current.
+      Reload.mark_current()
+
+      assert File.read!(edited) =~ @marker
+      page()
       refute_received :reloaded
     end
 
