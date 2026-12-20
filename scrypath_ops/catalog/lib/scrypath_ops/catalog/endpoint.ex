@@ -21,6 +21,10 @@ defmodule ScrypathOps.Catalog.Endpoint do
 
   plug(Plug.Static, at: "/", from: :scrypath_ops, only: ScrypathOpsWeb.static_paths())
 
+  # The screen stories render the real shell with its `/ops` mount path, so its wordmark asks for
+  # `/ops/images/...`; serve the app's images under that prefix too, or the brand is blank.
+  plug(Plug.Static, at: "/ops", from: :scrypath_ops, only: ["images"])
+
   plug(ScrypathOps.Catalog.Reload)
 
   plug(Plug.RequestId)
