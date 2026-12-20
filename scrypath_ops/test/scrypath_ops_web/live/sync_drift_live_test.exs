@@ -730,7 +730,8 @@ defmodule ScrypathOpsWeb.SyncDriftLiveTest do
       |> IO.iodata_to_binary()
 
     assert html =~ "Expected documents observed"
-    assert html =~ "Expected effect: upsert"
+    assert html =~ "Expected effect"
+    assert html =~ "Add or update"
     assert html =~ "sdv_ops_post_b"
     assert html =~ "post-6001"
   end
@@ -784,8 +785,8 @@ defmodule ScrypathOpsWeb.SyncDriftLiveTest do
     freshness = LazyHTML.query(doc, "#document-freshness-result")
     assert text_of(freshness) =~ "Not checked"
     assert text_of(freshness) =~ "Expected-document evidence is unavailable"
-    refute recovery_text =~ "Expected effect:"
-    refute recovery_text =~ "Expected document identities"
+    refute recovery_text =~ "Expected effect"
+    refute recovery_text =~ "Expected documents"
 
     # The page stays usable: the schema's other sections and the way back to Failed sync render.
     assert has_element?(lv, "h2#sync-pipeline-heading", "Is sync keeping up?")

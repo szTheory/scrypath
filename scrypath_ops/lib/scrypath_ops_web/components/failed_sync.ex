@@ -188,6 +188,7 @@ defmodule ScrypathOpsWeb.Components.FailedSync do
     ~H"""
     <.ops_status
       class="ops-failed-row__receipt"
+      variant={:flat}
       kind={:neutral}
       title="Retry queued"
       role="status"
@@ -514,6 +515,11 @@ defmodule ScrypathOpsWeb.Components.FailedSync do
   defp cause_guidance(%Row{recoverable?: false} = row),
     do: FailedSyncView.cause_label(row.cause) <> "."
 
+  # A queued retry already carries the next step in its receipt; repeating "then retry" below it
+  # would give two conflicting instructions.
+  defp cause_guidance(%Row{action: :receipt} = row),
+    do: FailedSyncView.cause_label(row.cause) <> "."
+
   defp cause_guidance(%Row{} = row) do
     case {row.cause, row.state} do
       {:validation, _} -> "Invalid data: fix the record, then retry."
@@ -534,9 +540,10 @@ defmodule ScrypathOpsWeb.Components.FailedSync do
   defp retry_eligibility(%Row{}),
     do: "The job didn't keep its record IDs, so it can't be retried here."
 
-  defp operation_label(:upsert), do: "Add or update"
-  defp operation_label(:delete), do: "Delete"
-  defp operation_label(_), do: "Unknown operation"
+  @doc "The user-facing label for a sync operation, shared with the recovery areas."
+  def operation_label(:upsert), do: "Add or update"
+  def operation_label(:delete), do: "Delete"
+  def operation_label(_), do: "Unknown operation"
 
   defp source_label(%Row{source: :meilisearch, id: id}), do: "Meilisearch task ##{id}"
 

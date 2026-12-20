@@ -17,6 +17,7 @@ defmodule ScrypathOpsWeb.Components.Recovery do
 
   alias ScrypathOps.OperatorSelection
   alias ScrypathOps.RecoveryView
+  alias ScrypathOpsWeb.Components.FailedSync
 
   # One verdict (observed, running, failed, canceled or not checked) and, once an observation
   # exists, the expected effect, the index and the document identities.
@@ -36,7 +37,7 @@ defmodule ScrypathOpsWeb.Components.Recovery do
       title="Document freshness"
       subtitle="Check the expected effect for the exact recovery task in this schema's active index."
     >
-      <:metadata>
+      <:actions>
         <.ops_time
           :if={@view.document.checked_at}
           id="documents-checked-at"
@@ -44,12 +45,14 @@ defmodule ScrypathOpsWeb.Components.Recovery do
           dt={@view.document.checked_at}
           snapshot_at={@now}
         />
-      </:metadata>
+      </:actions>
       <p :if={@view.loading?} role="status" aria-label="Checking document freshness">
         Checking the expected effect for this same recovery operation. Any previous result remains available with its checked time.
       </p>
       <.ops_status
         id="document-freshness-result"
+        class="ops-doc-verdict"
+        variant={:flat}
         kind={@view.document.kind}
         title={@view.document.title}
         role="status"
@@ -57,23 +60,31 @@ defmodule ScrypathOpsWeb.Components.Recovery do
       >
         {@view.document.copy}
       </.ops_status>
-      <div :if={@view.document.present?} class="mt-2 space-y-1 text-ops-body">
-        <p :if={@view.document.operation}>
-          Expected effect: {@view.document.operation}
-        </p>
-        <p :if={@view.document.index}>
-          Active index:
-          <.ops_inline_code>{@view.document.index}</.ops_inline_code>
-        </p>
-        <p :if={is_list(@view.document.expected_ids)}>
-          Expected document identities:
-          <span :for={id <- @view.document.expected_ids} class="break-all">
-            <.ops_inline_code>{id}</.ops_inline_code>
-          </span>
-        </p>
-      </div>
+      <dl :if={@view.document.present? and document_facts?(@view.document)} class="ops-doc-facts">
+        <div :if={@view.document.operation}>
+          <dt>Expected effect</dt>
+          <dd>{FailedSync.operation_label(@view.document.operation)}</dd>
+        </div>
+        <div :if={@view.document.index}>
+          <dt>Active index</dt>
+          <dd>
+            <.ops_inline_code>{@view.document.index}</.ops_inline_code>
+          </dd>
+        </div>
+        <div :if={is_list(@view.document.expected_ids)}>
+          <dt>Expected documents</dt>
+          <dd class="ops-doc-facts__ids">
+            <.ops_inline_code :for={id <- @view.document.expected_ids}>{id}</.ops_inline_code>
+          </dd>
+        </div>
+      </dl>
     </.ops_section>
     """
+  end
+
+  defp document_facts?(document) do
+    not is_nil(document.operation) or not is_nil(document.index) or
+      is_list(document.expected_ids)
   end
 
   # Statuses: queued, running, queue done with backend evidence pending, verified, failed, canceled,
@@ -100,7 +111,7 @@ defmodule ScrypathOpsWeb.Components.Recovery do
       title="Retry status"
       subtitle="Follow the exact retry from its queue job to Meilisearch and document visibility."
     >
-      <:metadata>
+      <:actions>
         <.ops_time
           :if={@view.checked_at}
           id="recovery-checked-at"
@@ -108,8 +119,6 @@ defmodule ScrypathOpsWeb.Components.Recovery do
           dt={@view.checked_at}
           snapshot_at={@now}
         />
-      </:metadata>
-      <:actions>
         <.link
           navigate={OperatorSelection.path(@mount_path, "failed-sync", @view.schema)}
           class="link link-primary"

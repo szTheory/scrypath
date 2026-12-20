@@ -85,10 +85,10 @@ defmodule ScrypathOps.RecoveryView.Document do
       "Expected-document evidence is unavailable (#{inspect(reason)}); check the selected recovery receipt."
 
   defp copy(%{state: :verified, operation: :upsert}),
-    do: "The expected upsert effect was observed in the active index."
+    do: "The expected add or update took effect in the active index."
 
   defp copy(%{state: :verified, operation: :delete}),
-    do: "The expected delete effect was observed in the active index."
+    do: "The expected delete took effect in the active index."
 
   defp copy(%{state: :running}),
     do: "The exact backend task is still running; refresh recovery status to check again."
