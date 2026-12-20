@@ -5227,8 +5227,8 @@
     flex-basis: 100%;
   }
   .ops-failed-row__receipt {
-    margin-top: .125rem;
-    padding-top: .75rem;
+    margin-top: var(--spacing-ops-1);
+    padding-top: var(--spacing-ops-3);
     border-top: 1px solid var(--color-base-300);
   }
   .ops-failed-details {
@@ -5299,7 +5299,7 @@
   }
   .ops-doc-facts {
     display: grid;
-    gap: .375rem;
+    gap: var(--spacing-ops-2);
     margin: 0;
     padding-top: var(--spacing-ops-3);
     border-top: 1px solid var(--color-base-300);
@@ -5308,7 +5308,7 @@
   .ops-doc-facts > div {
     display: grid;
     grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
-    gap: .25rem .75rem;
+    gap: var(--spacing-ops-1) var(--spacing-ops-3);
   }
   .ops-doc-facts dt {
     color: var(--ops-text-muted);
@@ -5322,12 +5322,12 @@
   .ops-doc-facts__ids {
     display: flex;
     flex-wrap: wrap;
-    gap: .25rem .5rem;
+    gap: var(--spacing-ops-1) var(--spacing-ops-2);
   }
   @media (max-width: 639px) {
     .ops-doc-facts > div {
       grid-template-columns: minmax(0, 1fr);
-      gap: .125rem;
+      gap: var(--spacing-ops-1);
     }
   }
 }
