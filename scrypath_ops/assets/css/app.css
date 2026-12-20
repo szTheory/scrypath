@@ -2585,7 +2585,7 @@
 /* Sync and index: the recovery verdict is the section's content, and its evidence is a definition
    list under a hairline. No card around either. */
 @layer components {
-  .ops-doc-verdict .ops-notice-surface__title { font-size: var(--text-ops-h3); line-height: var(--leading-ops-tight); }
+  .ops-recovery-verdict .ops-notice-surface__title { font-size: var(--text-ops-h3); line-height: var(--leading-ops-tight); }
   .ops-doc-facts { display: grid; gap: .375rem; margin: 0; padding-top: var(--spacing-ops-3); border-top: 1px solid var(--color-base-300); font-size: var(--text-ops-body); }
   .ops-doc-facts > div { display: grid; grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr); gap: .25rem .75rem; }
   .ops-doc-facts dt { color: var(--ops-text-muted); font-size: var(--text-ops-sm); }

@@ -5293,7 +5293,7 @@
   }
 }
 @layer components {
-  .ops-doc-verdict .ops-notice-surface__title {
+  .ops-recovery-verdict .ops-notice-surface__title {
     font-size: var(--text-ops-h3);
     line-height: var(--leading-ops-tight);
   }

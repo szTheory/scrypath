@@ -51,7 +51,7 @@ defmodule ScrypathOpsWeb.Components.Recovery do
       </p>
       <.ops_status
         id="document-freshness-result"
-        class="ops-doc-verdict"
+        class="ops-recovery-verdict"
         variant={:flat}
         kind={@view.document.kind}
         title={@view.document.title}
@@ -142,6 +142,8 @@ defmodule ScrypathOpsWeb.Components.Recovery do
           Checking this same recovery operation. The last observed result remains visible until this check finishes.
         </p>
         <.ops_status
+          class="ops-recovery-verdict"
+          variant={:flat}
           kind={@view.kind}
           title={
             if @view.error,
