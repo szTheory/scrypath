@@ -3,7 +3,7 @@
 
 @import "tailwindcss" source(none);
 
-@source "../css";
+@source "../css/**/*.css";
 @source "../js";
 @source "../../lib/scrypath_ops_web";
 
@@ -635,6 +635,14 @@
 
   .ops-notice-surface--neutral {
     border-color: var(--color-base-300);
+  }
+
+  /* A status that is the section's own content rather than an alert beside it: same markup and
+     kind rules, no Panel, so a section never becomes a card around a card. */
+  .ops-notice-surface--flat {
+    border: 0;
+    background: transparent;
+    padding: 0;
   }
 
   .ops-notice-surface__title {
@@ -2555,6 +2563,9 @@
   .ops-failed-row__guidance { flex: 1 1 20rem; min-width: 0; margin: 0; color: var(--color-base-content); }
   .ops-failed-row__details { min-width: 0; }
   .ops-failed-row__details[open] { flex-basis: 100%; }
+  /* The accepted-retry receipt is part of the row, not a card inside it: a hairline separates it
+     from the failure evidence and the row's own guidance stays below it. */
+  .ops-failed-row__receipt { margin-top: var(--spacing-ops-1); padding-top: var(--spacing-ops-3); border-top: 1px solid var(--color-base-300); }
   .ops-failed-details { display: grid; gap: .25rem; margin: 0; font-size: var(--text-ops-sm); }
   .ops-failed-details > div { display: grid; grid-template-columns: minmax(6rem, 11rem) minmax(0, 1fr); gap: .5rem; }
   .ops-failed-details dt { color: var(--ops-text-muted); }
@@ -2569,6 +2580,20 @@
   .ops-code-expand { display: inline-flex; align-items: center; min-height: var(--control-h-xs); margin-top: .25rem; padding: 0; border: 0; background: transparent; color: var(--color-base-content); font-size: var(--text-ops-sm); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
   .ops-code-expand__less, .ops-code-block--expanded .ops-code-expand__more { display: none; }
   .ops-code-block--expanded .ops-code-expand__less { display: inline; }
+}
+
+/* Sync and index: the recovery verdict is the section's content, and its evidence is a definition
+   list under a hairline. No card around either. */
+@layer components {
+  .ops-recovery-verdict .ops-notice-surface__title { font-size: var(--text-ops-h3); line-height: var(--leading-ops-tight); }
+  .ops-doc-facts { display: grid; gap: var(--spacing-ops-2); margin: 0; padding-top: var(--spacing-ops-3); border-top: 1px solid var(--color-base-300); font-size: var(--text-ops-body); }
+  .ops-doc-facts > div { display: grid; grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr); gap: var(--spacing-ops-1) var(--spacing-ops-3); }
+  .ops-doc-facts dt { color: var(--ops-text-muted); font-size: var(--text-ops-sm); }
+  .ops-doc-facts dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+  .ops-doc-facts__ids { display: flex; flex-wrap: wrap; gap: var(--spacing-ops-1) var(--spacing-ops-2); }
+  @media (max-width: 639px) {
+    .ops-doc-facts > div { grid-template-columns: minmax(0, 1fr); gap: var(--spacing-ops-1); }
+  }
 }
 
 /* Unlayered so they beat the inline-code and daisyUI table utilities. */

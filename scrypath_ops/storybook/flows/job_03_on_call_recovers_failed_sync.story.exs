@@ -18,12 +18,15 @@ defmodule ScrypathOps.Catalog.Stories.Flows.Job03OnCallRecoversFailedSync do
   use PhoenixStorybook.Story, :component
 
   alias Scrypath.Operator.FailedSyncWorkInspection
+  alias ScrypathOps.Catalog.FlowScreens
   alias ScrypathOps.Catalog.Provenance
   alias ScrypathOps.FailedSyncView
 
   @journey "Mounted scrypath_ops/test/scrypath_ops_web/live/catalog_journey_test.exs"
 
-  def function, do: &ScrypathOpsWeb.Components.FailedSync.screen/1
+  # The flow's page header (summary and walk steps) is the doc on this wrapper; the screen story
+  # keeps the component's own doc.
+  def function, do: &FlowScreens.job_03_on_call_recovers_failed_sync/1
   def container, do: ScrypathOps.Catalog.Frames.full_width()
   def job, do: "JOB-03"
   def covers, do: [ScrypathOpsWeb.FailedSyncLive]

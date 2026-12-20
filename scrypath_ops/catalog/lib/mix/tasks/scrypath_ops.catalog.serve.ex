@@ -237,6 +237,9 @@ defmodule Mix.Tasks.ScrypathOps.Catalog.Serve do
     Application.put_env(:scrypath_ops, ScrypathOps.Catalog.Endpoint, endpoint_config(port))
     Mix.Task.run("app.start")
 
+    # The app is compiled and loaded: requests compile again only after a source edit.
+    ScrypathOps.Catalog.Reload.mark_current()
+
     {:ok, _pid} = ScrypathOps.Catalog.Endpoint.start_link([])
 
     Mix.shell().info(

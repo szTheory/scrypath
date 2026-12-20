@@ -357,12 +357,17 @@ defmodule ScrypathOpsWeb.OpsUi do
   Same surface and rule scheme as `ops_notice/1`; `data-status-kind` keeps the kind readable. The
   `neutral` attr is accepted for existing call sites and no longer changes the surface: the kind
   already decides the rule, so an error stays Failed and a success stays a neutral rule.
+
+  `variant={:flat}` keeps the same kind rules and markup without the Panel: no border, fill or
+  padding. Use it where the status is the content of a section that already groups it, so the
+  section is not wrapped in a second card.
   """
   attr(:kind, :atom,
     default: :info,
     values: [:neutral, :info, :success, :warning, :error, :partial, :running]
   )
 
+  attr(:variant, :atom, default: :surface, values: [:surface, :flat])
   attr(:title, :string, required: true)
   attr(:role, :string, default: nil)
   attr(:neutral, :boolean, default: false)
@@ -377,6 +382,7 @@ defmodule ScrypathOpsWeb.OpsUi do
       class={[
         "ops-notice-surface",
         notice_modifier(@kind),
+        @variant == :flat && "ops-notice-surface--flat",
         @class
       ]}
       data-status-kind={@kind}
