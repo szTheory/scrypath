@@ -47,11 +47,11 @@ defmodule ScrypathOps.Catalog.Stories.Flows.Job03OnCallRecoversFailedSync do
 
     for {id, receipts, flash, description} <- [
           {:shopadelic_failed_journey_arrived_from_health, %{}, %{},
-           "The engineer arrives from Search health. Five items are listed, with Retry on the four jobs but not on the failed task."},
+           "Search health points to this schema's failed work. Retry is offered only on the jobs that can succeed."},
           {:shopadelic_failed_journey_retry_queued,
            %{FailedSyncView.row_key(entry) => receipt(now)},
            %{"info" => "Retry queued · queue job 991"},
-           "After Retry on job 101, a receipt replaces the button, names replacement job 991 and links to Sync and index."}
+           "The retry is queued. The receipt names the replacement job and keeps the original failure on record."}
         ] do
       %Variation{
         id: id,

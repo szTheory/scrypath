@@ -12,13 +12,13 @@ defmodule ScrypathOps.Catalog.FlowScreens do
   require FlowDoc
 
   @doc FlowDoc.header(
-         "The whole Failed sync page, with the app's header, the summary and filters, the rows and the link to Sync and index.",
+         "Shopadelic's product search is failing. The on-call engineer finds the broken sync work, retries the right job, and confirms the records are searchable again.",
          [
-           "Open Search health and follow the failed schema to its failed sync work.",
-           "Read the five items: four jobs offer Retry, and the failed Meilisearch task says why it cannot be retried.",
-           "Retry the failed job. A receipt names the replacement job and keeps the original failure.",
-           "Follow Check sync status to Sync and index with the same schema.",
-           "Refresh Retry status and Document freshness until the retry reads verified."
+           "Find the failing schema",
+           "Read the failed work",
+           "Retry the job",
+           "Follow the retry",
+           "Confirm search is healthy"
          ]
        )
   def job_03_on_call_recovers_failed_sync(assigns), do: FailedSync.screen(assigns)
