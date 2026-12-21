@@ -75,7 +75,7 @@ test("active, backend-failed, retrying and completed observations have distinct 
     } else if (scenario === "backend-failed") {
       await expect(backend.locator("[data-tone=error]")).toContainText("Failed");
       await expect(queue.locator("[data-tone=error]")).toHaveCount(0);
-      await expect(row.getByRole("link", {name: /View failed sync work/})).toBeVisible();
+      await expect(row.getByRole("link", {name: /Review failed sync work/})).toBeVisible();
     } else if (scenario === "retrying") {
       await expect(queue.locator("[data-tone=retrying]")).toContainText("Retrying");
     } else {

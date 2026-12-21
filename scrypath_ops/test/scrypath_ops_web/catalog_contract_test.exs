@@ -320,10 +320,23 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
       doc = story.doc()
       assert doc, "the flow story has no page doc"
       assert doc.header =~ ~s(<div class="psb-doc"><ul>)
-      assert length(String.split(doc.header, "<li>")) - 1 >= 2
+
+      steps =
+        Regex.scan(~r/<li>(.*?)<\/li>/, doc.header, capture: :all_but_first) |> List.flatten()
+
+      assert length(steps) >= 2
       assert is_nil(doc.body) or doc.body == ""
 
+      # Each frame is headed by one of the steps, in order, and its note is the operator's
+      # psychology. Container nouns and dot separators are not operator language (GLOSSARY.md).
+      assert Enum.map(story.variations(), & &1.description) == steps
+      banned = ~r/\b(card|verdict|row|banner|panel|section|surface|receipt)\b|document check|·/i
+      refute doc.header =~ banned, "the flow doc uses a container word or a dot separator"
+
       for variation <- story.variations() do
+        refute (variation.note || "") =~ banned,
+               "#{variation.id} uses a container word or a dot separator"
+
         assert Map.fetch!(story.provenance(), variation.id) =~
                  "Proof: Mounted #{@journey_test}"
       end

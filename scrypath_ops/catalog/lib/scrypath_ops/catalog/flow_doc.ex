@@ -10,6 +10,10 @@ defmodule ScrypathOps.Catalog.FlowDoc do
   # The doc must live on a function in a compiled module: a story `.exs` is compiled in memory, and
   # `Code.fetch_docs/1` cannot read it back, so a wrapper defined in the story would render no doc.
   # Flow wrappers live in `ScrypathOps.Catalog.FlowScreens`.
+  #
+  # The steps are short goal names. Each variation's note is written from the operator's point of
+  # view: what they are trying to accomplish, where they look, what they do and what they observe.
+  # Never describe what a screen contains or links to; that is UI anatomy, not the job.
   @doc "Builds the flow summary and its ordered steps as the storybook's header HTML."
   defmacro header(summary, steps) do
     html = build(summary, steps)

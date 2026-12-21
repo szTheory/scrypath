@@ -119,6 +119,7 @@ defmodule ScrypathOpsWeb.SurfaceDepthTokenContractTest do
 
     assert row =~ "border-radius: 0;"
     assert row =~ "box-shadow: none;"
+    assert row =~ "background: transparent;"
     assert row =~ "border-bottom: 1px solid var(--color-base-300);"
     refute row =~ "color-mix"
     refute row =~ "box-shadow: var("

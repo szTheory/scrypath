@@ -439,6 +439,9 @@ defmodule ScrypathOps.Posture do
     end
   end
 
+  defp plural(1, word), do: word
+  defp plural(_count, word), do: word <> "s"
+
   defp failure_headline(%Posture{error_count: errors}) when errors > 0,
     do: "Search health could not be fully checked"
 
@@ -456,7 +459,7 @@ defmodule ScrypathOps.Posture do
         "#{summary.error_count} schema #{if summary.error_count == 1, do: "check is", else: "checks are"} unavailable. Any displayed successful observations are partial."
 
       summary.backend_failed_count > 0 and summary.queue_failed_count > 0 ->
-        "#{summary.queue_failed_count} sync jobs and #{summary.backend_failed_count} Meilisearch tasks failed. Review failed sync work; search documents may be out of date."
+        "#{summary.queue_failed_count} #{plural(summary.queue_failed_count, "sync job")} and #{summary.backend_failed_count} #{plural(summary.backend_failed_count, "Meilisearch task")} failed. Review failed sync work; search documents may be out of date."
 
       summary.backend_failed_count > 0 ->
         "Review the failed Meilisearch tasks. Some search documents may be missing or out of date."

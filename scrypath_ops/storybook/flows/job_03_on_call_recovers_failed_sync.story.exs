@@ -49,7 +49,7 @@ defmodule ScrypathOps.Catalog.Stories.Flows.Job03OnCallRecoversFailedSync do
       variation(
         :shopadelic_failed_journey_find_schema,
         "Find the failing schema",
-        "Search health names the schema that is failing and links to its failed sync work.",
+        "Search is unhealthy. The engineer needs to know which schema is behind it and whether jobs or Meilisearch tasks failed. The page says Failed, names the schema, and points to its failed sync work.",
         %{
           step: :find_schema,
           mount_path: "/ops",
@@ -58,20 +58,19 @@ defmodule ScrypathOps.Catalog.Stories.Flows.Job03OnCallRecoversFailedSync do
           page_title: "Search health",
           summary: summary,
           rows: Posture.sort_by_urgency(summary.rows),
-          sync_mode: Keyword.get(scenario.scrypath_opts, :sync_mode, :inline),
           now: now
         }
       ),
       variation(
         :shopadelic_failed_journey_read_work,
         "Read the failed work",
-        "Search health points to this schema's failed work. Retry is offered only on the jobs that can succeed.",
+        "Before retrying, the engineer needs to know what failed and what can be retried. The error and last attempt explain each item; Retry appears only where it can work.",
         failed_sync_attributes(loads, scope, %{}, %{}, now, :read_work)
       ),
       variation(
         :shopadelic_failed_journey_retry,
         "Retry the job",
-        "The retry is queued. The receipt names the replacement job and keeps the original failure on record.",
+        "The engineer decides the failed job is safe to retry. Retry queued confirms a new job and keeps the original failure on record.",
         failed_sync_attributes(
           loads,
           scope,
@@ -84,13 +83,13 @@ defmodule ScrypathOps.Catalog.Stories.Flows.Job03OnCallRecoversFailedSync do
       variation(
         :shopadelic_failed_journey_follow_retry,
         "Follow the retry",
-        "Sync and index follows the retry to Meilisearch. The status shows the queue job, the task and the active index.",
+        "A queued retry is not proof it worked. The engineer follows it to Sync and index and checks that it reached Meilisearch and the right index.",
         %{step: :follow_retry, view: recovery_view(:accepted, now), now: now, mount_path: "/ops"}
       ),
       variation(
         :shopadelic_failed_journey_confirm,
         "Confirm search is healthy",
-        "The retry's task and its documents were seen in the index. Search can find the records again.",
+        "The engineer needs proof the records are searchable again. Document freshness shows Recovery verified and the expected documents in the active index.",
         %{step: :confirm, view: recovery_view(:verified, now), now: now, mount_path: "/ops"}
       )
     ]

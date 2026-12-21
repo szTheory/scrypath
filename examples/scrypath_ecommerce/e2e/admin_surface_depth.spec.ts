@@ -266,10 +266,7 @@ async function expectSearchHealthSignalCardsMeasured(page: Page): Promise<void> 
 
   const bg = await readComputedStyle(page, card, "backgroundColor");
   const shadow = await readComputedStyle(page, card, "boxShadow");
-  const panel = await resolveSurfaceRole(page, "--ops-surface-1");
-  expect(bg, "search health rows sit on the Panel surface").toBe(panel);
-  expect(bg, "search health rows are not recessed").not.toBe(await resolveSurfaceRole(page, "--ops-sunken"));
-  expect(bg, "search health rows are not the selected fill").not.toBe(await resolveSurfaceRole(page, "--ops-selected"));
+  expect(bg, "search health rows are flat hairline rows on the page floor").toBe("rgba(0, 0, 0, 0)");
   expect(shadow, "search health rows are hairline rows with no shadow").toBe("none");
 
   const signalGroup = ".ops-signal-group";
