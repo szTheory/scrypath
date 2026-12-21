@@ -8,7 +8,7 @@ defmodule ScrypathOpsWeb.MotionContractTest do
 
   1. The old identity's motion cannot come back. Phase 133 shipped a path-motion vocabulary
      (`.ops-path-*`, a code-block shimmer, a violet and a copper glow, and a glowing route mark).
-     Phase 187 retired all of it: the Selection Signature (a 2px Plum line) replaced every glow.
+     Phase 187 retired all of it: the Selected fill replaced every glow, and the 2026-12-20 review retired the 2px start line too.
      A planted stylesheet proves each matcher still rejects what it should, so the absence check
      cannot pass by matching nothing.
 

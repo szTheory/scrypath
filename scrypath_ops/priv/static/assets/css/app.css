@@ -2886,7 +2886,6 @@
   .ops-segmented-btn {
     min-height: var(--control-h-sm);
     border: 1px solid transparent;
-    border-inline-start: 2px solid transparent;
     border-radius: var(--radius-ops-sm);
     background: transparent;
     color: var(--color-base-content);
@@ -3120,7 +3119,6 @@
     align-items: center;
     gap: var(--spacing-ops-2);
     border-radius: var(--radius-ops-control);
-    border-inline-start: 2px solid transparent;
     padding: var(--spacing-ops-2) var(--spacing-ops-3);
     transition: background-color var(--duration-ops-fast) var(--ease-ops-standard);
   }
@@ -3211,7 +3209,6 @@
     align-items: center;
     gap: var(--spacing-ops-2);
     border: 1px solid transparent;
-    border-inline-start: 2px solid transparent;
     border-radius: var(--radius-ops-md);
     padding-inline: 0.75rem;
     font-size: 0.875rem;
@@ -3306,7 +3303,6 @@
     @supports (color: color-mix(in lab, red, red)) {
       border: 1px solid color-mix(in oklch, var(--color-base-content) 10%, transparent);
     }
-    border-inline-start: 2px solid transparent;
     border-radius: var(--radius-ops-lg);
     background: var(--ops-surface-1);
     padding: var(--spacing-ops-3);
@@ -3770,7 +3766,6 @@
     gap: var(--spacing-ops-3);
     padding: var(--spacing-ops-2) var(--spacing-ops-3);
     border-radius: var(--radius-ops-control);
-    border-inline-start: 2px solid transparent;
     color: var(--color-base-content);
     cursor: pointer;
   }
@@ -3840,7 +3835,6 @@
   min-height: var(--control-h-lg);
   border-radius: 999px;
   border: 1px solid transparent;
-  border-inline-start: 2px solid transparent;
   background: transparent;
   color: var(--color-base-content);
   transition-property: background-color, border-color, color;
@@ -4966,7 +4960,6 @@
     padding-block: .875rem;
     padding-inline: .75rem;
     border-bottom: 1px solid var(--color-base-300);
-    border-inline-start: 2px solid transparent;
     min-width: 0;
   }
   .ops-saved-search-row--loaded {
@@ -5119,7 +5112,6 @@
     min-height: var(--control-h-xs);
     padding-inline: .5rem .625rem;
     border: var(--border) solid var(--ops-control-edge);
-    border-inline-start-width: 2px;
     border-radius: var(--radius-ops-control);
     background: var(--ops-surface-1);
     color: var(--color-base-content);
@@ -5376,9 +5368,6 @@
 code, pre, kbd {
   font-variant-ligatures: none;
 }
-.ops-nav-item-active, .ops-nav-item[aria-current="page"], .ops-saved-search-row--loaded, .ops-object-item-active, .ops-filter-chip--selected, .ops-schema-picker__option:has(input:checked), .ops-segmented-btn[aria-pressed="true"], .ops-btn[aria-pressed="true"], .ops-theme-toggle__button[aria-pressed="true"], .ops-theme-toggle__button[data-theme-selected="true"], .ops-cmdk__item.is-active {
-  border-inline-start: 2px solid var(--color-primary);
-}
 .ops-segmented-btn[aria-pressed="true"] {
   background: var(--ops-selected);
   color: var(--color-base-content);
@@ -5388,6 +5377,9 @@ code, pre, kbd {
   border: 0 !important;
   border-radius: 0 !important;
   background: transparent !important;
+}
+.psb nav a.psb {
+  border-left-color: transparent !important;
 }
 @layer base {
   :root:has( .modal-open, .modal[open], .modal:target, .modal-toggle:checked, .drawer:not([class*="drawer-open"]) > .drawer-toggle:checked ) {

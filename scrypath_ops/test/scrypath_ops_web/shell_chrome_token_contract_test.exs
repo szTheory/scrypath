@@ -77,7 +77,7 @@ defmodule ScrypathOpsWeb.ShellChromeTokenContractTest do
            ".ops-theme-toggle system-dark treatment must mirror --shadow-ops-panel-dark."
   end
 
-  test "active nav uses the documented soft selected surface and the Selection Signature in both themes" do
+  test "active nav uses the documented soft selected surface and no one-sided bar in both themes" do
     source = css()
 
     assert Regex.match?(
@@ -86,21 +86,13 @@ defmodule ScrypathOpsWeb.ShellChromeTokenContractTest do
            ),
            ".ops-nav-item-active must use the documented soft --ops-selection fill."
 
-    # Phase 187: the dark glow is gone. The current item is the Selection Signature in both
-    # themes: the one shared rule draws a 2px --color-primary line (Plum in light, Orchid in
-    # dark, because the dark theme blocks redefine --color-primary), and nothing else in dark
-    # reaches for a glow on a nav item.
-    assert Regex.match?(
-             ~r/\.ops-nav-item-active,[^{}]*\{[^{}]*border-inline-start:\s*2px solid var\(--color-primary\)/,
-             source
-           ),
-           ".ops-nav-item-active must carry the Selection Signature line."
+    # Phase 187 retired the glow; the 2026-12-20 review retired the one-sided bar. The current
+    # item is the Selected fill plus Plum (Orchid in dark) text; nothing draws a start line.
+    refute source =~ "border-inline-start: 2px solid var(--color-primary)",
+           ".ops-nav-item-active must not draw a one-sided bar."
 
-    assert Regex.match?(
-             ~r/\.ops-nav-item\s*\{[^{}]*border-inline-start:\s*2px solid transparent/,
-             source
-           ),
-           "the 2px line must be reserved at rest so selecting never moves layout."
+    refute source =~ "border-inline-start: 2px solid transparent",
+           "the nav item must not reserve a one-sided bar."
 
     refute Regex.match?(
              ~r/\[data-theme="dark"\]\s+\.ops-nav-item-active\s*\{/,
@@ -119,7 +111,7 @@ defmodule ScrypathOpsWeb.ShellChromeTokenContractTest do
                ~r/@plugin "..\/vendor\/daisyui-theme" \{\s*name: "#{theme}";[^}]*--color-primary: #[0-9a-f]{6};/,
                source
              ),
-             "the #{theme} theme must define --color-primary for the Selection Signature line."
+             "the #{theme} theme must define --color-primary for the current nav item's text."
     end
   end
 

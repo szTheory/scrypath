@@ -72,10 +72,9 @@ Ink is text, not a surface.
 
 **Accent is reserved for (and nothing else):** the lockup's slash (inside the SVG); the
 `:focus-visible` ring; text links, underlined at rest; the one primary button per scope (the page,
-or one open modal or sheet); the selection line (`border-inline-start`) and the text of the
-current-page nav item and the active command-palette item; the checked fill of native checkbox,
-radio and toggle inputs; the finite navigation progress bar. Plum is never an info color and never
-text on Night (Orchid is the dark pair).
+or one open modal or sheet); the text of the current-page nav item and the active command-palette
+item; the checked fill of native checkbox, radio and toggle inputs; the finite navigation progress
+bar. Plum is never an info color and never text on Night (Orchid is the dark pair).
 
 **Failed color is reserved for:** the word and icon of `ops_sync_status :failed`, error-kind
 notices, verdicts and flash (rule and title), and invalid-input or unreadable text (`.text-error`).
@@ -305,8 +304,8 @@ dark seated depth without visible shadow lift.
 **Glow and copper are deleted.** `--shadow-ops-glow`, `--shadow-ops-glow-copper`, the `.ops-glow`
 utility and the copper vocabulary (`.ops-copper-eyebrow`, `.ops-copper-badge`, `.ops-copper-node`,
 `.ops-copper-node--fill`) no longer exist in `app.css`, and `motion_contract_test.exs` fails if any of
-them returns. The active nav item and every other selected element carry the Selection Signature
-(below) instead of a glow. `--color-secondary` is a quiet neutral: it is never an accent and never a
+them returns. The active nav item and every other selected element carry the Selected fill and
+primary text (below) instead of a glow. `--color-secondary` is a quiet neutral: it is never an accent and never a
 status tone.
 
 ## Focus
@@ -336,10 +335,13 @@ page. `ui-tokens.test.mjs` ("live scroll padding clears the sticky header") enfo
 - **Row actions** (`.ops-text-action`) are underlined Ink text, 14px 600, with a 40px target and a 2px
   underline on hover. They share one computed style; nothing else may override it. Prose links are
   Plum (Orchid in dark) and underlined at rest.
-- **Selection Signature.** Every selected or current element has the `--ops-selected` fill and a 2px
-  `border-inline-start` in `--color-primary`. The 2px is reserved at rest (transparent, or the control
-  edge on a bordered chip) so selecting never moves layout. One shared rule at the end of `app.css`
-  lists the selectors.
+- **Selected state.** Every selected or current element has the `--ops-selected` fill (the nav item
+  and filter chip use `--ops-selection`, the theme toggle `--ops-theme-selection`; all three resolve
+  to the same Selected value). The current nav item and the active command-palette item also take
+  Plum (Orchid in dark) text, and a selected label is 600 weight; other selections keep Ink. Nothing
+  draws a one-sided bar: a start line down a rounded control is decoration, not state, and the
+  selected text carries the contrast. Selecting never moves layout because the fill adds no border
+  width.
 - **Overlays.** `.modal-box`, `.ops-sheet__panel`, `.ops-cmdk__panel`, `.ops-mobile-nav__panel` and
   `.ops-flash > .alert` are `--color-base-100` with a 1px Control Edge border and `--shadow-ops-overlay`.
   Every backdrop is one scrim, `color-mix(in oklch, var(--color-black) 50%, transparent)`.
@@ -358,7 +360,7 @@ the effective OS appearance.
 | `.ops-header` | In dark, composes `--shadow-ops-surface` with `--shadow-ops-panel-dark` plus a 14% base-content divider so the header reads as a seated operator surface. Light keeps the base `--shadow-ops-surface` lift. |
 | `.ops-shell` | Flat `background-color: var(--ops-bg)` with `background-image: none` in light, dark, System, and responsive modes. Keep functional scroll-edge cues; do not add a decorative wash. |
 | `.ops-wordmark` | Displays the canonical horizontal Scrypath wordmark. Light and inverse SVG assets switch with explicit and system theme; the files are byte-identical copies of the brand lockups under frozen names; keep the artwork unfiltered. The lockup is 136px wide (`width: 8.5rem`, `flex: none`, `height: auto`), so at least 28.8px tall. |
-| `.ops-nav-item-active` | Selected fill is `--ops-selection` (Selected Page, Selected Night) with Plum or Orchid text; the Selection Signature line and the removal of the dark glow composed with `--shadow-ops-surface` arrive with the shape pass. |
+| `.ops-nav-item-active` | Selected fill is `--ops-selection` (Selected Page, Selected Night) with Plum or Orchid text at 600 weight; no one-sided bar and no dark glow. |
 | `.ops-theme-toggle`, `.ops-theme-toggle__button` | Three visible native buttons name System, Light, and Dark and retain at least a 44px target. Exactly one preference-selected button exposes `aria-pressed="true"` and `data-theme-selected="true"`; its backing uses `--ops-selection`. System appearance may change with the OS without changing the selected preference. |
 | `.ops-cmdk__panel`, `.ops-flash` | Overlay chrome uses `--shadow-ops-overlay` in light. In explicit dark and system dark, compose overlay first (`--shadow-ops-overlay`) and panel-dark second (`--shadow-ops-panel-dark`) so transient shell surfaces keep depth without glow. |
 | `.ops-flash`, `.ops-flash--info`, `.ops-flash--error` | Info confirmations use a polite `role="status"` toast and dismiss after 4 seconds; errors use `role="alert"` and stay until dismissed. Status colors tint the active theme's base surface and mark the outer border; text stays on `base-content` for contrast. |
@@ -548,8 +550,8 @@ item explicitly forbids, so it was skipped on the side of restraint.
 
 Phase 133 shipped a `.ops-path-*` vocabulary (a line-draw underline, active-path node glows in violet
 and copper, and an opt-in code-block hover glint) and a dark glow on the active Saved search item.
-All of it is deleted with the old identity: the Selection Signature, a 2px Plum line on the Selected
-fill, is the one selection mark, and no rule draws a decorative path, glint or aura. The restraint
+All of it is deleted with the old identity: the Selected fill and primary text are the one selection
+mark, and no rule draws a decorative path, glint or aura. The restraint
 boundaries it kept still hold: no result-list reveal stagger (it would re-fire on every LiveView
 patch), no animation of layout properties, no decorative loops, and evidence code blocks stay calm.
 `motion_contract_test.exs` asserts that the retired families and both glow tokens are absent, and (Plan 09)
