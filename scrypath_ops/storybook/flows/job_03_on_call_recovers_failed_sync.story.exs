@@ -45,17 +45,18 @@ defmodule ScrypathOps.Catalog.Stories.Flows.Job03OnCallRecoversFailedSync do
     {loads, scope} = loads_and_scope(scenario)
     entry = loads |> FailedSyncView.all_rows() |> Enum.find(&(&1.id == 101))
 
-    for {id, receipts, flash, description} <- [
-          {:shopadelic_failed_journey_arrived_from_health, %{}, %{},
+    for {id, receipts, flash, description, note} <- [
+          {:shopadelic_failed_journey_arrived_from_health, %{}, %{}, "Read the failed work",
            "Search health points to this schema's failed work. Retry is offered only on the jobs that can succeed."},
           {:shopadelic_failed_journey_retry_queued,
            %{FailedSyncView.row_key(entry) => receipt(now)},
-           %{"info" => "Retry queued · queue job 991"},
+           %{"info" => "Retry queued · queue job 991"}, "Retry the job",
            "The retry is queued. The receipt names the replacement job and keeps the original failure on record."}
         ] do
       %Variation{
         id: id,
         description: description,
+        note: note,
         attributes: %{
           view: FailedSyncView.build(loads, scope, receipts, now),
           mount_path: "/ops",
