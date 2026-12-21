@@ -1,32 +1,75 @@
 defmodule ScrypathOps.Catalog.FlowScreens do
   @moduledoc false
 
-  # The rendered screen behind each flow story, wrapped only so the flow's page doc has a home. The
+  # The rendered screens behind a flow story, wrapped only so the flow's page doc has a home. The
   # storybook reads a component function's `@doc` as the page header, and a story `.exs` is compiled
   # in memory where `Code.fetch_docs/1` cannot find it, so the wrapper lives here, compiled to disk.
-  # The screen story keeps the real component's own doc.
+  # Each clause renders the screen for one step, so a flow page has one frame per step and the
+  # frame heading is that step's name. The screen stories keep the real components' own docs.
+
+  use Phoenix.Component
+
+  import ScrypathOpsWeb.OpsUi, only: [ops_page_header: 1]
 
   alias ScrypathOps.Catalog.FlowDoc
   alias ScrypathOpsWeb.Components.FailedSync
+  alias ScrypathOpsWeb.Components.Recovery
+  alias ScrypathOpsWeb.Components.SearchHealth
+  alias ScrypathOpsWeb.Layouts
 
   require FlowDoc
 
   @doc FlowDoc.header(
-         "The whole Failed sync page, with the app's header, the summary and filters, the rows and the link to Sync and index.",
+         "Shopadelic's product search is failing. The on-call engineer finds the broken sync work, retries the right job, and confirms the records are searchable again.",
          [
-           "Open Search health and follow the failed schema to its failed sync work.",
-           "Read the five items: four jobs offer Retry, and the failed Meilisearch task says why it cannot be retried.",
-           "Retry the failed job. A receipt names the replacement job and keeps the original failure.",
-           "Follow Check sync status to Sync and index with the same schema.",
-           "Refresh Retry status and Document freshness until the retry reads verified."
+           "Find the failing schema",
+           "Read the failed work",
+           "Retry the job",
+           "Follow the retry",
+           "Confirm search is healthy"
          ]
        )
-  def job_03_on_call_recovers_failed_sync(assigns), do: FailedSync.screen(assigns)
+  def job_03_on_call_recovers_failed_sync(%{step: :find_schema} = assigns),
+    do: SearchHealth.screen(assigns)
 
-  # The storybook reads a component function's declared attributes and slots from `__components__/0`.
-  # The wrapper declares none; this entry keeps that lookup quiet, and the catalog's coverage
-  # inventory sees exactly the wrapper the flow story uses.
-  def __components__ do
-    %{job_03_on_call_recovers_failed_sync: %{attrs: [], slots: []}}
+  def job_03_on_call_recovers_failed_sync(%{step: step} = assigns)
+      when step in [:read_work, :retry],
+      do: FailedSync.screen(assigns)
+
+  def job_03_on_call_recovers_failed_sync(%{step: :follow_retry} = assigns) do
+    ~H"""
+    <Layouts.app
+      mount_path={@mount_path}
+      flash={%{}}
+      shell={:ops}
+      page_title="Sync and index"
+      ops_main_width={:wide}
+    >
+      <.ops_page_header
+        title="Sync and index"
+        subtitle="Follow the retry to Meilisearch and check whether its documents are in the active index."
+      />
+      <Recovery.recovery_status view={@view} now={@now} mount_path={@mount_path} />
+    </Layouts.app>
+    """
+  end
+
+  def job_03_on_call_recovers_failed_sync(%{step: :confirm} = assigns) do
+    ~H"""
+    <Layouts.app
+      mount_path={@mount_path}
+      flash={%{}}
+      shell={:ops}
+      page_title="Sync and index"
+      ops_main_width={:wide}
+    >
+      <.ops_page_header
+        title="Sync and index"
+        subtitle="Follow the retry to Meilisearch and check whether its documents are in the active index."
+      />
+      <Recovery.recovery_status view={@view} now={@now} mount_path={@mount_path} />
+      <Recovery.document_freshness view={@view} now={@now} />
+    </Layouts.app>
+    """
   end
 end

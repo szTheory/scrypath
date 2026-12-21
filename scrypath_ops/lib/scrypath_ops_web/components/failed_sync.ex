@@ -405,7 +405,7 @@ defmodule ScrypathOpsWeb.Components.FailedSync do
   # Content: header and refresh control, the setup or unavailable states, the summary and filters,
   # the rows, the handoff to Sync and index and, when a delete retry is awaiting confirmation, its
   # dialog.
-  @doc "The whole Failed sync page, with the app's header, the summary and filters, the rows and the link to Sync and index."
+  @doc "Failed sync work shows the failed and retrying sync jobs for a schema, with the error behind each failure and a Retry action where it can work."
   attr(:view, FailedSyncView,
     required: true,
     doc: "What the screen shows: rows, filters and messages."
