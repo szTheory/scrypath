@@ -86,7 +86,7 @@ test("operator verifies a rendered recovery for the non-first Variant schema", a
   await healthRoute.click();
   await expect(page.getByRole("heading", { name: "Search health", exact: true })).toBeVisible();
   await waitForLiveConnected(page);
-  const variantHandoff = page.getByTestId("posture-row").filter({ has: page.getByRole("heading", { name: "Variant", exact: true }) }).getByTestId("posture-failed-sync-link");
+  const variantHandoff = page.getByTestId("posture-row").filter({ has: page.getByRole("heading", { name: "Variant schema", exact: true }) }).getByTestId("posture-failed-sync-link");
   await expect(variantHandoff).toBeVisible();
   await variantHandoff.click();
   await expect(page.getByRole("heading", { name: "Failed sync work" })).toBeVisible();
