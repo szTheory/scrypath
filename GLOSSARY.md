@@ -22,7 +22,7 @@ The levels of the story tree, from smallest to largest:
 - **Pattern:** a small group of components that work together.
 - **Area:** one region of a screen.
 - **Screen:** a full ScrypathOps page inside the operator shell.
-- **Flow:** one screen state in one persona's `JOB-*` situation. A flow story is one step of the user flow for that job.
+- **Flow:** the walk one persona takes for one `JOB-*`, across the screens it touches. Each frame in a flow story is one step, and the step name is the frame heading.
 
 _Avoid_: surface (for screen), section (for screen), page (for flow), job (for flow; `JOB-*` names the persona's job, not the story level)
 
@@ -81,11 +81,15 @@ _Avoid_: job, sync work
 The implementation-neutral name for a Meilisearch task, used only where the backend isn't the point.
 
 **Sync mode**:
-How writes reach the index: inline, background (Oban) or manual. It describes the write path, not completion or freshness.
+How writes reach the index: inline, background (Oban) or manual. It describes the write path, not completion or freshness. ScrypathOps currently sets one mode for the installation; the target is an effective mode per schema, with the installation default and an optional schema override.
 
 **Index settings**:
 The searchable, filterable and ranking configuration of an index. Declared and live settings matching doesn't prove that documents are fresh or visible.
 _Avoid_: contract (outside advanced detail)
+
+**Document freshness**:
+The Sync and index area that reports document visibility for a retry: the verdict, the checked time and the expected documents. It is the area's name; the concept it observes is Document visibility.
+_Avoid_: document check
 
 **Document visibility**:
 Whether specific documents can be found in the active index at an observed time.
@@ -130,3 +134,9 @@ _Avoid_: Last success, Last successful
 **Clear**:
 The status word for a source that was observed with nothing pending, retrying or failed. It needs an observation, and it is not shown beside an earlier observation that a failed refresh left on screen. It does not mean documents are searchable.
 _Avoid_: Healthy, All good, Searchable (as a synonym for Clear)
+
+## Words not to use in operator copy
+
+Container and design words: **card**, **verdict**, **row**, **banner**, **panel**, **section**, **surface**. Name what the operator reads or acts on, not the box around it.
+
+**Receipt** is not operator copy; the retry confirmation is **Retry queued**. **Document check** is not operator copy; the area is **Document freshness**. The `·` separator is not used; separate facts with lines, definition lists or sentences.

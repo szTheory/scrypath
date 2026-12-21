@@ -261,50 +261,24 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
       end
     end
 
-    test "each row has a source-attributed facts line", %{conn: conn} do
-      {:ok, lv, _html} = live(conn, ~p"/ops/phase173/health?scenario=all-statuses")
-
-      retrying = facts_text(row_html(lv, "Phase173RetryingSchema"))
-      assert retrying =~ "Queue 1 retrying, no completed job in available history"
-      assert retrying =~ "· Meilisearch 0 pending, no completed task in available history"
-
-      failed = facts_text(row_html(lv, "Phase173FixtureSchema"))
-      assert failed =~ "Meilisearch 1 failed"
-
-      pending = facts_text(row_html(lv, "Phase173PendingSchema"))
-      assert pending =~ "Meilisearch 1 pending"
-
-      {:ok, lv, _html} = live(conn, ~p"/ops/phase173/health?scenario=healthy")
-      healthy = row_html(lv, "Phase173FixtureSchema")
-      # The label and the time are separate flex items, so their text has no space between them.
-      assert facts_text(healthy) =~
-               ~r/Queue 0 pending, last succeeded\s*Oct 5, 2026 at 15:12:13 UTC/
-
-      assert facts_text(healthy) =~
-               ~r/Meilisearch 0 pending, last succeeded\s*Oct 4, 2026 at 17:02:05 UTC/
-
-      assert healthy
-             |> LazyHTML.from_fragment()
-             |> LazyHTML.query("[data-testid='posture-facts'] time")
-             |> Enum.count() == 2
-    end
-
-    test "the facts line repeats a time as plain text, so each exact time has one copy control",
+    test "each row shows its two evidence groups, and the healthy row keeps both last successes",
          %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/ops/phase173/health?scenario=healthy")
       healthy = row_html(lv, "Phase173FixtureSchema")
       fragment = LazyHTML.from_fragment(healthy)
 
-      # No copy button inside the facts line, and its times keep the exact value and the mono face.
-      assert fragment
-             |> LazyHTML.query("[data-testid='posture-facts'] [data-ops-timestamp-copy]")
-             |> Enum.count() == 0
+      assert fragment |> LazyHTML.query(".ops-signal-group") |> Enum.count() == 2
 
       assert fragment
-             |> LazyHTML.query("[data-testid='posture-facts'] time.ops-time__value[datetime]")
+             |> LazyHTML.query(".ops-signal-success time[datetime]")
              |> Enum.count() == 2
+    end
 
-      # Every exact value is offered for copying exactly once in the row (the source groups).
+    test "each exact time in a row has one copy control", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/ops/phase173/health?scenario=healthy")
+      healthy = row_html(lv, "Phase173FixtureSchema")
+      fragment = LazyHTML.from_fragment(healthy)
+
       copy_values =
         fragment
         |> LazyHTML.query("[data-ops-timestamp-copy]")
@@ -415,11 +389,6 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
                lv,
                "#{@fixture_row} [aria-label^='Queue job signals'] [data-sync-status]"
              )
-
-      refute html
-             |> LazyHTML.from_fragment()
-             |> LazyHTML.query("[data-testid='posture-facts'] [data-sync-status]")
-             |> Enum.any?()
 
       refute has_element?(lv, ".ops-verdict [data-sync-status]")
       assert has_element?(lv, ".ops-verdict[data-verdict-kind='warning']")
@@ -1220,15 +1189,6 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
     |> LazyHTML.from_fragment()
     |> LazyHTML.query(".ops-condition")
     |> Enum.map(&String.trim(LazyHTML.text(&1)))
-  end
-
-  defp facts_text(row_html) do
-    row_html
-    |> LazyHTML.from_fragment()
-    |> LazyHTML.query("[data-testid='posture-facts']")
-    |> LazyHTML.text()
-    |> String.replace(~r/\s+/, " ")
-    |> String.trim()
   end
 
   # A status the way `Scrypath.sync_status/2` returns it, with only the fields a row reads.

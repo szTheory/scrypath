@@ -20,7 +20,7 @@ defmodule ScrypathOps.Catalog.FlowScreens do
   require FlowDoc
 
   @doc FlowDoc.header(
-         "Shopadelic's product search is failing. The on-call engineer finds the broken sync work, retries the right job, and confirms the records are searchable again.",
+         "Shopadelic's product search is failing, so shoppers may not find products. The on-call engineer needs to find what broke, retry the right job, and confirm the products are searchable again.",
          [
            "Find the failing schema",
            "Read the failed work",

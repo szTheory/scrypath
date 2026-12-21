@@ -219,7 +219,6 @@ defmodule ScrypathOpsWeb.PostureLive do
       page_title={@page_title}
       summary={@posture_summary}
       rows={posture_rows(@posture_rows)}
-      sync_mode={Keyword.get(@scrypath_opts, :sync_mode, :inline)}
       now={@last_refresh_at}
       refresh_disabled={@phase173_fixture? and @phase173_scenario == "refresh-disabled"}
       auto_refresh={@auto_refresh}

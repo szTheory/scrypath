@@ -17,16 +17,10 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   alias ScrypathOps.Posture
   alias ScrypathOpsWeb.Layouts
 
-  # The verdict follows the worst row, then a one-line count of schemas and the sync mode. A posture
-  # with a setup problem (no schemas, or no backend) shows the matching configuration empty state
-  # instead.
-  @doc "The answer at the top of Search health: a verdict, then how many schemas and how sync runs."
+  # The verdict follows the worst row. A posture with a setup problem (no schemas, or no backend)
+  # shows the matching configuration empty state instead.
+  @doc "The answer at the top of Search health: the verdict."
   attr(:summary, Posture, required: true, doc: "The health summary the page shows.")
-
-  attr(:sync_mode, :any,
-    default: :inline,
-    doc: "How sync runs: oban (background), inline or manual."
-  )
 
   def health_verdict(%{summary: %Posture{state: :unconfigured}} = assigns) do
     ~H"""
@@ -52,22 +46,14 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
       >
         {@summary.evidence}
       </.ops_verdict>
-      <p class="text-ops-sm ops-muted">
-        {@summary.schema_count} {if @summary.schema_count == 1,
-          do: "schema",
-          else: "schemas"} · {sync_summary(@sync_mode)}
-        <span :if={@summary.error_count > 0}>
-          · {@summary.error_count} {if @summary.error_count == 1, do: "check", else: "checks"} unavailable
-        </span>
-      </p>
     </section>
     """
   end
 
-  # Content: its status word, a link to its failed sync work when it has any, the facts line, and the
-  # Meilisearch and queue signal groups. A row that could not be checked renders its error variant,
+  # Content: its status word, a link to its failed sync work when it has any, and the Meilisearch
+  # and queue signal groups. A row that could not be checked renders its error variant,
   # with the last observations retained from the posture.
-  @doc "One schema's health card: its status, failed-work link, Meilisearch tasks and queue."
+  @doc "One schema's health row: its status, failed-work link, Meilisearch tasks and queue."
   attr(:row, :any,
     required: true,
     doc: "One schema and its status, or the error that stopped it being checked."
@@ -99,7 +85,7 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
             title={inspect(@mod)}
             data-ops-identity
           >
-            {@mod |> Module.split() |> List.last()}
+            {@mod |> Module.split() |> List.last()} schema
           </h3>
           <dl class="ops-schema-identifiers">
             <div>
@@ -124,48 +110,11 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
             class="ops-text-action"
             data-testid="posture-failed-sync-link"
           >
-            View failed sync work <span aria-hidden="true">→</span>
+            Review failed sync work <span aria-hidden="true">→</span>
           </.link>
         </div>
       </div>
 
-      <p class="ops-signal-facts" data-testid="posture-facts">
-        <span data-source="queue">
-          <%= if @status.queue.observed? do %>
-            Queue {queue_counts_text(@status)},
-            <.ops_time
-              id={"posture-facts-time-queue-#{inspect(@mod)}"}
-              dt={state_at(@status.queue.last_succeeded)}
-              source_iso={state_source_iso(@status.queue.last_succeeded)}
-              snapshot_at={source_ref(@summary, @mod, :queue)[:checked_at] || @now}
-              label={facts_time_label(@status.queue.last_succeeded)}
-              state_text={lower_first(queue_time_state_text(@status))}
-              operational
-              copyable={false}
-            />
-          <% else %>
-            <%= if Posture.queue_unused?(@status) do %>
-              <.ops_condition word="Queue not used" />
-            <% else %>
-              Queue <.ops_condition word="Not observed" />
-            <% end %>
-          <% end %>
-        </span>
-        <span class="ops-signal-facts__sep" aria-hidden="true">·</span>
-        <span data-source="backend">
-          Meilisearch {backend_counts_text(@status)},
-          <.ops_time
-            id={"posture-facts-time-backend-#{inspect(@mod)}"}
-            dt={state_at(@status.backend.last_succeeded)}
-            source_iso={state_source_iso(@status.backend.last_succeeded)}
-            snapshot_at={source_ref(@summary, @mod, :backend)[:checked_at] || @now}
-            label={facts_time_label(@status.backend.last_succeeded)}
-            state_text={lower_first(time_state_text(@status.backend.last_succeeded))}
-            operational
-            copyable={false}
-          />
-        </span>
-      </p>
 
       <div class="ops-schema-signal-card__groups">
         <section
@@ -255,6 +204,7 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
               </div>
             </dl>
             <p :if={!@status.queue.observed?} class="text-ops-body ops-muted">
+              <.ops_condition :if={Posture.queue_unused?(@status)} word="Queue not used" />
               <.ops_condition :if={!Posture.queue_unused?(@status)} word="Not observed" />
               {queue_unobserved_copy(@status)}
             </p>
@@ -302,7 +252,7 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
             title={inspect(@mod)}
             data-ops-identity
           >
-            {@mod |> Module.split() |> List.last()}
+            {@mod |> Module.split() |> List.last()} schema
           </h3>
           <p class="mt-ops-1 break-all text-ops-sm ops-muted">{inspect(@mod)}</p>
         </div>
@@ -353,8 +303,6 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
     doc: "One entry per schema, most urgent first."
   )
 
-  attr(:sync_mode, :any, default: :inline)
-
   attr(:now, DateTime,
     required: true,
     doc: "The moment the page treats as now. Times are measured from it."
@@ -391,7 +339,7 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
 
       {render_slot(@fixture_controls)}
 
-      <.health_verdict summary={@summary} sync_mode={@sync_mode} />
+      <.health_verdict summary={@summary} />
 
       <p :if={@auto_refresh} class="mt-ops-2 text-ops-body ops-muted">
         Auto-refresh is not enabled by default; only manual refresh runs in this build.
@@ -428,15 +376,6 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
     ~H"""
     <.ops_sync_status status={@status} />
     """
-  end
-
-  defp sync_summary(mode) do
-    case mode do
-      :oban -> "Background sync with Oban"
-      :inline -> "Inline sync"
-      :manual -> "Manual sync"
-      _ -> "Sync mode unavailable"
-    end
   end
 
   defp failed_work_present?(status) do
@@ -549,36 +488,6 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
         nil
     end
   end
-
-  # The dense facts line: counts per source, zero statuses left out unless all are zero.
-  defp queue_counts_text(status) do
-    counts_text([
-      {status.queue.pending, "pending"},
-      {status.queue.retrying, "retrying"},
-      {status.queue.failed, "failed"}
-    ])
-  end
-
-  defp backend_counts_text(status) do
-    counts_text([
-      {status.backend.pending, "pending"},
-      {status.backend.failed, "failed"}
-    ])
-  end
-
-  defp counts_text(counts) do
-    case for({states, word} <- counts, states != [], do: "#{length(states)} #{word}") do
-      [] -> "0 pending"
-      parts -> Enum.join(parts, ", ")
-    end
-  end
-
-  # A recorded success time reads "last succeeded <time>"; a missing one prints its own sentence.
-  defp facts_time_label(%Scrypath.Operator.State{at: %DateTime{}}), do: "last succeeded"
-  defp facts_time_label(_state), do: nil
-
-  defp lower_first(<<first::utf8, rest::binary>>), do: String.downcase(<<first::utf8>>) <> rest
-  defp lower_first(other), do: other
 
   defp sync_mode_label(:oban), do: "Background sync with Oban"
   defp sync_mode_label(:inline), do: "Inline sync"

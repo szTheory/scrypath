@@ -1721,9 +1721,6 @@
   .hidden {
     display: none;
   }
-  .inline {
-    display: inline;
-  }
   .inline-flex {
     display: inline-flex;
   }
@@ -3578,7 +3575,7 @@
     border: 0;
     border-bottom: 1px solid var(--color-base-300);
     border-radius: 0;
-    background: var(--color-base-100);
+    background: transparent;
     padding: var(--spacing-ops-panel);
     box-shadow: none;
   }
@@ -4684,21 +4681,6 @@
     font-size: var(--text-ops-body);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-  }
-  .ops-signal-facts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--spacing-ops-1) var(--spacing-ops-2);
-    font-size: var(--text-ops-body);
-    font-variant-numeric: tabular-nums;
-  }
-  .ops-signal-facts time.ops-time__value {
-    display: inline-block;
-    min-width: 30ch;
-  }
-  .ops-signal-facts__sep {
-    color: var(--ops-text-muted);
   }
   .ops-signal-empty {
     display: flex;

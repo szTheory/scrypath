@@ -48,7 +48,6 @@ defmodule ScrypathOps.Catalog.Stories.Screens.SearchHealth do
           page_title: "Search health",
           summary: summary,
           rows: Posture.sort_by_urgency(summary.rows),
-          sync_mode: Keyword.get(scenario.scrypath_opts, :sync_mode, :inline),
           now: now
         }
       }
