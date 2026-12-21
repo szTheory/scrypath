@@ -324,7 +324,7 @@
     min-width: 0;
   }
 
-  @media (min-width: 1280px) {
+  @media (min-width: 1024px) {
     .ops-shell-content {
       margin-left: var(--ops-sidebar-width);
     }
@@ -394,7 +394,7 @@
     box-shadow: var(--shadow-ops-surface);
   }
 
-  @media (min-width: 1280px) {
+  @media (min-width: 1024px) {
     .ops-sidebar {
       display: flex;
     }
@@ -1868,6 +1868,11 @@
   transition-timing-function: var(--ease-ops-standard);
 }
 
+/* The three choices are icons on a compact 44px target; each button's aria-label names it and its
+   selected fill shows the saved preference. The labels stay in the DOM for the text contract but
+   do not widen the control. */
+.ops-theme-toggle__button > span { display: none; }
+
 /* Selecting a button changes its fill and its 2px start line, never its text weight: a heavier
    label is wider, and the Selection Signature may not move layout (P-07). */
 .ops-theme-toggle__button[data-theme-selected="true"] {
@@ -2167,6 +2172,7 @@
   .ops-time__stamp:hover .ops-time__affordance, .ops-time__stamp:focus-visible .ops-time__affordance { color: var(--color-base-content); }
   .ops-time__feedback { padding: 0; border: 0; background: transparent; }
   .ops-time-preference { display: flex; align-items: center; gap: .375rem; color: var(--ops-text-muted); font-size: var(--text-ops-sm); }
+  .ops-time-preference__label { font-weight: 600; }
   .ops-time-preference select { width: auto; background-color: var(--ops-surface-1); color: var(--color-base-content); border: var(--border) solid var(--ops-control-edge); }
   .ops-intent-card { position: relative; gap: .5rem; padding: 1.25rem; }
   .ops-intent-card__cta { position: absolute; right: 1.25rem; top: 1.25rem; }
@@ -2690,4 +2696,15 @@ kbd {
 .ops-segmented-btn[aria-pressed="true"] {
   background: var(--ops-selected);
   color: var(--color-base-content);
+}
+
+/* Component catalog: a story frame that holds the app's own screen has no library padding, border
+   or card fill, so the product's canvas reaches the frame edge. The library draws that frame for
+   every story; only the iframe stories (areas, screens, flows) carry the app's full canvas.
+   `!important` because the library's frame utilities sit in a layer this stylesheet cannot outrank. */
+.psb-variation-block > div.psb:has(> iframe) {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
 }

@@ -1436,7 +1436,7 @@ test.describe("ops re-skin contract", () => {
         // The header's theme toggle always has one pressed button.
         if (!screen.startsWith("state:") && !facts.signature.some((e) => e.path.includes("ops-theme-toggle__button")))
           problems.push(`${where}: no selected theme toggle button was found`);
-        // The sidebar shows the current page from 1280 px up.
+        // The sidebar shows the current page from 1024 px up.
         if (viewport === "desktop" && !screen.startsWith("state:") && !screen.includes("all statuses")) {
           if (!facts.signature.some((e) => e.path.includes("ops-nav-item")))
             problems.push(`${where}: no current nav item was found`);

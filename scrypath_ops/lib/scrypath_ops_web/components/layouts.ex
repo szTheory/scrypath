@@ -63,7 +63,7 @@ defmodule ScrypathOpsWeb.Layouts do
       <div class="ops-shell-content">
         <header class="ops-header px-4 py-2 sm:px-6 lg:px-8">
           <div class="ops-header__inner">
-            <div class="flex min-w-0 items-center gap-3 xl:hidden">
+            <div class="flex min-w-0 items-center gap-3 lg:hidden">
               <button
                 type="button"
                 class="ops-nav-trigger"
@@ -90,7 +90,8 @@ defmodule ScrypathOpsWeb.Layouts do
 
             <div class="flex shrink-0 items-center gap-3">
               <label class="ops-time-preference">
-                <span id="ops-time-preference-label">Show times in</span>
+                <span class="ops-time-preference__label" aria-hidden="true">Times</span>
+                <span id="ops-time-preference-label" class="sr-only">Show times in</span>
                 <select
                   class="ops-form-control"
                   aria-labelledby="ops-time-preference-label"

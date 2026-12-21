@@ -482,7 +482,7 @@ test.describe("admin shell chrome -- SHELL-DARK-01", () => {
         await surface.prepare(page);
         await page.evaluate(() => window.scrollTo(0, 0));
         await assertOperatorGeometry(page, `${surface.name} ${width}px`, [
-          ...(width < 1280 ? [".ops-header .ops-nav-trigger"] : []),
+          ...(width < 1024 ? [".ops-header .ops-nav-trigger"] : []),
           ".ops-header .ops-command-hint", ".ops-header #theme-toggle"
         ]);
         await assertReadableControl(page.locator(".ops-command-hint"), "command action", 14, 40);
