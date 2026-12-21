@@ -215,7 +215,7 @@ defmodule ScrypathOpsWeb.DesignTokensContractTest do
     assert default =~ "border-color: var(--ops-control-edge)"
     assert default =~ "color: var(--color-base-content)"
 
-    # the pressed state keeps its own selector (the Selection Signature fill with Ink text)
+    # the pressed state keeps its own selector (the Selected fill with Ink text)
     assert css() =~ ".ops-btn[aria-pressed=\"true\"]"
 
     refute rule(

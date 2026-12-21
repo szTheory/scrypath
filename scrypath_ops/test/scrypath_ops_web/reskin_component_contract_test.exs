@@ -453,7 +453,7 @@ defmodule ScrypathOpsWeb.ReskinComponentContractTest do
     end
   end
 
-  # The stylesheet half of E-09, the Selection Signature and the control edge (D7; LD-13 to LD-15).
+  # The stylesheet half of E-09, the selected-state fill and the control edge (D7; LD-13 to LD-15).
   # Rules are found by selector so a reorder of the file does not matter.
   defp rule_bodies(selector) do
     ~r/(?:^|\n)\s*#{Regex.escape(selector)}\s*\{([^}]*)\}/
@@ -526,7 +526,7 @@ defmodule ScrypathOpsWeb.ReskinComponentContractTest do
     end
   end
 
-  describe "Selection Signature and control edge" do
+  describe "selected state and control edge" do
     @signature_selectors [
       ".ops-nav-item-active",
       ".ops-nav-item[aria-current=\"page\"]",
@@ -540,41 +540,22 @@ defmodule ScrypathOpsWeb.ReskinComponentContractTest do
       ".ops-cmdk__item.is-active"
     ]
 
-    test "every selected or current element draws the 2px Plum line from one shared rule" do
+    test "no selected element draws a one-sided bar" do
       css = File.read!(@app_css)
 
-      [_, selectors, body] =
-        Regex.run(~r/\n(\.ops-nav-item-active,\n[^{}]*)\{([^}]*)\}/, css)
+      refute css =~ "border-inline-start: 2px solid var(--color-primary)",
+             "a selected element must not draw a one-sided bar"
+
+      refute css =~ "border-inline-start: 2px solid transparent",
+             "a selected element must not reserve a one-sided bar"
+
+      refute css =~ "border-inline-start-width: 2px",
+             "a bordered chip must keep one uniform edge"
 
       for selector <- @signature_selectors do
-        assert selectors =~ selector, "#{selector} is missing from the Selection Signature rule"
+        refute Enum.any?(rule_bodies(selector), &(&1 =~ "border-inline-start")),
+               "#{selector} must not draw a one-sided bar"
       end
-
-      assert body =~ "border-inline-start: 2px solid var(--color-primary)"
-    end
-
-    test "the 2px is reserved at rest on the elements that gain it, so selecting never moves layout" do
-      for selector <- [
-            ".ops-nav-item",
-            ".ops-saved-search-row",
-            ".ops-object-item",
-            ".ops-schema-picker__option",
-            ".ops-segmented-btn",
-            ".ops-theme-toggle__button",
-            ".ops-cmdk__item"
-          ] do
-        assert Enum.any?(
-                 rule_bodies(selector),
-                 &(&1 =~ "border-inline-start: 2px solid transparent")
-               ),
-               "#{selector} must reserve the 2px start edge at rest"
-      end
-
-      # a bordered control keeps its opaque edge on the start side; only the width is reserved
-      assert Enum.any?(
-               rule_bodies(".ops-filter-chip"),
-               &(&1 =~ "border-inline-start-width: 2px" and &1 =~ "var(--ops-control-edge)")
-             )
     end
 
     test "fills are Selected for selection and Sunken for hover, with the pinned bindings kept" do

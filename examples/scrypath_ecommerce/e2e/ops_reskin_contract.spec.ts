@@ -109,6 +109,7 @@ type Facts = {
   signature: Array<{
     path: string;
     width: number;
+    topWidth: number;
     style: string;
     color: string;
     rect: number[];
@@ -117,6 +118,7 @@ type Facts = {
     textColor: string;
     weight: string;
     bg: string;
+    bgUnselected: string | null;
   }>;
   controls: Array<{
     path: string;
@@ -589,7 +591,7 @@ function installP187(): void {
         };
       });
 
-    // Selection Signature (P-07): the line, and the layout with the selection removed.
+    // Selected state (P-07): the fill and border shape, and the layout with the selection removed.
     const signature: Facts["signature"] = [];
     const unselect = (el: Element): (() => void) => {
       const saved = new Map<string, string | null>();
@@ -628,16 +630,19 @@ function installP187(): void {
       const rect = rectOf(el);
       let rectUnselected: number[] | null = null;
       let widthUnselected: number | null = null;
+      let bgUnselected: string | null = null;
       // A checked schema option cannot be unselected without changing the form, so only its line is read.
       if (!el.matches(".ops-schema-picker__option")) {
         const restore = unselect(el);
         rectUnselected = rectOf(el);
         widthUnselected = parseFloat(getComputedStyle(el).borderInlineStartWidth);
+        bgUnselected = canon(getComputedStyle(el).backgroundColor);
         restore();
       }
       signature.push({
         path: pathOf(el),
         width: parseFloat(cs.borderInlineStartWidth),
+        topWidth: parseFloat(cs.borderTopWidth),
         style: cs.borderInlineStartStyle,
         color: canon(cs.borderInlineStartColor),
         rect,
@@ -645,7 +650,8 @@ function installP187(): void {
         widthUnselected,
         textColor: canon(cs.color),
         weight: cs.fontWeight,
-        bg: canon(cs.backgroundColor)
+        bg: canon(cs.backgroundColor),
+        bgUnselected
       });
     }
 
@@ -1414,7 +1420,7 @@ test.describe("ops re-skin contract", () => {
   });
 
   // P-07 -----------------------------------------------------------------------------------
-  test("[P-07] the Selection Signature is a 2px solid primary start line that never moves layout", async ({
+  test("[P-07] the selected state is a fill with no one-sided bar and never moves layout", async ({
     browser
   }) => {
     const problems: string[] = [];
@@ -1424,14 +1430,17 @@ test.describe("ops re-skin contract", () => {
         const where = `${screen} (${slug})`;
         for (const el of facts.signature) {
           kinds.add(el.path.split(" > ").pop()?.split(".")[1] ?? el.path);
-          if (el.width !== 2) problems.push(`${where}: ${el.path} start border is ${el.width}px`);
-          if (el.style !== "solid") problems.push(`${where}: ${el.path} start border is ${el.style}`);
-          if (el.color !== facts.tokens.primary)
-            problems.push(`${where}: ${el.path} start border is ${el.color}, want ${facts.tokens.primary}`);
+          if (el.width > el.topWidth)
+            problems.push(`${where}: ${el.path} draws a thicker start edge (${el.width}px vs ${el.topWidth}px)`);
+          if (el.width > 0 && el.color === facts.tokens.primary)
+            problems.push(`${where}: ${el.path} start edge is the accent color`);
+          if (el.widthUnselected !== null && el.widthUnselected > el.topWidth)
+            problems.push(`${where}: ${el.path} reserves a thicker start edge at rest (${el.widthUnselected}px)`);
           if (el.rectUnselected && !el.rect.every((v, i) => approx(v, el.rectUnselected![i], 0.5)))
             problems.push(`${where}: ${el.path} moves when selected: ${el.rectUnselected} -> ${el.rect}`);
-          if (el.widthUnselected !== null && el.widthUnselected !== 2)
-            problems.push(`${where}: ${el.path} does not reserve the 2px start edge at rest (${el.widthUnselected}px)`);
+          if (el.bg === "rgba(0, 0, 0, 0)") problems.push(`${where}: ${el.path} has no selected fill`);
+          if (el.bgUnselected !== null && el.bg === el.bgUnselected)
+            problems.push(`${where}: ${el.path} selected and unselected fills are equal`);
         }
         // The header's theme toggle always has one pressed button.
         if (!screen.startsWith("state:") && !facts.signature.some((e) => e.path.includes("ops-theme-toggle__button")))
@@ -1443,7 +1452,7 @@ test.describe("ops re-skin contract", () => {
         }
       }
     }
-    expect(grouped(problems), "Selection Signature").toEqual([]);
+    expect(grouped(problems), "selected state").toEqual([]);
     expect(kinds.size, "several kinds of selected element were rendered and checked").toBeGreaterThan(2);
   });
 
