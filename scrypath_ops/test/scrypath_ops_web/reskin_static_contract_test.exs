@@ -622,9 +622,10 @@ defmodule ScrypathOpsWeb.ReskinStaticContractTest do
 
         assert count_in(html, ".ops-primary-nav svg") == 0
         assert count_in(html, ".ops-nav-item__icon") == 0
-        # The only svg inside the progress line is its step marker; the counts are words.
-        assert count_in(html, ".ops-progress__detail svg") == 0
-        assert count_in(html, ".ops-progress__step svg:not([data-marker])") == 0
+        # The only svg inside the progress line is its step marker: the labels and counts are
+        # words, and a timestamp's copy glyph sits inside its own button.
+        assert count_in(html, ".ops-progress__label svg, .ops-progress__detail > svg") == 0
+        assert count_in(html, ".ops-progress__step > svg:not([data-marker])") == 0
         assert count_in(html, ".ops-refresh-button svg") == 0
         assert count_in(html, ".ops-flash .alert > svg") == 0
         assert count_in(html, ".ops-intent-card svg") == 0

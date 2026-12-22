@@ -139,9 +139,11 @@ test("health stages align, icons are consistent, refresh is singular and setting
       expect(markers).toHaveLength(3);
       if(width>=640) expect(new Set(markers.map(marker=>Math.round(marker.y))).size).toBe(1);
       else expect(new Set(markers.map(marker=>Math.round(marker.x))).size).toBe(1);
-      // Every step's only svg is its own marker: no count carries an icon.
-      expect(await row.locator(".ops-progress__step svg").count()).toBe(3);
-      expect(await row.locator(".ops-progress__step svg:not([data-marker])").count()).toBe(0);
+      // One marker per step, and no count carries an icon: the only other svg in the line is the
+      // timestamp copy control's glyph, inside its button.
+      expect(await row.locator(".ops-progress__marker").count()).toBe(3);
+      expect(await row.locator(".ops-progress__step > svg:not(.ops-progress__marker)").count()).toBe(0);
+      expect(await row.locator(".ops-progress__detail > svg").count()).toBe(0);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       await page.screenshot({path:`${artifacts}/health-${theme}-${width}.png`,fullPage:true});
     }
