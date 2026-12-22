@@ -50,10 +50,10 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
     """
   end
 
-  # Content: its status word, a link to its failed sync work when it has any, and the Meilisearch
-  # and queue signal groups. A row that could not be checked renders its error variant,
-  # with the last observations retained from the posture.
-  @doc "One schema's health row: its status, failed-work link, Meilisearch tasks and queue."
+  # Content: its status word, a link to its failed sync work when it has any, and one progress line
+  # through Queue, Meilisearch and Last succeeded. A row that could not be checked renders its
+  # error variant, with the last observations retained from the posture.
+  @doc "One schema's health row: its status, failed-work link and sync progress line."
   attr(:row, :any,
     required: true,
     doc: "One schema and its status, or the error that stopped it being checked."
@@ -68,7 +68,15 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   )
 
   def health_schema_row(%{row: {mod, {:ok, status} = result}} = assigns) do
-    assigns = assign(assigns, mod: mod, status: status, result: result)
+    assigns =
+      assign(assigns,
+        mod: mod,
+        status: status,
+        result: result,
+        success: last_success(status, assigns.summary, mod, assigns.now),
+        queue_detail: queue_detail(status),
+        backend_detail: backend_detail(status)
+      )
 
     ~H"""
     <article
@@ -115,121 +123,73 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
         </div>
       </div>
 
-
-      <div class="ops-schema-signal-card__groups">
-        <section
-          aria-label={"Backend task signals for #{inspect(@mod)}"}
-          class="ops-signal-group"
+      <ol
+        class="ops-progress"
+        role="list"
+        data-testid="posture-progress"
+        aria-label={"Sync progress for #{inspect(@mod)}"}
+      >
+        <li
+          class="ops-progress__step"
+          data-step="queue"
+          data-reached={to_string(@status.queue.observed?)}
+          data-tone={progress_tone(@status, @result, :queue)}
         >
-          <header>
-            <p class="ops-signal-group__title">Meilisearch document tasks</p>
-            <p class="ops-search-query-hint">
-              Applying document additions, updates and deletions.
-              <.ops_help_link href={"#{@mount_path}/help#sync"}>
-                About sync stages
-              </.ops_help_link>
-            </p>
-          </header>
-          <div class="ops-signal-activity">
-            <p
-              :if={@status.backend.pending == [] && @status.backend.failed == []}
-              class="ops-signal-empty text-ops-body ops-muted"
-            >
-              <.ops_sync_status status={:clear} /> No pending or failed tasks.
-            </p>
-            <dl
-              :if={@status.backend.pending != [] || @status.backend.failed != []}
-              class="ops-signal-counts"
-            >
-              <div :if={@status.backend.pending != []}>
-                <dt><.ops_sync_status status={:pending} /></dt>
-                <dd>{length(@status.backend.pending)}</dd>
-              </div>
-              <div :if={@status.backend.failed != []} data-tone="error">
-                <dt><.ops_sync_status status={:failed} /></dt>
-                <dd>{length(@status.backend.failed)}</dd>
-              </div>
-            </dl>
-          </div>
-          <dl class="ops-signal-success">
-            <div>
-              <dt>Last succeeded</dt>
-              <dd>
-                <.ops_time
-                  id={"posture-time-backend-#{inspect(@mod)}"}
-                  dt={state_at(@status.backend.last_succeeded)}
-                  source_iso={state_source_iso(@status.backend.last_succeeded)}
-                  snapshot_at={source_ref(@summary, @mod, :backend)[:checked_at] || @now}
-                  state_text={time_state_text(@status.backend.last_succeeded)}
-                  operational
-                />
-              </dd>
-            </div>
-          </dl>
-        </section>
-        <section
-          aria-label={"Queue job signals for #{inspect(@mod)}"}
-          class="ops-signal-group"
+          <.ops_slash_bar
+            marker={if @status.queue.observed?, do: :filled, else: :hollow}
+            class="ops-progress__marker"
+          />
+          <span class="ops-progress__text">
+            <span class="ops-progress__label">Queue</span>
+            <%= case @queue_detail do %>
+              <% nil -> %>
+              <% {:text, text} -> %>
+                <span class="ops-progress__detail">{text}</span>
+              <% {:condition, word} -> %>
+                <span class="ops-progress__detail"><.ops_condition word={word} /></span>
+            <% end %>
+          </span>
+        </li>
+        <li
+          class="ops-progress__step"
+          data-step="meilisearch"
+          data-reached="true"
+          data-next-reached={to_string(not is_nil(@success))}
+          data-tone={progress_tone(@status, @result, :backend)}
         >
-          <header>
-            <p class="ops-signal-group__title">{sync_mode_label(@status.mode)}</p>
-            <p class="ops-search-query-hint">
-              {if @status.mode == :oban,
-                do: "Application jobs delivering changes to Meilisearch.",
-                else: "Host-configured sync mode; no background job history."}
-            </p>
-          </header>
-          <div class="ops-signal-activity">
-            <p
-              :if={
-                @status.queue.observed? && @status.queue.pending == [] &&
-                  @status.queue.retrying == [] && @status.queue.failed == []
-              }
-              class="ops-signal-empty text-ops-body ops-muted"
-            >
-              <.ops_sync_status status={:clear} /> No pending, retrying or failed jobs.
-            </p>
-            <dl :if={@status.queue.observed?} class="ops-signal-counts">
-              <div :if={@status.queue.pending != []}>
-                <dt><.ops_sync_status status={:pending} /></dt>
-                <dd>{length(@status.queue.pending)}</dd>
-              </div>
-              <div :if={@status.queue.retrying != []} data-tone="retrying">
-                <dt><.ops_sync_status status={:retrying} /></dt>
-                <dd>{length(@status.queue.retrying)}</dd>
-              </div>
-              <div :if={@status.queue.failed != []} data-tone="error">
-                <dt><.ops_sync_status status={:failed} /></dt>
-                <dd>{length(@status.queue.failed)}</dd>
-              </div>
-            </dl>
-            <p :if={!@status.queue.observed?} class="text-ops-body ops-muted">
-              <.ops_condition :if={Posture.queue_unused?(@status)} word="Queue not used" />
-              <.ops_condition :if={!Posture.queue_unused?(@status)} word="Not observed" />
-              {queue_unobserved_copy(@status)}
-            </p>
-          </div>
-          <dl class="ops-signal-success">
-            <div>
-              <dt>Last succeeded</dt>
-              <dd>
-                <%= if @status.queue.observed? || Posture.queue_unused?(@status) do %>
-                  <.ops_time
-                    id={"posture-time-queue-#{inspect(@mod)}"}
-                    dt={state_at(@status.queue.last_succeeded)}
-                    source_iso={state_source_iso(@status.queue.last_succeeded)}
-                    snapshot_at={source_ref(@summary, @mod, :queue)[:checked_at] || @now}
-                    state_text={queue_time_state_text(@status)}
-                    operational
-                  />
-                <% else %>
-                  Queue <.ops_condition word="Not observed" />
-                <% end %>
-              </dd>
-            </div>
-          </dl>
-        </section>
-      </div>
+          <.ops_slash_bar marker={:filled} class="ops-progress__marker" />
+          <span class="ops-progress__text">
+            <span class="ops-progress__label">Meilisearch</span>
+            <span :if={@backend_detail} class="ops-progress__detail">{@backend_detail}</span>
+          </span>
+        </li>
+        <li
+          class="ops-progress__step"
+          data-step="last-succeeded"
+          data-reached={to_string(not is_nil(@success))}
+        >
+          <.ops_slash_bar
+            marker={if @success, do: :filled, else: :hollow}
+            class="ops-progress__marker"
+          />
+          <span class="ops-progress__text">
+            <span class="ops-progress__label">Last succeeded</span>
+            <span class="ops-progress__detail">
+              <.ops_time
+                id={"posture-progress-time-#{inspect(@mod)}"}
+                dt={@success && state_at(@success.state)}
+                source_iso={@success && state_source_iso(@success.state)}
+                snapshot_at={(@success && @success.snapshot_at) || @now}
+                state_text={success_state_text(@success)}
+                operational
+              />
+            </span>
+          </span>
+        </li>
+      </ol>
+      <p class="ops-search-query-hint">
+        <.ops_help_link href={"#{@mount_path}/help#sync"}>About sync stages</.ops_help_link>
+      </p>
     </article>
     """
   end
@@ -378,6 +338,93 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
     """
   end
 
+  defp queue_counts_text(status) do
+    counts_text([
+      {status.queue.pending, "pending"},
+      {status.queue.retrying, "retrying"},
+      {status.queue.failed, "failed"}
+    ])
+  end
+
+  defp backend_counts_text(status) do
+    counts_text([
+      {status.backend.pending, "pending"},
+      {status.backend.failed, "failed"}
+    ])
+  end
+
+  defp counts_text(counts) do
+    counts
+    |> Enum.reject(fn {list, _word} -> list == [] end)
+    |> Enum.map_join(", ", fn {list, word} -> "#{length(list)} #{word}" end)
+  end
+
+  # A step's detail is its plain counts once the step was observed with waiting updates, the
+  # condition word when it was not observed, and nothing at all when it was observed with nothing
+  # waiting: the brand book says a step with nothing waiting has no count.
+  defp queue_detail(status) do
+    cond do
+      not status.queue.observed? -> {:condition, queue_unobserved_word(status)}
+      queue_waiting?(status) -> {:text, queue_counts_text(status)}
+      true -> nil
+    end
+  end
+
+  # The backend section has no `observed?`: a row only reaches this component when the task history
+  # was read, so its step is always reached and carries counts or nothing.
+  defp backend_detail(status),
+    do: if(backend_waiting?(status), do: backend_counts_text(status))
+
+  defp queue_waiting?(status),
+    do: status.queue.pending != [] or status.queue.retrying != [] or status.queue.failed != []
+
+  defp backend_waiting?(status),
+    do: status.backend.pending != [] or status.backend.failed != []
+
+  defp queue_unobserved_word(status) do
+    if Posture.queue_unused?(status), do: "Queue not used", else: "Not observed"
+  end
+
+  # A step with waiting updates takes the row's status color; the status word itself stays in the
+  # header. The marker is filled or hollow; it is never a status icon.
+  defp progress_tone(status, result, :queue),
+    do: if(status.queue.observed? and queue_waiting?(status), do: row_tone(result))
+
+  defp progress_tone(status, result, :backend),
+    do: if(backend_waiting?(status), do: row_tone(result))
+
+  defp row_tone(result) do
+    case Posture.row_status(result) do
+      status when status in [:failed, :retrying, :pending] -> status
+      _other -> nil
+    end
+  end
+
+  # The progress line's last step: the backend's most recent success, falling back to the queue's
+  # when the backend has none, with the snapshot the source that produced it was checked at. The
+  # backend was read for every row here; the queue only counts when it was read. A success whose
+  # time could not be read is still a success, so `ops_time` says why it has no time.
+  defp last_success(status, summary, mod, now) do
+    sections =
+      [
+        {:backend, status.backend}
+        | if(status.queue.observed?, do: [{:queue, status.queue}], else: [])
+      ]
+
+    Enum.find_value(sections, fn {source, section} ->
+      case section.last_succeeded do
+        %Scrypath.Operator.State{} = state ->
+          %{state: state, snapshot_at: source_ref(summary, mod, source)[:checked_at] || now}
+
+        _none ->
+          nil
+      end
+    end)
+  end
+
+  defp success_state_text(nil), do: "No completed task in available history"
+  defp success_state_text(%{state: state}), do: time_state_text(state)
+
   defp failed_work_present?(status) do
     status.backend.failed != [] or status.queue.failed != []
   end
@@ -393,15 +440,6 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   defp time_state_text(nil), do: "No completed task in available history"
   defp time_state_text(%Scrypath.Operator.State{at: nil}), do: "Completion time unavailable"
   defp time_state_text(%Scrypath.Operator.State{}), do: ""
-
-  # Reached for an unobserved queue only when the sync mode does not use one: a queue that
-  # was not read renders the `Not observed` condition instead.
-  defp queue_time_state_text(%{queue: %{observed?: false}}), do: "Queue not used"
-
-  defp queue_time_state_text(%{queue: %{last_succeeded: nil}}),
-    do: "No completed job in available history"
-
-  defp queue_time_state_text(%{queue: %{last_succeeded: state}}), do: time_state_text(state)
 
   defp source_last_success_label(:backend), do: "Meilisearch last succeeded"
   defp source_last_success_label(:queue), do: "Queue last succeeded"
@@ -486,19 +524,6 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
 
       _other ->
         nil
-    end
-  end
-
-  defp sync_mode_label(:oban), do: "Background sync with Oban"
-  defp sync_mode_label(:inline), do: "Inline sync"
-  defp sync_mode_label(:manual), do: "Manual sync"
-  defp sync_mode_label(mode), do: "Sync: #{mode}"
-
-  defp queue_unobserved_copy(status) do
-    if Posture.queue_unused?(status) do
-      "Queue not used in #{status.mode} sync mode."
-    else
-      "Queue observations unavailable; no queue counts are reported as zero."
     end
   end
 end

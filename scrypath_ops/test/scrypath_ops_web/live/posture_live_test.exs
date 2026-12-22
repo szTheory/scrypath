@@ -55,10 +55,15 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
     refute error_row =~ "data-sync-status"
 
     assert html =~ "Queue not used"
-    assert html =~ ~s(class="text-ops-body ops-muted")
-    assert html =~ "Meilisearch document tasks"
-    assert html =~ "Manual sync"
     assert html =~ "Last succeeded"
+    # One progress line per row, and no per-source group headings around it.
+    assert has_element?(
+             lv,
+             "[id='posture-ScrypathOps.Test.OpsPostB'] [data-testid='posture-progress']"
+           )
+
+    refute html =~ "Meilisearch document tasks"
+    refute html =~ "Background sync with Oban"
     refute html =~ "Posture"
     assert has_element?(lv, "[data-ops-refresh][aria-label='Refresh search health']")
 
@@ -79,13 +84,16 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
     assert has_element?(lv, ".ops-verdict[data-verdict-kind='error'] [data-sync-status='failed']")
     refute html =~ "ops-verdict-icon"
 
-    # The row header and both failing source groups say Failed through the shared component.
+    # The row says Failed once, in its header. Both steps that hold failed work carry the row's
+    # status color on their marker, and no step spells a status word of its own.
     assert has_element?(
              lv,
              "#{@fixture_row} .ops-schema-signal-card__badges [data-sync-status='failed']"
            )
 
-    assert has_element?(lv, "#{@fixture_row} [data-tone='error'] [data-sync-status='failed']")
+    assert has_element?(lv, "#{@fixture_row} [data-step='queue'][data-tone='failed']")
+    assert has_element?(lv, "#{@fixture_row} [data-step='meilisearch'][data-tone='failed']")
+    refute has_element?(lv, "#{@fixture_row} .ops-progress [data-sync-status]")
     refute has_element?(lv, ".ops-badge")
     refute row =~ "Meilisearch tasks failed"
     refute row =~ "Sync jobs failed"
@@ -164,21 +172,29 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
       failed = row_html(lv, "Phase173FixtureSchema")
       assert row_header_status(failed) == "failed"
       refute failed =~ "Jobs retrying"
+      # A failed row counts its failed work on the steps that hold it.
+      assert failed =~ "1 failed"
 
       retrying = row_html(lv, "Phase173RetryingSchema")
       assert row_header_status(retrying) == "retrying"
       refute retrying =~ ~s(data-sync-status="failed")
+      assert retrying =~ "1 retrying"
+      assert retrying =~ ~s(data-step="queue")
+      assert retrying =~ ~s(data-tone="retrying")
 
       pending = row_html(lv, "Phase173PendingSchema")
       assert row_header_status(pending) == "pending"
       refute pending =~ ~s(data-sync-status="failed")
       refute pending =~ ~s(data-sync-status="retrying")
-      refute pending =~ "No pending or failed tasks."
+      assert pending =~ "1 pending"
 
+      # A clear row has nothing waiting, so its steps carry no count and no status color.
       clear = row_html(lv, "Phase173ClearSchema")
       assert row_header_status(clear) == "clear"
-      assert clear =~ "No pending or failed tasks."
-      assert clear =~ "No pending, retrying or failed jobs."
+      refute clear =~ ~r/\d+ (pending|retrying|failed)/
+      refute clear =~ ~s(data-tone="failed")
+      refute clear =~ ~s(data-tone="retrying")
+      refute clear =~ ~s(data-tone="pending")
       refute clear =~ ~s(data-sync-status="failed")
 
       unreadable = row_html(lv, "Phase173PartialSchema")
@@ -205,43 +221,90 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
     refute has_element?(lv, "#phase173-fixture-scenario option[value='all-statuses'][selected]")
   end
 
-  describe "Search health rows render the shared status component (E-02)" do
-    test "every rendered dt holds one status and its count stays in the dd", %{conn: conn} do
+  describe "Search health rows render one status word and one progress line (E-02)" do
+    test "the row's counts are plain words on the steps that hold waiting updates", %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/ops/phase173/health?scenario=failed")
       row = lv |> element(@fixture_row) |> render() |> LazyHTML.from_fragment()
 
-      dts = LazyHTML.query(row, ".ops-signal-counts dt")
-      assert Enum.count(dts) == 2
+      steps = LazyHTML.query(row, ".ops-progress__step")
+      assert Enum.count(steps) == 3
 
-      for dt <- dts do
-        assert dt |> LazyHTML.query("[data-sync-status]") |> Enum.count() == 1
-      end
-
-      # One status icon in every dt: the mandatory closeout-attestation case compares these counts.
-      assert row |> LazyHTML.query(".ops-signal-counts dt svg") |> Enum.count() == Enum.count(dts)
-
-      counts =
+      labels =
         row
-        |> LazyHTML.query(".ops-signal-counts dd")
-        |> Enum.map(&String.trim(LazyHTML.text(&1)))
+        |> LazyHTML.query(".ops-progress__label")
+        |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim()))
 
-      assert counts == ["1", "1"]
+      assert labels == ["Queue", "Meilisearch", "Last succeeded"]
+
+      # Each step that holds failed work carries its count as plain words, and the queue's own
+      # discarded job is counted on the queue step.
+      step_details = details(row)
+      assert step_details["queue"] == "1 failed"
+      assert step_details["meilisearch"] == "1 failed"
+      assert has_element?(lv, "#{@fixture_row} [data-step='queue'][data-tone='failed']")
+      assert has_element?(lv, "#{@fixture_row} [data-step='meilisearch'][data-tone='failed']")
+
+      # No step spells a status word: the four status words stay in the header and the verdict.
+      assert Enum.empty?(LazyHTML.query(row, ".ops-progress [data-sync-status]"))
     end
 
-    test "the data-tone wrappers that the closeout cases read survive", %{conn: conn} do
-      {:ok, lv, _html} = live(conn, ~p"/ops/phase173/health?scenario=failed")
-      assert has_element?(lv, "#{@fixture_row} .ops-signal-counts [data-tone='error']", "Failed")
-      refute has_element?(lv, "#{@fixture_row} .ops-signal-counts [data-tone='retrying']")
+    test "a step's marker is filled once updates have reached it and hollow until then", %{
+      conn: conn
+    } do
+      {:ok, lv, _html} = live(conn, ~p"/ops/phase173/health?scenario=healthy")
+      row = lv |> element(@fixture_row) |> render() |> LazyHTML.from_fragment()
 
+      markers =
+        for step <- LazyHTML.query(row, ".ops-progress__step") do
+          marker =
+            step
+            |> LazyHTML.query("svg")
+            |> LazyHTML.attribute("data-marker")
+            |> List.wrap()
+            |> List.first()
+
+          reached =
+            step |> LazyHTML.attribute("data-reached") |> List.wrap() |> List.first()
+
+          {reached, marker}
+        end
+
+      # Every step was observed, so every marker is filled and every segment is solid.
+      assert markers == [{"true", "filled"}, {"true", "filled"}, {"true", "filled"}]
+      refute LazyHTML.to_html(row) =~ ~s(data-reached="false")
+
+      {:ok, lv, _html} = live(conn, ~p"/ops/phase173/health?scenario=queue-unused")
+      unused = lv |> element(@fixture_row) |> render() |> LazyHTML.from_fragment()
+
+      # The manual row never uses a queue: its Queue step is hollow, says so in words, and the
+      # segment into Meilisearch is still solid because updates reach Meilisearch directly.
+      [queue_step] = LazyHTML.query(unused, "[data-step='queue']") |> Enum.to_list()
+      assert LazyHTML.attribute(queue_step, "data-reached") == ["false"]
+
+      assert queue_step |> LazyHTML.query("svg") |> LazyHTML.attribute("data-marker") ==
+               ["hollow"]
+
+      assert queue_step
+             |> LazyHTML.query(".ops-progress__detail")
+             |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim())) == ["Queue not used"]
+
+      assert unused
+             |> LazyHTML.query("[data-step='meilisearch']")
+             |> LazyHTML.attribute("data-reached") == ["true"]
+    end
+
+    test "the status color follows the row, not each count", %{conn: conn} do
+      # A backend failure with a quiet queue: only the Meilisearch step is colored.
+      {:ok, lv, _html} = live(conn, ~p"/ops/phase173/health?scenario=backend-failed")
+
+      assert has_element?(lv, "#{@fixture_row} [data-step='meilisearch'][data-tone='failed']")
+      refute has_element?(lv, "#{@fixture_row} [data-step='queue'][data-tone]")
+
+      # A retry in the queue with a quiet backend: only the Queue step is colored.
       {:ok, lv, _html} = live(conn, ~p"/ops/phase173/health?scenario=retrying")
 
-      assert has_element?(
-               lv,
-               "#{@fixture_row} .ops-signal-counts [data-tone='retrying']",
-               "Retrying"
-             )
-
-      refute has_element?(lv, "#{@fixture_row} .ops-signal-counts [data-tone='error']")
+      assert has_element?(lv, "#{@fixture_row} [data-step='queue'][data-tone='retrying']")
+      refute has_element?(lv, "#{@fixture_row} [data-step='meilisearch'][data-tone]")
     end
 
     test "no badge ever spells a status word", %{conn: conn} do
@@ -261,17 +324,18 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
       end
     end
 
-    test "each row shows its two evidence groups, and the healthy row keeps both last successes",
+    test "each row has one progress line, and the healthy row keeps its most recent success",
          %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/ops/phase173/health?scenario=healthy")
       healthy = row_html(lv, "Phase173FixtureSchema")
       fragment = LazyHTML.from_fragment(healthy)
 
-      assert fragment |> LazyHTML.query(".ops-signal-group") |> Enum.count() == 2
+      assert fragment |> LazyHTML.query("[data-testid='posture-progress']") |> Enum.count() == 1
+      assert fragment |> LazyHTML.query(".ops-progress__step") |> Enum.count() == 3
 
       assert fragment
-             |> LazyHTML.query(".ops-signal-success time[datetime]")
-             |> Enum.count() == 2
+             |> LazyHTML.query("[data-step='last-succeeded'] time[datetime]")
+             |> Enum.count() == 1
     end
 
     test "each exact time in a row has one copy control", %{conn: conn} do
@@ -376,8 +440,8 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
       html = lv |> element(@fixture_row) |> render()
       assert "Not observed" in condition_words(html)
 
-      # The row header says Not observed instead of a status, and the queue group, the source
-      # that was not observed, never says Clear. The backend was observed and is empty.
+      # The row header says Not observed instead of a status, and the queue step, the source that
+      # was not observed, never says Clear. The backend was observed and is empty.
       refute has_element?(
                lv,
                "#{@fixture_row} .ops-schema-signal-card__badges [data-sync-status]"
@@ -385,10 +449,15 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
 
       assert has_element?(lv, "#{@fixture_row} .ops-schema-signal-card__badges .ops-condition")
 
-      refute has_element?(
+      refute has_element?(lv, "#{@fixture_row} .ops-progress [data-sync-status]")
+
+      assert has_element?(
                lv,
-               "#{@fixture_row} [aria-label^='Queue job signals'] [data-sync-status]"
+               "#{@fixture_row} [data-step='queue'] .ops-condition",
+               "Not observed"
              )
+
+      assert has_element?(lv, "#{@fixture_row} [data-step='queue'][data-reached='false']")
 
       refute has_element?(lv, ".ops-verdict [data-sync-status]")
       assert has_element?(lv, ".ops-verdict[data-verdict-kind='warning']")
@@ -1170,6 +1239,23 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
 
   defp row_html(lv, short_name) do
     lv |> element("[id='posture-ScrypathOps.#{short_name}']") |> render()
+  end
+
+  # Each progress step's own detail text, keyed by step; a step with nothing to say is absent.
+  defp details(row) do
+    row
+    |> LazyHTML.query(".ops-progress__step")
+    |> Map.new(fn step ->
+      step_name = step |> LazyHTML.attribute("data-step") |> List.wrap() |> List.first()
+
+      detail =
+        step
+        |> LazyHTML.query(".ops-progress__detail")
+        |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim()))
+        |> List.first()
+
+      {step_name, detail}
+    end)
   end
 
   # The status word in a row's own header (not the source groups below it).

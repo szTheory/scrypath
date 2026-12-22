@@ -110,6 +110,9 @@ defmodule ScrypathOpsWeb.HelpLive do
           <p>
             Search health shows failures and pending work by schema. Inspect the error before retrying. A queued retry is a new operation; follow its status to check completion. No failures in the available history does not prove the index is current.
           </p>
+          <p>
+            Each schema's row carries one progress line through Queue, Meilisearch and Last succeeded. A filled marker means updates have reached that step and a hollow one means they have not; a solid line means they reached the next step. A step that holds waiting updates shows their count and takes the row's status color.
+          </p>
           <section
             id="recovery"
             class="ops-help-subtopic"

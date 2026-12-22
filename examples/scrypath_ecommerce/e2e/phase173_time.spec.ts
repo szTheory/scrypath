@@ -67,10 +67,10 @@ for (const entry of entries) {
     await visit(page, entry, "failed");
     await expect(page.getByTestId("posture-row").first()).toContainText("No completed task in available history");
     await visit(page, entry, "invalid-time");
-    await expect(page.getByText("Completion time unavailable", { exact: true })).toHaveCount(2);
+    await expect(page.getByText("Completion time unavailable", { exact: true })).toHaveCount(1);
     await expect(page.getByTestId("posture-row").locator("[data-ops-timestamp-copy]")).toHaveCount(0);
     await visit(page, entry, "queue-unused");
-    await expect(page.getByRole("region", { name: /Queue job signals/ })).toContainText("Queue not used");
+    await expect(page.locator("[data-step='queue']")).toContainText("Queue not used");
     for (const scenario of ["unknown", "unavailable"]) {
       await visit(page, entry, scenario);
       await expect(page.getByTestId("posture-row").first()).toContainText("No successful observation recorded.");

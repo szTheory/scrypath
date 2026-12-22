@@ -65,22 +65,26 @@ test("active, backend-failed, retrying and completed observations have distinct 
     const row = page.getByTestId("posture-row").first();
     await expect(row).toContainText("Schema module");
     await expect(row).toContainText("Meilisearch index");
-    const backend = row.getByRole("region", {name: /Backend task signals/});
-    const queue = row.getByRole("region", {name: /Queue job signals/});
+    await expect(row.locator(".ops-progress__step")).toHaveCount(3);
+    const queue = row.locator("[data-step='queue']");
+    const backend = row.locator("[data-step='meilisearch']");
     if (scenario === "processing") {
-      await expect(backend).toContainText("Pending");
-      await expect(backend).not.toContainText("No pending or failed tasks.");
-      await expect(queue).toContainText("Pending");
-      await expect(row.locator("[data-tone=error]")).toHaveCount(0);
+      await expect(backend.locator(".ops-progress__detail")).toContainText("pending");
+      await expect(queue.locator(".ops-progress__detail")).toContainText("pending");
+      await expect(row.locator("[data-tone='failed']")).toHaveCount(0);
     } else if (scenario === "backend-failed") {
-      await expect(backend.locator("[data-tone=error]")).toContainText("Failed");
-      await expect(queue.locator("[data-tone=error]")).toHaveCount(0);
+      await expect(backend).toHaveAttribute("data-tone", "failed");
+      await expect(backend).toContainText("1 failed");
+      await expect(queue).not.toHaveAttribute("data-tone", /.+/);
       await expect(row.getByRole("link", {name: /Review failed sync work/})).toBeVisible();
     } else if (scenario === "retrying") {
-      await expect(queue.locator("[data-tone=retrying]")).toContainText("Retrying");
+      await expect(queue).toHaveAttribute("data-tone", "retrying");
+      await expect(queue).toContainText("1 retrying");
     } else {
-      await expect(backend).toContainText("No pending or failed tasks.");
-      await expect(row.locator("[data-tone=error], [data-tone=warning]")).toHaveCount(0);
+      // Nothing is waiting: no step carries a count or the row's status color.
+      await expect(queue.locator(".ops-progress__detail")).toHaveCount(0);
+      await expect(backend.locator(".ops-progress__detail")).toHaveCount(0);
+      await expect(row.locator("[data-tone]")).toHaveCount(0);
     }
   }
 });

@@ -132,9 +132,16 @@ test("health stages align, icons are consistent, refresh is singular and setting
     await page.getByRole("button",{name:`Use ${theme} theme`,exact:true}).click();
     for (const width of [1440,768,390]) {
       await page.setViewportSize({width,height:900});
-      const times=await row.locator(".ops-signal-success").evaluateAll(els=>els.map(el=>el.getBoundingClientRect().y));
-      if(width>=768) expect(Math.abs(times[0]-times[1])).toBeLessThan(2);
-      expect(await row.locator(".ops-signal-counts dt").count()).toBe(await row.locator(".ops-signal-counts dt svg").count());
+      // The three step markers share one row at wide widths and one column on a phone.
+      const markers=await row.locator(".ops-progress__marker").evaluateAll(els=>els.map(el=>{
+        const box=el.getBoundingClientRect(); return {x:box.x,y:box.y};
+      }));
+      expect(markers).toHaveLength(3);
+      if(width>=640) expect(new Set(markers.map(marker=>Math.round(marker.y))).size).toBe(1);
+      else expect(new Set(markers.map(marker=>Math.round(marker.x))).size).toBe(1);
+      // Every step's only svg is its own marker: no count carries an icon.
+      expect(await row.locator(".ops-progress__step svg").count()).toBe(3);
+      expect(await row.locator(".ops-progress__step svg:not([data-marker])").count()).toBe(0);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       await page.screenshot({path:`${artifacts}/health-${theme}-${width}.png`,fullPage:true});
     }
