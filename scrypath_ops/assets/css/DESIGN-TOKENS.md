@@ -321,10 +321,12 @@ box-shadow ring is, and double-drawing outline + ring reads as muddy.
 Inside `.ops-table-scroll` the same ring is drawn inward (`outline-offset: -2px`), so the
 scroller's overflow cannot cut it; the contrast manifest binds that selector and offset.
 
-**Header height and scroll padding.** `--ops-header-h` is the sticky header's height: 4rem, and 7rem
-at 640px and below where the header wraps to two rows. `html:has(.ops-shell)` sets
-`scroll-padding-top: calc(var(--ops-header-h) + 1rem)`, so a focused or anchored element is scrolled
-below the header, never under it. The rule is scoped by `:has(.ops-shell)` so it never reaches a host
+**Phone bar height and scroll padding.** The shell has one top bar, and it exists only on a phone:
+`.ops-header` holds the navigation trigger, the brand and the command hint in one row. On a wide
+screen there is no top bar — the sidebar carries the brand, the command hint and the preferences —
+so the content starts at the page title. `--ops-header-h` is the phone bar's height, 4rem;
+`html:has(.ops-shell)` sets `scroll-padding-top: calc(var(--ops-header-h) + 1rem)` below 1024px and
+the plain `1rem` from 1024px. The rule is scoped by `:has(.ops-shell)` so it never reaches a host
 page. `ui-tokens.test.mjs` ("live scroll padding clears the sticky header") enforces it.
 
 ## Buttons, row actions, selection and overlays — Phase 187
@@ -351,16 +353,24 @@ page. `ui-tokens.test.mjs` ("live scroll padding clears the sticky header") enfo
 
 ## Shell chrome — Phase 135
 
-Shell chrome is the shared operator frame: `.ops-header`, `.ops-shell`, `.ops-wordmark`,
+Shell chrome is the shared operator frame: `.ops-sidebar` (and its `.ops-sidebar__command` and
+`.ops-sidebar__preferences`), the phone bar `.ops-header`, `.ops-shell`, `.ops-wordmark`,
 `.ops-nav-list`, `.ops-nav-item-active`, `.ops-theme-toggle*`, `.ops-cmdk__panel`, and
 `.ops-flash`. Phase 173 sets a flat warm-neutral light floor and neutral dark floor; this
 supersedes the earlier shell wash and separate sliding pill treatments. Explicit and System
 appearance share the same shell tokens, while selected preference remains independent from
 the effective OS appearance.
 
+The two operator preferences that are not navigation — the Times control and the theme toggle —
+live at the foot of navigation: `.ops-sidebar__preferences` on a wide screen and
+`.ops-mobile-nav__preferences` in the drawer on a phone. Each location renders its own controls
+with its own ids (`theme-toggle` in the sidebar, `theme-toggle-drawer` in the drawer; the time
+select is labelled by its own `*-time-label`), so no id repeats and each toggle keeps one selected
+button.
+
 | Selector | Contract |
 | --- | --- |
-| `.ops-header` | In dark, composes `--shadow-ops-surface` with `--shadow-ops-panel-dark` plus a 14% base-content divider so the header reads as a seated operator surface. Light keeps the base `--shadow-ops-surface` lift. |
+| `.ops-header` | The phone bar only (`lg:hidden`): navigation trigger, brand and command hint in one row. In dark, composes `--shadow-ops-surface` with `--shadow-ops-panel-dark` plus a 14% base-content divider so the bar reads as a seated operator surface. Light keeps the base `--shadow-ops-surface` lift. |
 | `.ops-shell` | Flat `background-color: var(--ops-bg)` with `background-image: none` in light, dark, System, and responsive modes. Keep functional scroll-edge cues; do not add a decorative wash. |
 | `.ops-wordmark` | Displays the canonical horizontal Scrypath wordmark. Light and inverse SVG assets switch with explicit and system theme; the files are byte-identical copies of the brand lockups under frozen names; keep the artwork unfiltered. The lockup is 136px wide (`width: 8.5rem`, `flex: none`, `height: auto`), so at least 28.8px tall. |
 | `.ops-nav-item-active` | Selected fill is `--ops-selection` (Selected Page, Selected Night) with Plum or Orchid text at 600 weight; no one-sided bar and no dark glow. |
@@ -452,7 +462,7 @@ this list, so adding a glyph is an edit to the list and a design decision, not a
 
 | Token | Value | Consumer |
 | --- | ---: | --- |
-| `--z-index-ops-header` | 30 | sticky `.ops-header` |
+| `--z-index-ops-header` | 30 | sticky phone bar `.ops-header` |
 | `--z-index-ops-sidebar` | 35 | fixed `.ops-sidebar` |
 | `--z-index-ops-skip-link` | 50 | keyboard skip link |
 | `--z-index-ops-flash` | 60 | live notification region |

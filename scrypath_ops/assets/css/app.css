@@ -341,12 +341,20 @@
     backdrop-filter: blur(16px);
   }
 
-  /* The sticky header's height is one variable (4rem; 7rem at 640px and below, where it wraps to
-     two rows), and the page scrolls a focused element 1rem below it so it is never hidden behind
-     it. Scoped to a page that has the ops shell, so it never leaks into a host page. */
+  /* The phone bar is the shell's only top bar, and its height is one variable, so the page
+     scrolls a focused element 1rem below it and never hides one behind it. A wide screen has no
+     top bar (the sidebar carries the brand, the command hint and the preferences), so its scroll
+     padding is the plain 1rem. Scoped to a page that has the ops shell, so it never leaks into a
+     host page. */
   html:has(.ops-shell) {
     --ops-header-h: 4rem;
     scroll-padding-top: calc(var(--ops-header-h) + 1rem);
+  }
+
+  @media (min-width: 1024px) {
+    html:has(.ops-shell) {
+      scroll-padding-top: 1rem;
+    }
   }
 
   .ops-header__inner {
@@ -356,23 +364,12 @@
     gap: var(--spacing-ops-4);
   }
 
+  /* The phone bar holds the navigation trigger, the brand and the command hint in one row; the
+     preferences live in the drawer. */
   @media (max-width: 640px) {
-    html:has(.ops-shell) {
-      --ops-header-h: 7rem;
-    }
-
     .ops-header__inner {
-      display: grid;
-      grid-template-areas: "brand brand" "action theme";
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      justify-content: normal;
       gap: var(--spacing-ops-2) var(--spacing-ops-4);
     }
-
-    .ops-header__inner > :first-child { grid-area: brand; }
-    .ops-header__inner > :nth-child(2) { grid-area: action; min-width: 0; }
-    .ops-header__inner > :nth-child(3) { grid-area: theme; justify-self: end; }
 
     .ops-header .ops-command-hint {
       width: 100%;
@@ -402,6 +399,34 @@
 
   .ops-sidebar__brand {
     padding: var(--spacing-ops-4) var(--spacing-ops-4) var(--spacing-ops-3);
+  }
+
+  .ops-sidebar__command {
+    padding: 0 var(--spacing-ops-4) var(--spacing-ops-3);
+  }
+
+  .ops-sidebar__command .ops-command-hint {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  /* The two preferences the shell owns: how times read and the theme. They sit at the foot of the
+     sidebar, and at the foot of the drawer on a phone, so the shell needs no separate top bar. */
+  .ops-sidebar__preferences,
+  .ops-mobile-nav__preferences {
+    margin-top: auto;
+    border-top: 1px solid color-mix(in oklch, var(--color-base-content) 10%, transparent);
+    padding: var(--spacing-ops-4);
+  }
+
+  .ops-preferences {
+    display: grid;
+    gap: var(--spacing-ops-3);
+    justify-items: start;
+  }
+
+  .ops-preferences .ops-theme-toggle {
+    max-width: 100%;
   }
 
   .ops-command-hint {
@@ -450,12 +475,22 @@
 
   @media (max-width: 360px) {
     .ops-header .ops-command-hint {
+      position: relative;
       width: var(--control-h-lg);
       min-height: var(--control-h-lg);
       padding: 0;
     }
 
-    .ops-header .ops-command-hint > span { display: none; }
+    /* The label is visually hidden but stays in the accessibility tree, so the icon-only button
+       keeps the name "Go to…" (axe button-name, and the name still holds the visible text). */
+    .ops-header .ops-command-hint > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
 
     .ops-header .ops-command-hint__icon { display: block; }
   }
@@ -1640,7 +1675,7 @@
 
   .ops-progress__text {
     display: grid;
-    gap: 0.125rem;
+    gap: var(--spacing-ops-1);
     min-width: 0;
   }
 
@@ -2275,7 +2310,6 @@
   }
   @media (max-width: 639px) {
     .ops-header__inner { gap: .5rem; }
-    .ops-time-preference > span { display: none; }
     .ops-search-form { padding: 0 0 1.25rem; }
   }
 }

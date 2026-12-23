@@ -195,7 +195,7 @@ type OverlayFacts = {
 };
 
 type P187Api = {
-  collect: () => Facts;
+  collect: () => Promise<Facts>;
   tokens: (scope?: string) => Record<string, string>;
   overlayFacts: (rootSelector: string, itemSelector: string, activeSelector: string) => OverlayFacts | null;
   scrim: (selector: string) => ScrimFacts | null;
@@ -374,9 +374,15 @@ function installP187(): void {
     ".ops-notice-surface--error",
     ".ops-flash--error",
     ".text-error",
-    ".ops-metric__value--error"
+    ".ops-metric__value--error",
+    ".ops-progress__step[data-tone='failed']"
   ];
-  const RETRYING_AREAS = ["[data-sync-status='retrying']", ".ops-notice-surface--warning", ".ops-metric__value--warning"];
+  const RETRYING_AREAS = [
+    "[data-sync-status='retrying']",
+    ".ops-notice-surface--warning",
+    ".ops-metric__value--warning",
+    ".ops-progress__step[data-tone='retrying']"
+  ];
   const CLEAR_AREAS = ["[data-sync-status='clear']"];
 
   const CONTROL = "button, input:not([type=hidden]), select, textarea, .btn, summary, [role=button]";
@@ -387,7 +393,19 @@ function installP187(): void {
 
   const sideKey = ["top", "right", "bottom", "left"] as const;
 
-  const collect = (): Facts => {
+  // The selected fill and the start rule both transition: force the style change to land, let
+  // every finite transition finish, then read the resting state.
+  const settleSelection = async (el: Element): Promise<void> => {
+    void getComputedStyle(el).backgroundColor;
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined))
+    );
+  };
+
+  const collect = async (): Promise<Facts> => {
     const tk = tokens();
     const lightTokens = tokens("light");
     const effective = document.documentElement.getAttribute("data-theme-effective") ?? "";
@@ -471,6 +489,10 @@ function installP187(): void {
             } else if (side === "left") {
               // The rule sits on the notice itself, or on the toast's inner alert.
               allowed = el.closest(areaFor(name).join(",")) !== null;
+            } else {
+              // A notice and a toast paint their whole 1px border in their kind's color (E-17);
+              // any other element may take a status color only on its start rule.
+              allowed = el.matches(".ops-notice-surface, .ops-flash > .alert");
             }
             record(`border-${side}`, allowed);
           }
@@ -628,12 +650,24 @@ function installP187(): void {
     for (const el of Array.from(document.querySelectorAll(SIGNATURE.join(","))).filter(visible)) {
       const cs = getComputedStyle(el);
       const rect = rectOf(el);
+      // Snapshot the selected state now: `cs` is live, so a later read would see the value the
+      // restore transition starts from, not the selected one.
+      const selected = {
+        width: parseFloat(cs.borderInlineStartWidth),
+        topWidth: parseFloat(cs.borderTopWidth),
+        style: cs.borderInlineStartStyle,
+        color: canon(cs.borderInlineStartColor),
+        textColor: canon(cs.color),
+        weight: cs.fontWeight,
+        bg: canon(cs.backgroundColor)
+      };
       let rectUnselected: number[] | null = null;
       let widthUnselected: number | null = null;
       let bgUnselected: string | null = null;
       // A checked schema option cannot be unselected without changing the form, so only its line is read.
       if (!el.matches(".ops-schema-picker__option")) {
         const restore = unselect(el);
+        await settleSelection(el);
         rectUnselected = rectOf(el);
         widthUnselected = parseFloat(getComputedStyle(el).borderInlineStartWidth);
         bgUnselected = canon(getComputedStyle(el).backgroundColor);
@@ -641,16 +675,10 @@ function installP187(): void {
       }
       signature.push({
         path: pathOf(el),
-        width: parseFloat(cs.borderInlineStartWidth),
-        topWidth: parseFloat(cs.borderTopWidth),
-        style: cs.borderInlineStartStyle,
-        color: canon(cs.borderInlineStartColor),
+        ...selected,
         rect,
         rectUnselected,
         widthUnselected,
-        textColor: canon(cs.color),
-        weight: cs.fontWeight,
-        bg: canon(cs.backgroundColor),
         bgUnselected
       });
     }
@@ -1442,8 +1470,14 @@ test.describe("ops re-skin contract", () => {
           if (el.bgUnselected !== null && el.bg === el.bgUnselected)
             problems.push(`${where}: ${el.path} selected and unselected fills are equal`);
         }
-        // The header's theme toggle always has one pressed button.
-        if (!screen.startsWith("state:") && !facts.signature.some((e) => e.path.includes("ops-theme-toggle__button")))
+        // The shell's theme toggle always has one pressed button. On a phone it lives in the
+        // navigation drawer, which the drawer state below opens; the screens themselves show it
+        // closed.
+        if (
+          !screen.startsWith("state:") &&
+          viewport === "desktop" &&
+          !facts.signature.some((e) => e.path.includes("ops-theme-toggle__button"))
+        )
           problems.push(`${where}: no selected theme toggle button was found`);
         // The sidebar shows the current page from 1024 px up.
         if (viewport === "desktop" && !screen.startsWith("state:") && !screen.includes("all statuses")) {
@@ -1813,13 +1847,15 @@ test.describe("ops re-skin contract", () => {
             });
             if (!info || seen.has(info.key)) break;
             seen.add(info.key);
-            if (!info.inMain) continue; // the skip link, header and sidebar controls are excluded
+            if (!info.inMain) continue; // the skip link, bar and sidebar controls are excluded
             measured += 1;
-            if (info.top < 64 - 0.5)
-              problems.push(`${screen.name} (${viewport}): ${info.label} is ${info.top.toFixed(1)}px from the top, under 64px`);
+            // A phone has a sticky bar; a wide screen has none, so the floor is the plain 1rem.
+            const floor = Math.max(16, info.headerBottom);
+            if (info.top < floor - 0.5)
+              problems.push(`${screen.name} (${viewport}): ${info.label} is ${info.top.toFixed(1)}px from the top, under ${floor.toFixed(1)}px`);
             if (info.top < info.headerBottom - 0.5)
               problems.push(
-                `${screen.name} (${viewport}): ${info.label} top ${info.top.toFixed(1)}px is under the sticky header (bottom ${info.headerBottom.toFixed(1)}px)`
+                `${screen.name} (${viewport}): ${info.label} top ${info.top.toFixed(1)}px is under the sticky bar (bottom ${info.headerBottom.toFixed(1)}px)`
               );
           }
         }

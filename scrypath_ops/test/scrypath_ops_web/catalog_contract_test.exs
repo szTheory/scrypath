@@ -102,8 +102,10 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
     {ScrypathOpsWeb.Layouts, :brand_mark} => @shell_helper,
     {ScrypathOpsWeb.Layouts, :flash_group} => @shell_helper,
     {ScrypathOpsWeb.Layouts, :ops_mobile_nav} => @shell_helper,
+    {ScrypathOpsWeb.Layouts, :ops_preferences} => @shell_helper,
     {ScrypathOpsWeb.Layouts, :ops_primary_nav} => @shell_helper,
     {ScrypathOpsWeb.Layouts, :ops_sidebar} => @shell_helper,
+    {ScrypathOpsWeb.Layouts, :theme_toggle} => @shell_helper,
     ScrypathOpsWeb.ControlRoomLive =>
       "Control room deferred (Phase 197 CONTEXT, Deferred Ideas): Phase 198 or v1.51",
     ScrypathOpsWeb.SearchLive => @search_deferred,

@@ -38,7 +38,13 @@ for (const [name, url] of [["mounted", "/admin/search/phase173/health"], ["stand
       await page.locator("#ops-client-toast").getByRole("button", {name: "Close notification"}).click();
       await expect(stamp).toBeFocused();
       const select = page.getByRole("combobox", {name: "Show times in"});
+      if (width < 1024) {
+        // The time control lives in the navigation drawer on a phone.
+        await page.getByRole("button", {name: "Open navigation"}).click();
+        await expect(page.locator("#ops-mobile-nav")).toBeVisible();
+      }
       expect(await select.evaluate(el => parseFloat(getComputedStyle(el).paddingRight))).toBeGreaterThanOrEqual(32);
+      if (width < 1024) await page.keyboard.press("Escape");
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
   });

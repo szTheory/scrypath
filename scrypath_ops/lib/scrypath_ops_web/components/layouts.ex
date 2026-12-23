@@ -61,9 +61,9 @@ defmodule ScrypathOpsWeb.Layouts do
       <.ops_mobile_nav mount_path={@mount_path} page_title={@page_title} />
 
       <div class="ops-shell-content">
-        <header class="ops-header px-4 py-2 sm:px-6 lg:px-8">
+        <header class="ops-header px-4 py-2 sm:px-6 lg:hidden">
           <div class="ops-header__inner">
-            <div class="flex min-w-0 items-center gap-3 lg:hidden">
+            <div class="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 class="ops-nav-trigger"
@@ -84,24 +84,8 @@ defmodule ScrypathOpsWeb.Layouts do
               </.link>
             </div>
 
-            <div class="min-w-0 flex-1 xl:flex-none">
+            <div class="min-w-0">
               <.ops_command_hint />
-            </div>
-
-            <div class="flex shrink-0 items-center gap-3">
-              <label class="ops-time-preference">
-                <span class="ops-time-preference__label" aria-hidden="true">Times</span>
-                <span id="ops-time-preference-label" class="sr-only">Show times in</span>
-                <select
-                  class="ops-form-control"
-                  aria-labelledby="ops-time-preference-label"
-                  data-ops-time-zone
-                >
-                  <option value="utc">UTC</option>
-                  <option value="local">Local</option>
-                </select>
-              </label>
-              <.theme_toggle />
             </div>
           </div>
         </header>
@@ -179,7 +163,15 @@ defmodule ScrypathOpsWeb.Layouts do
         </.link>
       </div>
 
+      <div class="ops-sidebar__command">
+        <.ops_command_hint />
+      </div>
+
       <.ops_primary_nav mount_path={@mount_path} page_title={@page_title} />
+
+      <div class="ops-sidebar__preferences">
+        <.ops_preferences id_prefix="ops-preferences" theme_id="theme-toggle" />
+      </div>
     </aside>
     """
   end
@@ -222,7 +214,37 @@ defmodule ScrypathOpsWeb.Layouts do
         </div>
 
         <.ops_primary_nav mount_path={@mount_path} page_title={@page_title} />
+
+        <div class="ops-mobile-nav__preferences">
+          <.ops_preferences id_prefix="ops-mobile-preferences" theme_id="theme-toggle-drawer" />
+        </div>
       </aside>
+    </div>
+    """
+  end
+
+  attr(:id_prefix, :string, required: true, doc: "Prefix for the preference controls' ids.")
+  attr(:theme_id, :string, required: true, doc: "Id of the theme control in this block.")
+
+  # The two operator preferences that are not navigation: how times read, and the theme. They live
+  # in the sidebar on a wide screen and in the navigation drawer on a phone, so the shell needs no
+  # separate top bar for them.
+  defp ops_preferences(assigns) do
+    ~H"""
+    <div class="ops-preferences">
+      <label class="ops-time-preference">
+        <span class="ops-time-preference__label" aria-hidden="true">Times</span>
+        <span id={"#{@id_prefix}-time-label"} class="sr-only">Show times in</span>
+        <select
+          class="ops-form-control"
+          aria-labelledby={"#{@id_prefix}-time-label"}
+          data-ops-time-zone
+        >
+          <option value="utc">UTC</option>
+          <option value="local">Local</option>
+        </select>
+      </label>
+      <.theme_toggle id={@theme_id} />
     </div>
     """
   end
@@ -395,10 +417,12 @@ defmodule ScrypathOpsWeb.Layouts do
 
   See <head> in root.html.heex which applies the theme before page load.
   """
+  attr(:id, :string, default: "theme-toggle", doc: "Id of the control group in this location.")
+
   def theme_toggle(assigns) do
     ~H"""
     <div
-      id="theme-toggle"
+      id={@id}
       class="ops-theme-toggle card relative flex flex-row items-center border border-base-300 bg-base-300 rounded-full"
       role="group"
       aria-label="Theme preference"
