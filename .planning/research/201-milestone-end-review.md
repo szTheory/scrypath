@@ -2,13 +2,17 @@
 
 Status: waiting for the maintainer's look and feedback. No audit, complete or cleanup has run.
 
+## Fixed during the review (2026-12-22)
+
+The review's UI fixes merged as PRs #229 to #235 (storybook title, recovery areas, flow steps and copy, catalog speed, laptop frames, selection fill, Search health copy and layout). The last one, Search health's progress line, merged as PR #236: a row says one status word and draws one progress line through Queue, Meilisearch and Last succeeded, with plain counts on the steps that hold waiting updates and no count where nothing waits. The per-source groups and the row's sync-mode label are gone; the Help sync section explains how to read the line. Look again at Search health (light and dark, desktop and 390 px) and the JOB-03 flow in the storybook. Rendered evidence: `examples/scrypath_ecommerce/ui-review-artifacts/progress-line/`.
+
 ## What UI changed in this milestone
 
 Phases 200 and 201 changed no UI. Phase 199.1 changed the promotion advice on Sync and index and on Help; Phase 199 changed the guide path and the operator copy that the walk found wrong. Phase 201 added the Testing your app guide and four documentation fixes (docs only) and published 0.4.2.
 
 ## Where to look
 
-- Preview (mounted behavior): http://127.0.0.1:4002, refreshed to current `main`, data preserved (19 products, 3 tenants, 8 categories, 21 variants, 10 oban_jobs, 3 saved searches, 3 migrations).
+- Preview (mounted behavior): http://127.0.0.1:4002, rebuilt from merged `main` on 2026-12-22, data preserved (19 products, 3 tenants, 8 categories, 21 variants, 10 oban_jobs, 3 saved searches, 3 migrations).
 - Storybook (looks, static renders of the real components over fixture data): http://127.0.0.1:4013/storybook/welcome. It runs on 4013 by the maintainer's earlier decision; the 4003 listener check printed nothing this time, so moving back to 4003 is possible when you want it (steps in `.planning/UI-PREVIEW.json`, `storybook.deviation.move_back`).
 - Preflight: `npm run ui:preflight` from the mounted checkout's `examples/scrypath_ecommerce` is green.
 
