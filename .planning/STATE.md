@@ -5,10 +5,10 @@ milestone_name: Adopter-ready
 current_phase: 201
 current_phase_name: Testing guide
 status: awaiting milestone-end review
-stopped_at: Phase 201 complete and verified; 0.4.2 published; awaiting milestone-end review (no audit, complete or cleanup has run)
-last_updated: "2026-12-09T23:12:40.346Z"
-last_activity: 2026-12-09
-last_activity_desc: Phase 200 complete, transitioned to Phase 201
+stopped_at: Milestone-end review fixes shipped (PR #236 merged); awaiting the maintainer's look at the preview and storybook before the audit, complete and cleanup
+last_updated: "2026-12-22T00:00:00.000Z"
+last_activity: 2026-12-22
+last_activity_desc: Search health progress line merged; milestone-end review waiting on the maintainer
 state_head: a0052d9272e61893ec444fd50768e17036e84f16
 progress:
   total_phases: 4
@@ -32,7 +32,7 @@ See [PROJECT](PROJECT.md), updated 2026-11-25.
 Phase: 201 — Testing guide
 Plan: 201-02 executed (both plans of the phase done); phase verified passed
 Status: awaiting milestone-end review
-Last activity: 2026-12-10 — 0.4.2 published and verified, rerun recorded, stopped at the milestone-end review
+Last activity: 2026-12-22 — Search health's progress line merged (PR #236); the milestone-end review waits on the maintainer
 
 Progress: [██████████] 100%
 
@@ -120,6 +120,7 @@ Full decision log lives in PROJECT.md, [V1.46-PREP.md](research/brand-and-catalo
 - [Phase 199]: 199-05: FLOW-01 to FLOW-04 stay unchecked in REQUIREMENTS.md as standing rules for every phase; the FLOW-04 milestone-end review comes after Phase 201
 - [Phase 199]: 199-05: hexdocs.pm now redirects, so check HexDocs pages with curl -L; the HexDocs step of verify.release_publish cannot fail (finding N25, not fixed)
 - [Phase 199]: 199-05: the mounted lane is marginal against its 900 s budget; recommended 1200 s for that job in the next CI change (CI ledger finding 37), not applied
+- [Milestone-end review]: A Search health row says one status word and draws one progress line through Queue, Meilisearch and Last succeeded; counts are plain text on the steps that hold waiting updates and a step with nothing waiting has none. `ops_slash_bar` is the marker primitive (filled or hollow, never a status shape). The per-source groups and the row's sync-mode label are gone; the Help sync section and `DESIGN-TOKENS.md` explain the line
 
 ### Pending Todos
 
@@ -161,15 +162,15 @@ Four v1.49 verification overrides were chosen by the maintainer on 2026-11-25 (1
 
 ## Session Continuity
 
-Last session: 2026-12-01T18:12:19.100Z
-Stopped at: Phase 200 complete, ready to plan Phase 201
+Last session: 2026-12-22
+Stopped at: resumed from the pause handoff, finished the Search health progress line, merged it, and stopped at the milestone-end review again
 
-Acting next: the maintainer looks at the preview (http://127.0.0.1:4002) and storybook (http://127.0.0.1:4013/storybook/welcome) per .planning/research/201-milestone-end-review.md, revokes the walker token, and says whether to cut a quick 0.4.3 docs release for the config/test.exs versus config/runtime.exs stub friction (N-1) or fold it into the next milestone. Then: milestone audit, complete, cleanup. Open scope items: N15, N31, N32.
+Acting next: the maintainer looks at the preview (http://127.0.0.1:4002, rebuilt from merged main) and storybook (http://127.0.0.1:4013/storybook/welcome) per .planning/research/201-milestone-end-review.md, revokes the walker token, and says whether to cut a quick 0.4.3 docs release for the config/test.exs versus config/runtime.exs stub friction (N-1) or fold it into the next milestone. Then: milestone audit, complete, cleanup. Open scope items: N15, N31, N32.
 
 Resume file: None
 
-Work location: main checkout, branch gsd/phase-199-close (records go to main through the planning-only follow-up pull request); no new worktrees
+Work location: main checkout, branch docs/milestone-end-review-progress-line (these records go to main through the planning-only pull request); no new worktrees
 
 ## Operator Next Steps
 
-- Verify Phase 199, then start Phase 200 with /gsd-discuss-phase 200
+- Look at the retained preview and storybook for the milestone-end review, then say whether 0.4.3 goes out or folds into the next milestone
