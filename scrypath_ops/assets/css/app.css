@@ -1579,33 +1579,124 @@
     gap: var(--spacing-ops-2);
   }
 
-  .ops-schema-signal-card__groups {
+  /* The progress line (BRAND.md "Graphic elements: the progress line"): one step marker per step,
+     a segment that is solid once updates reached the later step and dashed until then, and the
+     row's status color on a step that holds waiting updates. The line runs across the row on a
+     wide screen and down the left on a narrow one, and every line ends in a marker. */
+  .ops-progress {
+    display: flex;
+    align-items: stretch;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ops-progress__step {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    /* Room for the marker and its line above the words. */
+    padding-block-start: var(--spacing-ops-5);
+    padding-inline-end: var(--spacing-ops-4);
+  }
+
+  .ops-progress__marker {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    color: var(--color-base-content);
+  }
+
+  /* The segment out of this step, to the next marker. Dashed until updates reached that step. */
+  .ops-progress__step::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 0.4375rem;
+    inset-inline-start: 0.625rem;
+    inset-inline-end: 0;
+    height: 0;
+    border-block-start: 2px solid color-mix(in oklch, var(--color-base-content) 32%, transparent);
+  }
+
+  .ops-progress__step:last-child::after {
+    content: none;
+  }
+
+  .ops-progress__step[data-next-reached="false"]::after {
+    border-block-start-style: dashed;
+  }
+
+  .ops-progress__step[data-tone="failed"] .ops-progress__marker {
+    color: var(--ops-status-failed);
+  }
+
+  .ops-progress__step[data-tone="retrying"] .ops-progress__marker {
+    color: var(--ops-status-retrying);
+  }
+
+  .ops-progress__step[data-tone="pending"] .ops-progress__marker {
+    color: var(--ops-status-pending);
+  }
+
+  .ops-progress__text {
     display: grid;
-    gap: var(--spacing-ops-4);
-    border-top: 1px solid color-mix(in oklch, var(--color-base-content) 12%, transparent);
-    padding-top: var(--spacing-ops-4);
-  }
-
-  @media (min-width: 768px) {
-    .ops-schema-signal-card__groups {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--spacing-ops-panel);
-    }
-
-    .ops-signal-group + .ops-signal-group {
-      border-inline-start: 1px solid color-mix(in oklch, var(--color-base-content) 12%, transparent);
-      padding-inline-start: var(--spacing-ops-panel);
-    }
-  }
-
-  .ops-signal-group {
+    gap: 0.125rem;
     min-width: 0;
   }
 
-  .ops-signal-group__title {
-    font-size: var(--text-ops-body);
+  .ops-progress__label {
+    font-size: var(--text-ops-sm);
     font-weight: 600;
+    line-height: 1rem;
     color: var(--color-base-content);
+  }
+
+  .ops-progress__detail {
+    font-size: var(--text-ops-sm);
+    line-height: 1.4;
+    color: var(--ops-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .ops-progress__detail .ops-time {
+    font-family: var(--font-mono);
+  }
+
+  /* A narrow screen stacks the steps and turns the line to run down the left, as the book's own
+     pages do. */
+  @media (max-width: 639px) {
+    .ops-progress {
+      flex-direction: column;
+    }
+
+    .ops-progress__step {
+      flex: none;
+      width: 100%;
+      padding-block-start: 0;
+      padding-block-end: var(--spacing-ops-3);
+      padding-inline-start: var(--spacing-ops-5);
+      padding-inline-end: 0;
+    }
+
+    .ops-progress__step:last-child {
+      padding-block-end: 0;
+    }
+
+    .ops-progress__step::after {
+      inset-block-start: 1rem;
+      inset-inline-start: 0.1875rem;
+      inset-inline-end: auto;
+      width: 0;
+      height: calc(100% - 1rem);
+      border-block-start: 0;
+      border-inline-start: 2px solid
+        color-mix(in oklch, var(--color-base-content) 32%, transparent);
+    }
+
+    .ops-progress__step[data-next-reached="false"]::after {
+      border-block-start-style: none;
+      border-inline-start-style: dashed;
+    }
   }
 
   .ops-signal-metrics {
@@ -2298,14 +2389,6 @@
   .ops-help-link svg { flex-shrink: 0; align-self: center; }
   .ops-help-content .ops-help-subtopic { border: 0; padding-block: 1rem 0; }
   .ops-help-subtopic h3 { font-size: var(--text-ops-h3); font-weight: 600; }
-  .ops-signal-group { display: grid; gap: .75rem; align-content: start; }
-  .ops-signal-counts { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
-  .ops-signal-counts > div { display: flex; align-items: center; gap: .5rem; }
-  .ops-signal-counts dt { display: inline-flex; align-items: center; gap: .375rem; font-size: var(--text-ops-body); }
-  .ops-signal-counts dd { font-size: var(--text-ops-body); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .ops-signal-empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-ops-2); }
-  .ops-signal-success dt { font-size: var(--text-ops-sm); color: var(--ops-text-muted); margin-bottom: .25rem; }
-  .ops-signal-success dd { font-size: var(--text-ops-body); color: var(--ops-text-muted); }
   .ops-sync-identity { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .375rem; font-size: var(--text-ops-sm); color: var(--ops-text-muted); }
   .ops-sync-identity code { color: var(--color-base-content); }
   @media (max-width: 639px) {
@@ -2318,10 +2401,6 @@
   .ops-setting-live[data-missing="true"] { font-family: var(--font-sans); }
   [data-ops-validate][aria-invalid="true"] { border-color: var(--ops-error-text); }
   .ops-field-error[hidden] { display: none; }
-  @media (min-width: 768px) {
-    .ops-schema-signal-card__groups { grid-template-rows: auto auto auto; gap: .75rem var(--spacing-ops-panel); }
-    .ops-schema-signal-card__groups > .ops-signal-group { grid-row: span 3; grid-template-rows: subgrid; }
-  }
   @media (max-width: 480px) {
     .ops-hit-fields > div { grid-template-columns: 7rem minmax(0, 1fr); }
     .ops-readable-hit { grid-template-columns: 1.5rem minmax(0, 1fr); }

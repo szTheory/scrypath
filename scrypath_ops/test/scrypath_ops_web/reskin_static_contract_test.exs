@@ -518,6 +518,12 @@ defmodule ScrypathOpsWeb.ReskinStaticContractTest do
       Enum.any?(ancestors, fn {_tag, attrs} -> "ops-sync-status" in classes(attrs) end)
   end
 
+  # A progress-line step marker carries `data-marker` and sits in a step; it is never a status.
+  defp progress_marker?({svg, ancestors}) do
+    Map.has_key?(svg, "data-marker") and
+      Enum.any?(ancestors, fn {_tag, attrs} -> "ops-progress__step" in classes(attrs) end)
+  end
+
   defp svg_label({svg, ancestors}) do
     chain =
       ancestors
@@ -585,7 +591,9 @@ defmodule ScrypathOpsWeb.ReskinStaticContractTest do
 
   describe "E-10 control glyphs only (rendered)" do
     for {label, path} <- @glyph_screens do
-      test "#{label}: every svg is a control glyph or a sync-status shape", %{conn: conn} do
+      test "#{label}: every svg is a control glyph, a sync-status shape or a step marker", %{
+        conn: conn
+      } do
         html = render_screen(conn, unquote(path))
         chains = svg_chains(html)
 
@@ -593,16 +601,20 @@ defmodule ScrypathOpsWeb.ReskinStaticContractTest do
 
         offenders =
           chains
-          |> Enum.reject(&(control_glyph?(&1) or status_shape?(&1)))
+          |> Enum.reject(&(control_glyph?(&1) or status_shape?(&1) or progress_marker?(&1)))
           |> Enum.map(&svg_label/1)
 
         assert offenders == [],
                "#{unquote(label)} renders an icon outside a control:\n" <>
                  Enum.join(offenders, "\n")
 
-        # A data-shape svg exists only inside the status component.
+        # A data-shape svg exists only inside the status component, and a step marker only on a
+        # progress line.
         assert count_in(html, "svg[data-shape]") ==
                  count_in(html, ".ops-sync-status svg[data-shape]")
+
+        assert count_in(html, "svg[data-marker]") ==
+                 count_in(html, ".ops-progress__step svg[data-marker]")
       end
 
       test "#{label}: nav, counts, refresh, flash and headings carry no icon", %{conn: conn} do
@@ -610,7 +622,10 @@ defmodule ScrypathOpsWeb.ReskinStaticContractTest do
 
         assert count_in(html, ".ops-primary-nav svg") == 0
         assert count_in(html, ".ops-nav-item__icon") == 0
-        assert count_in(html, ".ops-signal-counts svg:not([data-shape])") == 0
+        # The only svg inside the progress line is its step marker: the labels and counts are
+        # words, and a timestamp's copy glyph sits inside its own button.
+        assert count_in(html, ".ops-progress__label svg, .ops-progress__detail > svg") == 0
+        assert count_in(html, ".ops-progress__step > svg:not([data-marker])") == 0
         assert count_in(html, ".ops-refresh-button svg") == 0
         assert count_in(html, ".ops-flash .alert > svg") == 0
         assert count_in(html, ".ops-intent-card svg") == 0
@@ -649,6 +664,17 @@ defmodule ScrypathOpsWeb.ReskinStaticContractTest do
       stray = ~s(<span class="other"><svg data-shape="filled"></svg></span>)
       assert [chain] = svg_chains(stray)
       refute status_shape?(chain)
+
+      # A data-marker svg outside a step is not a step marker, and one inside a step is.
+      stray_marker = ~s(<span class="ops-progress"><svg data-marker="filled"></svg></span>)
+      assert [chain] = svg_chains(stray_marker)
+      refute progress_marker?(chain)
+
+      step_marker =
+        ~s(<li class="ops-progress__step"><svg data-marker="hollow"></svg></li>)
+
+      assert [chain] = svg_chains(step_marker)
+      assert progress_marker?(chain)
     end
 
     test "the Help screen headings carry text only", %{conn: conn} do

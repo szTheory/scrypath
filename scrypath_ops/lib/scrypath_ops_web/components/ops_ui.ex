@@ -533,6 +533,32 @@ defmodule ScrypathOpsWeb.OpsUi do
   end
 
   @doc """
+  The logo's slashed bar as a progress-line step marker: filled once updates have reached the
+  step, hollow until then. The four status shapes belong to `ops_sync_status/1`; a progress-line
+  marker is only filled or hollow, and takes the row's status color from its container.
+  """
+  attr(:marker, :atom, required: true, values: [:filled, :hollow])
+  attr(:class, :any, default: nil)
+
+  def ops_slash_bar(assigns) do
+    ~H"""
+    <svg
+      class={["ops-slash-bar", @class]}
+      data-marker={@marker}
+      aria-hidden="true"
+      focusable="false"
+      width="8.63"
+      height="16"
+      viewBox="0 0 8.63 16"
+      fill="currentColor"
+      fill-rule="evenodd"
+    >
+      <path d={slash_bar_path(@marker)} />
+    </svg>
+    """
+  end
+
+  @doc """
   A condition word: plain muted text that says what was not looked at. Never a status.
 
   The closed set is `Not observed`, `Not checked`, `Queue not used` and `Unavailable`. A
@@ -1967,6 +1993,9 @@ defmodule ScrypathOpsWeb.OpsUi do
   @sync_status_bar "M0 16H4.5L8.63 0H4.13Z"
   @sync_status_hollow "M1.61 14.75H3.53L7.02 1.25H5.10Z"
   @sync_status_lower_half "M1.61 14.75H3.53L5.27 8H3.36Z"
+
+  defp slash_bar_path(:filled), do: @sync_status_bar
+  defp slash_bar_path(:hollow), do: @sync_status_bar <> " " <> @sync_status_hollow
 
   defp sync_status_shape(:clear), do: {"filled", "Clear", @sync_status_bar}
 

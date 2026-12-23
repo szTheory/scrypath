@@ -97,7 +97,11 @@ for (const entry of entries) {
     const healthyRow = page.getByTestId("posture-row").first();
     await expect(healthyRow.locator(".ops-badge")).toHaveCount(0);
     await expect(page.locator(".ops-metric")).toHaveCount(0);
-    await expect(healthyRow).toContainText("No pending or failed tasks.");
+    // Nothing is waiting, so no step carries a count: the row is its status word and a progress
+    // line whose three markers are filled and whose only detail is the last success.
+    await expect(healthyRow.locator(".ops-progress__step")).toHaveCount(3);
+    await expect(healthyRow.locator(".ops-progress__marker[data-marker='filled']")).toHaveCount(3);
+    await expect(healthyRow.locator(".ops-progress__detail")).toHaveCount(1);
     await expect(page.getByTestId("posture-row").first()).toContainText(entry.schema);
 
     await chooseScenario(page, "failed");
@@ -106,12 +110,19 @@ for (const entry of entries) {
     await expect(page.locator('.ops-verdict [data-sync-status="failed"]')).toBeVisible();
     const failed = page.getByTestId("posture-row").first();
     await expect(failed.locator(".ops-schema-signal-card__badges [data-sync-status='failed']")).toHaveText("Failed");
-    await expect(failed.locator("[data-tone='error'] [data-sync-status='failed']")).toHaveCount(2);
+    // Both steps that hold failed work take the row's status color, and neither spells a status.
+    await expect(failed.locator("[data-step='queue'][data-tone='failed']")).toHaveCount(1);
+    await expect(failed.locator("[data-step='meilisearch'][data-tone='failed']")).toHaveCount(1);
+    await expect(failed.locator(".ops-progress [data-sync-status]")).toHaveCount(0);
     await expect(failed.locator("[data-testid='posture-failed-sync-link']")).toBeVisible();
     await expect(failed.locator(".ops-badge")).toHaveCount(0);
     await expect(page.locator(".ops-metric-success, .ops-schema-signal-card--warning, .ops-schema-signal-card--error")).toHaveCount(0);
-    // State stays local: the fill and the three plain borders do not change, only the rule does.
-    expect(await surfaceFingerprint(page)).toEqual(baseline);
+    // State stays local: the row's fill and borders do not change, and the verdict keeps its Panel
+    // fill. Only the verdict's border takes the status color, and its inline-start rule is the
+    // 2px status rule.
+    const failedFingerprint = await surfaceFingerprint(page);
+    expect(failedFingerprint[1]).toBe(baseline[1]);
+    expect(failedFingerprint[0].split("|")[0]).toBe(baseline[0].split("|")[0]);
     expect(await verdictRuleColor(page)).not.toBe(healthyRule);
 
     await chooseScenario(page, "unavailable");
@@ -158,15 +169,20 @@ for (const entry of entries) {
       "Search health could not be checked: A configured search health source could not be read."
     );
     await expect(unknownQueue).not.toContainText("phase173_queue_unavailable");
-    await expect(unknownQueue.locator(".ops-schema-signal-card__groups")).toHaveCount(0);
+    // A row that could not be checked has no progress line: nothing was observed to draw one.
+    await expect(unknownQueue.locator(".ops-progress")).toHaveCount(0);
     await expect(unknownQueue).not.toContainText("Sync jobs failed");
-    await expect(unknownQueue.locator(".ops-schema-signal-card__groups")).toHaveCount(0);
 
     await chooseScenario(page, "queue-unused");
     const unusedRow = page.getByTestId("posture-row").first();
-    await expect(unusedRow).toContainText("Queue not used");
-    await expect(unusedRow).toContainText("Queue not used in manual sync mode.");
-    await expect(unusedRow.getByRole("region", { name: /Queue job signals/ }).locator(".ops-signal-metrics")).toHaveCount(0);
+    // The manual row never uses a queue: its Queue step says so in words and its marker is hollow.
+    await expect(unusedRow.locator("[data-step='queue']")).toContainText("Queue not used");
+    await expect(unusedRow.locator("[data-step='queue'][data-reached='false'] svg")).toHaveAttribute(
+      "data-marker",
+      "hollow"
+    );
+    await expect(unusedRow.locator("[data-step='meilisearch'][data-reached='true']")).toHaveCount(1);
+    await expect(unusedRow.locator(".ops-signal-metrics")).toHaveCount(0);
 
     await chooseScenario(page, "empty");
     await expect(page.getByText("No search schemas configured", { exact: true })).toBeVisible();

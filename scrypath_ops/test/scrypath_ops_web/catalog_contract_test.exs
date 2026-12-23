@@ -83,6 +83,7 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
     {ScrypathOpsWeb.OpsUi, :ops_select} => @primitive_not_storied,
     {ScrypathOpsWeb.OpsUi, :ops_sheet} => @primitive_not_storied,
     {ScrypathOpsWeb.OpsUi, :ops_signal_table} => @primitive_not_storied,
+    {ScrypathOpsWeb.OpsUi, :ops_slash_bar} => @primitive_not_storied,
     {ScrypathOpsWeb.OpsUi, :ops_status} => @primitive_not_storied,
     {ScrypathOpsWeb.OpsUi, :ops_table} => @primitive_not_storied,
     {ScrypathOpsWeb.OpsUi, :ops_text_input} => @primitive_not_storied,

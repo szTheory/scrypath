@@ -9,6 +9,8 @@ defmodule ScrypathOpsWeb.ReskinComponentContractTest do
   #   - E-01 `ops_sync_status`: each status renders its word first and then one decorative 16px
   #     bar icon with its own shape, so the status reads without color, and an unknown status is
   #     rejected when the component is compiled.
+  #   - E-01 `ops_slash_bar`: the progress line's step marker is one decorative bar, filled or
+  #     hollow, with no word and no status shape, so a step marker can never be read as a status.
   #   - E-03 `ops_condition`: "Not observed", "Not checked", "Queue not used" and "Unavailable"
   #     are plain muted words with no icon, no status and no color of their own, so something
   #     nobody looked at can never read as healthy or as failed.
@@ -121,6 +123,86 @@ defmodule ScrypathOpsWeb.ReskinComponentContractTest do
       assert status_attr.required
       assert status_attr.type == :atom
       assert Keyword.fetch!(status_attr.opts, :values) == [:failed, :retrying, :pending, :clear]
+    end
+  end
+
+  # One attribute of one rendered node, or nil when it has none.
+  defp marker_attr(node, name),
+    do: node |> LazyHTML.attribute(name) |> List.wrap() |> List.first()
+
+  # The `d` of the first path in a rendered bar component.
+  defp bar_path(component, attrs) do
+    component
+    |> render_component(attrs)
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query("path")
+    |> LazyHTML.attribute("d")
+    |> List.first()
+  end
+
+  describe "E-01 ops_slash_bar (the progress-line step marker)" do
+    for marker <- [:filled, :hollow] do
+      test "#{marker} renders one decorative bar with no word and no status" do
+        marker = unquote(marker)
+        html = render_component(&OpsUi.ops_slash_bar/1, %{marker: marker})
+        doc = LazyHTML.from_fragment(html)
+
+        assert [svg] = doc |> LazyHTML.query("svg") |> Enum.to_list()
+
+        assert marker_attr(svg, "class") =~ "ops-slash-bar"
+        assert marker_attr(svg, "data-marker") == "#{marker}"
+        assert marker_attr(svg, "aria-hidden") == "true"
+        assert marker_attr(svg, "focusable") == "false"
+        assert marker_attr(svg, "height") == "16"
+        assert marker_attr(svg, "viewBox") == "0 0 8.63 16"
+        assert marker_attr(svg, "fill") == "currentColor"
+        assert marker_attr(svg, "data-shape") == nil
+        assert marker_attr(svg, "role") == nil
+        assert marker_attr(svg, "aria-label") == nil
+        # The marker is the slashed bar alone: no word rides along with it.
+        assert String.trim(LazyHTML.text(doc)) == ""
+      end
+    end
+
+    test "filled and hollow are two drawings, and a marker never carries a status shape" do
+      filled = bar_path(&OpsUi.ops_slash_bar/1, %{marker: :filled})
+      hollow = bar_path(&OpsUi.ops_slash_bar/1, %{marker: :hollow})
+
+      # The filled marker is the bar; the hollow one is the same bar with its inner shape cut out.
+      assert filled != hollow
+      assert hollow =~ filled
+
+      # The markup keeps them apart: a marker carries data-marker and no data-shape, and a status
+      # shape carries data-shape and no data-marker.
+      for marker <- [:filled, :hollow] do
+        doc =
+          (&OpsUi.ops_slash_bar/1)
+          |> render_component(%{marker: marker})
+          |> LazyHTML.from_fragment()
+
+        assert Enum.empty?(LazyHTML.query(doc, "[data-shape]"))
+      end
+
+      for status <- [:failed, :retrying, :pending, :clear] do
+        doc =
+          (&OpsUi.ops_sync_status/1)
+          |> render_component(%{status: status})
+          |> LazyHTML.from_fragment()
+
+        assert Enum.empty?(LazyHTML.query(doc, "[data-marker]"))
+      end
+    end
+
+    test "an unknown marker is rejected at compile time by the attr's closed value list" do
+      marker_attr =
+        OpsUi.__components__()
+        |> Map.fetch!(:ops_slash_bar)
+        |> Map.fetch!(:attrs)
+        |> Enum.find(&(&1.name == :marker))
+
+      assert marker_attr.required
+      assert marker_attr.type == :atom
+      assert Keyword.fetch!(marker_attr.opts, :values) == [:filled, :hollow]
     end
   end
 

@@ -96,9 +96,22 @@ defmodule ScrypathOpsWeb.CatalogJourneyTest do
 
       [row] = health_doc |> LazyHTML.query("[data-testid='posture-row']") |> Enum.to_list()
 
-      # The row's status word, then its queue and backend signals (failed, retrying, failed).
+      # One status word for the row, then the progress line's counts: the queue holds three failed
+      # jobs and the backend one failed task, so both steps carry the row's Failed color.
       assert row |> LazyHTML.query("[data-sync-status]") |> LazyHTML.attribute("data-sync-status") ==
-               ["failed", "failed", "retrying", "failed"]
+               ["failed"]
+
+      assert row |> LazyHTML.query("[data-step='queue'][data-tone='failed']") |> Enum.count() == 1
+
+      assert row
+             |> LazyHTML.query("[data-step='meilisearch'][data-tone='failed']")
+             |> Enum.count() == 1
+
+      assert LazyHTML.text(row) =~ "3 failed"
+
+      assert row
+             |> LazyHTML.query("[data-step='meilisearch'] .ops-progress__detail")
+             |> LazyHTML.text() == "1 failed"
 
       assert LazyHTML.text(row) =~ @index
 

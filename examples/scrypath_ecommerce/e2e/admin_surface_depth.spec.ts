@@ -269,9 +269,9 @@ async function expectSearchHealthSignalCardsMeasured(page: Page): Promise<void> 
   expect(bg, "search health rows are flat hairline rows on the page floor").toBe("rgba(0, 0, 0, 0)");
   expect(shadow, "search health rows are hairline rows with no shadow").toBe("none");
 
-  const signalGroup = ".ops-signal-group";
-  await expect(page.locator(signalGroup).first()).toBeVisible();
-  const groups = await page.locator(signalGroup).evaluateAll((elements) =>
+  const progress = ".ops-progress";
+  await expect(page.locator(progress).first()).toBeVisible();
+  const steps = await page.locator(".ops-progress__step").evaluateAll((elements) =>
     elements.map((element) => {
       const style = getComputedStyle(element);
       return {
@@ -283,13 +283,13 @@ async function expectSearchHealthSignalCardsMeasured(page: Page): Promise<void> 
       };
     })
   );
-  for (const group of groups) {
-    expect(group.background, "diagnostic groups share their schema surface").toBe("rgba(0, 0, 0, 0)");
-    expect(group.shadow, "diagnostic groups do not add another elevated card").toBe("none");
-    expect(group.borderedSides, "a group can have a divider, never a surrounding box").toBeLessThanOrEqual(1);
+  for (const step of steps) {
+    expect(step.background, "progress steps share their schema surface").toBe("rgba(0, 0, 0, 0)");
+    expect(step.shadow, "progress steps do not add another elevated card").toBe("none");
+    expect(step.borderedSides, "a step can have a connector, never a surrounding box").toBeLessThanOrEqual(1);
   }
 
-  await expect(page.locator(".ops-signal-success dd").first()).toBeVisible();
+  await expect(page.locator("[data-step='last-succeeded'] .ops-progress__detail").first()).toBeVisible();
 }
 
 async function expectSearchDocumentToFit(page: Page): Promise<void> {
@@ -377,7 +377,7 @@ const DEPTH_TARGETS: DepthTarget[] = [
     id: "search-health-signal-cards",
     scenario: "incident",
     captureIndex: "01",
-    selectors: [".ops-schema-signal-card", ".ops-signal-group", ".ops-signal-success"],
+    selectors: [".ops-schema-signal-card", ".ops-progress", ".ops-progress__step"],
     prepare: gotoSearchHealth
   },
   {

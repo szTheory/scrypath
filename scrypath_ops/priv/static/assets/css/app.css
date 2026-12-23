@@ -3592,35 +3592,104 @@
     justify-content: flex-start;
     gap: var(--spacing-ops-2);
   }
-  .ops-schema-signal-card__groups {
-    display: grid;
-    gap: var(--spacing-ops-4);
-    border-top: 1px solid var(--color-base-content);
+  .ops-progress {
+    display: flex;
+    align-items: stretch;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ops-progress__step {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    padding-block-start: var(--spacing-ops-5);
+    padding-inline-end: var(--spacing-ops-4);
+  }
+  .ops-progress__marker {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    color: var(--color-base-content);
+  }
+  .ops-progress__step::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 0.4375rem;
+    inset-inline-start: 0.625rem;
+    inset-inline-end: 0;
+    height: 0;
+    border-block-start: 2px solid var(--color-base-content);
     @supports (color: color-mix(in lab, red, red)) {
-      border-top: 1px solid color-mix(in oklch, var(--color-base-content) 12%, transparent);
-    }
-    padding-top: var(--spacing-ops-4);
-  }
-  @media (min-width: 768px) {
-    .ops-schema-signal-card__groups {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--spacing-ops-panel);
-    }
-    .ops-signal-group + .ops-signal-group {
-      border-inline-start: 1px solid var(--color-base-content);
-      @supports (color: color-mix(in lab, red, red)) {
-        border-inline-start: 1px solid color-mix(in oklch, var(--color-base-content) 12%, transparent);
-      }
-      padding-inline-start: var(--spacing-ops-panel);
+      border-block-start: 2px solid color-mix(in oklch, var(--color-base-content) 32%, transparent);
     }
   }
-  .ops-signal-group {
+  .ops-progress__step:last-child::after {
+    content: none;
+  }
+  .ops-progress__step[data-next-reached="false"]::after {
+    border-block-start-style: dashed;
+  }
+  .ops-progress__step[data-tone="failed"] .ops-progress__marker {
+    color: var(--ops-status-failed);
+  }
+  .ops-progress__step[data-tone="retrying"] .ops-progress__marker {
+    color: var(--ops-status-retrying);
+  }
+  .ops-progress__step[data-tone="pending"] .ops-progress__marker {
+    color: var(--ops-status-pending);
+  }
+  .ops-progress__text {
+    display: grid;
+    gap: 0.125rem;
     min-width: 0;
   }
-  .ops-signal-group__title {
-    font-size: var(--text-ops-body);
+  .ops-progress__label {
+    font-size: var(--text-ops-sm);
     font-weight: 600;
+    line-height: 1rem;
     color: var(--color-base-content);
+  }
+  .ops-progress__detail {
+    font-size: var(--text-ops-sm);
+    line-height: 1.4;
+    color: var(--ops-text-muted);
+    overflow-wrap: anywhere;
+  }
+  .ops-progress__detail .ops-time {
+    font-family: var(--font-mono);
+  }
+  @media (max-width: 639px) {
+    .ops-progress {
+      flex-direction: column;
+    }
+    .ops-progress__step {
+      flex: none;
+      width: 100%;
+      padding-block-start: 0;
+      padding-block-end: var(--spacing-ops-3);
+      padding-inline-start: var(--spacing-ops-5);
+      padding-inline-end: 0;
+    }
+    .ops-progress__step:last-child {
+      padding-block-end: 0;
+    }
+    .ops-progress__step::after {
+      inset-block-start: 1rem;
+      inset-inline-start: 0.1875rem;
+      inset-inline-end: auto;
+      width: 0;
+      height: calc(100% - 1rem);
+      border-block-start: 0;
+      border-inline-start: 2px solid var(--color-base-content);
+      @supports (color: color-mix(in lab, red, red)) {
+        border-inline-start: 2px solid color-mix(in oklch, var(--color-base-content) 32%, transparent);
+      }
+    }
+    .ops-progress__step[data-next-reached="false"]::after {
+      border-block-start-style: none;
+      border-inline-start-style: dashed;
+    }
   }
   .ops-signal-metrics {
     display: grid;
@@ -4656,47 +4725,6 @@
     font-size: var(--text-ops-h3);
     font-weight: 600;
   }
-  .ops-signal-group {
-    display: grid;
-    gap: .75rem;
-    align-content: start;
-  }
-  .ops-signal-counts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem 1.5rem;
-  }
-  .ops-signal-counts > div {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-  }
-  .ops-signal-counts dt {
-    display: inline-flex;
-    align-items: center;
-    gap: .375rem;
-    font-size: var(--text-ops-body);
-  }
-  .ops-signal-counts dd {
-    font-size: var(--text-ops-body);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .ops-signal-empty {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--spacing-ops-2);
-  }
-  .ops-signal-success dt {
-    font-size: var(--text-ops-sm);
-    color: var(--ops-text-muted);
-    margin-bottom: .25rem;
-  }
-  .ops-signal-success dd {
-    font-size: var(--text-ops-body);
-    color: var(--ops-text-muted);
-  }
   .ops-sync-identity {
     display: flex;
     flex-wrap: wrap;
@@ -4740,16 +4768,6 @@
   }
   .ops-field-error[hidden] {
     display: none;
-  }
-  @media (min-width: 768px) {
-    .ops-schema-signal-card__groups {
-      grid-template-rows: auto auto auto;
-      gap: .75rem var(--spacing-ops-panel);
-    }
-    .ops-schema-signal-card__groups > .ops-signal-group {
-      grid-row: span 3;
-      grid-template-rows: subgrid;
-    }
   }
   @media (max-width: 480px) {
     .ops-hit-fields > div {

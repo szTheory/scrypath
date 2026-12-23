@@ -76,10 +76,12 @@ or one open modal or sheet); the text of the current-page nav item and the activ
 item; the checked fill of native checkbox, radio and toggle inputs; the finite navigation progress
 bar. Plum is never an info color and never text on Night (Orchid is the dark pair).
 
-**Failed color is reserved for:** the word and icon of `ops_sync_status :failed`, error-kind
-notices, verdicts and flash (rule and title), and invalid-input or unreadable text (`.text-error`).
-Retrying amber is the word and icon of Retrying plus warning and partial notices (rule and title
-only). Green is the word and icon of Clear only. Pending is a muted gray-plum.
+**Failed color is reserved for:** the word and icon of `ops_sync_status :failed`, the marker of a
+progress-line step that holds failed updates, error-kind notices, verdicts and flash (rule and
+title), and invalid-input or unreadable text (`.text-error`).
+Retrying amber is the word and icon of Retrying, the marker of a step that holds retrying updates,
+plus warning and partial notices (rule and title only). Green is the word and icon of Clear only.
+Pending is a muted gray-plum, and a step that holds pending updates takes it.
 
 ### Alpha policy
 
@@ -226,6 +228,7 @@ inventory names every current export; add new exports here with their role consu
 | `ops_verdict` | Outcome surface with a visible label and headline. The optional `status` attr renders `ops_sync_status` before the headline; `kind` sets the rule (Failed for `:error`, Retrying amber for `:warning`, Control Edge for the rest) and the Control room and Search health derive both from the worst row, never from the coarse posture state, with one exception: while a refresh issue is showing, the Control room drops the `Clear` word (a failed refresh leaves an earlier observation on screen, and `Clear` needs an observation) and keeps `Failed`, `Retrying` and `Pending`. Evidence and next-step content stay readable |
 | `ops_sync_status` | The one place the four sync-status words and shapes render. Statuses `:failed`, `:retrying`, `:pending`, `:clear` render the word first (600 weight, title case: `Failed`, `Retrying`, `Pending`, `Clear`) and then an `aria-hidden` 16px bar icon whose `data-shape` is `notched`, `bottom-filled`, `hollow` or `filled`. Word and icon take `--ops-status-<status>` through `currentColor`; hooks are `[data-sync-status]` on the span and `[data-shape]` on the svg. The icon never appears without its word and has no role or name |
 | `ops_condition` | A plain muted word for something nobody looked at: `Not observed`, `Not checked`, `Queue not used` or `Unavailable` (a closed set, weight 400, no icon, no status color). `Clear` needs an observation and is rendered by `ops_sync_status` instead; a zero count from an unobserved source never earns it. Hook: `.ops-condition`, `[data-condition]` |
+| `ops_slash_bar` | The logo's slashed bar as a progress-line step marker, and nothing else: `marker={:filled}` or `marker={:hollow}`, an `aria-hidden` 16px svg with `data-marker` and no role or name. It is never a status icon (the four status shapes belong to `ops_sync_status`, and a status icon never appears without its word). Search health's progress line renders one per step; a step's `[data-tone]` (Failed, Retrying or Pending) colors the marker while that step holds waiting updates, and every other marker is Ink |
 | `ops_notice`, `ops_status`, `ops_tone_chip` | Panel (`--color-base-100`) with a full 1px border, no one-sided bar, no tint, no shadow, no cue dot. Border by kind: `:error` Failed (border and title), `:warning` and `:partial` Retrying amber (border and title), `:info`, `:success`, `:running` and `:neutral` the Hairline with an Ink title. Body text is Ink. `ops_status` keeps `data-status-kind`; its `neutral` attr is accepted but no longer changes the surface. `variant={:flat}` keeps the kind rules and markup without the Panel (no border, fill or padding), for a status that is a section's own content; the recovery areas use it so a section never becomes a card around a card. `ops_tone_chip` rides the same surface |
 | `ops_badge`, `ops_metric`, `ops_metric_grid` | `ops_badge` is plain muted text (12px, 600) for non-sync labels such as the Search run state; it never carries a sync status. `ops_metric` has no cue icon: state shows as the value color, `data-ops-metric-tone` stays. None of the three is used for a sync status |
 | `ops_intent_card`, `ops_handoff`, `ops_trail` | Body and next action use 14px; recovery CTA has a 44px target; retain named color and motion roles. `ops_intent_card` is words only: no icon and no "Start here" flag |
@@ -415,7 +418,8 @@ Plum is never an info color and green appears only on `Clear`, so a success noti
 neutral rule. There are no `.ops-tone-*` tinted fills, no `.ops-badge-*` tinted variants and no
 cue dots. **Sync states** do not use badges or notices at all: they render through
 `ops_sync_status` (`Failed`, `Retrying`, `Pending`, `Clear`) or, when nothing was observed,
-`ops_condition`. **Semantics:** neutral facts (counts) use `:neutral`; only real problems use
+`ops_condition`. A Search health row says one status word, never one per source: the counts and
+where each update stopped are the progress line's job. **Semantics:** neutral facts (counts) use `:neutral`; only real problems use
 `:warning`/`:error`. Don't cry wolf (e.g. "0 queues observed" is neutral, not a warning). A
 verdict derives its kind from the worst row status, never from the coarse posture state:
 a failed row is `:error`, a retrying or unverified row is `:warning`, anything else is neutral.
@@ -437,7 +441,8 @@ navigation), `hero-x-mark` (close), `hero-chevron-down` (the Saved searches disc
 tab) and `hero-magnifying-glass` (the command hint, shown alone only at 360px and below). Nav
 items, headings, flash messages, counts, the refresh button, the import button, intent cards
 and the empty hero render no icon. The four sync-status shapes are not Heroicons; they exist
-only inside `ops_sync_status`. Control glyphs render at full opacity: the flash close glyph, the
+only inside `ops_sync_status`. The progress line's step marker (`ops_slash_bar`) is the slashed
+bar too, but it is filled or hollow only and never a status shape. Control glyphs render at full opacity: the flash close glyph, the
 theme-toggle glyphs and the timestamp-copy glyph take the text color (muted, Ink on hover or focus
 for the copy glyph) and carry no opacity step. E-10 in
 `reskin_static_contract_test.exs` scans every quoted `"hero-…"` literal under `lib/` against
