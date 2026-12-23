@@ -115,7 +115,8 @@ test("contextual help opens at a visible heading in a new tab and preserves the 
       const target = help.locator(`#${fragment}`);
       await expect(target.getByRole("heading")).toBeInViewport();
       const box = await target.getByRole("heading").boundingBox(); const header = await help.locator(".ops-header").boundingBox();
-      expect(box!.y).toBeGreaterThanOrEqual(header!.height);
+      // A wide screen has no top bar, so the heading only needs to clear the bar when one exists.
+      expect(box!.y).toBeGreaterThanOrEqual(header ? header.height : 0);
       await help.screenshot({path:`${artifacts}/help-${fragment}-${width}.png`});
       await help.close();
       await expect(page.locator("#search-run-attribution")).toHaveAttribute("data-run-id",run!);
@@ -129,6 +130,8 @@ test("health stages align, icons are consistent, refresh is singular and setting
   await page.goto("/admin/search/phase173/health?scenario=processing"); await waitForLiveConnected(page);
   const row=page.getByTestId("posture-row").first();
   for (const theme of ["light","dark"]) {
+    // The theme control is in the sidebar on a wide screen; return to one before clicking.
+    await page.setViewportSize({width:1440,height:900});
     await page.getByRole("button",{name:`Use ${theme} theme`,exact:true}).click();
     for (const width of [1440,768,390]) {
       await page.setViewportSize({width,height:900});

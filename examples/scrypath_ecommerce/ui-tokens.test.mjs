@@ -1452,10 +1452,12 @@ function scrollPaddingFailures(source) {
   if (!htmlRules.some((rule) => /--ops-header-h:\s*4rem\b/.test(rule.body))) {
     failures.push("no html rule declares --ops-header-h as 4rem");
   }
-  const narrow = mediaBlocks(css, "max-width:\\s*640px");
-  const narrowHtml = narrow.flatMap((block) => flatRules(block, (selector) => /^html\b/.test(selector)));
-  if (!narrowHtml.some((rule) => /--ops-header-h:\s*7rem\b/.test(rule.body))) {
-    failures.push("no html rule inside @media (max-width: 640px) declares --ops-header-h as 7rem");
+  // A wide screen has no top bar: the sidebar carries the brand, the command hint and the
+  // preferences, so the plain 1rem is enough.
+  const wide = mediaBlocks(css, "min-width:\\s*1024px");
+  const wideHtml = wide.flatMap((block) => flatRules(block, (selector) => /^html\b/.test(selector)));
+  if (!wideHtml.some((rule) => /scroll-padding-top:\s*1rem\b/.test(rule.body))) {
+    failures.push("no html rule inside @media (min-width: 1024px) sets the plain 1rem");
   }
   if (!flatRules(css, (selector) => selector === ".ops-header").some((rule) => /min-height:\s*var\(--ops-header-h\b/.test(rule.body))) {
     failures.push(".ops-header does not take its min-height from --ops-header-h");
@@ -1468,7 +1470,7 @@ function scrollPaddingFailures(source) {
 
 const SCROLL_PADDING_FIXTURE = `
 html:has(.ops-shell) { --ops-header-h: 4rem; scroll-padding-top: calc(var(--ops-header-h) + 1rem); }
-@media (max-width: 640px) { html:has(.ops-shell) { --ops-header-h: 7rem; } }
+@media (min-width: 1024px) { html:has(.ops-shell) { scroll-padding-top: 1rem; } }
 .ops-header { min-height: var(--ops-header-h, 4rem); }
 `;
 
@@ -1486,13 +1488,16 @@ test("planted missing scroll padding fails", () => {
   const hardCoded = SCROLL_PADDING_FIXTURE.replace("calc(var(--ops-header-h) + 1rem)", "5rem");
   assert.ok(scrollPaddingFailures(hardCoded).some((message) => /no html rule sets scroll-padding-top/.test(message)));
 
-  const noNarrow = SCROLL_PADDING_FIXTURE.replace("7rem", "4rem");
-  assert.ok(scrollPaddingFailures(noNarrow).some((message) => /7rem/.test(message)));
+  const noWide = SCROLL_PADDING_FIXTURE.replace(
+    "@media (min-width: 1024px) { html:has(.ops-shell) { scroll-padding-top: 1rem; } }",
+    ""
+  );
+  assert.ok(scrollPaddingFailures(noWide).some((message) => /plain 1rem/.test(message)));
 
   const detached = SCROLL_PADDING_FIXTURE.replace("var(--ops-header-h, 4rem)", "4rem");
   assert.ok(scrollPaddingFailures(detached).some((message) => /min-height from --ops-header-h/.test(message)));
 
-  const helpMargin = `${SCROLL_PADDING_FIXTURE}\n.ops-help-content [id] { scroll-margin-top: 7rem; }\n`;
+  const helpMargin = `${SCROLL_PADDING_FIXTURE}\n.ops-help-content [id] { scroll-margin-top: 4rem; }\n`;
   assert.ok(scrollPaddingFailures(helpMargin).some((message) => /still declares a scroll margin/.test(message)));
 
   assert.ok(scrollPaddingFailures("/* html { scroll-padding-top: calc(var(--ops-header-h) + 1rem); } */").length > 0);
@@ -1588,7 +1593,7 @@ const FOURTEEN_PX_RULES = new Set([".ops-failed-row", ".ops-saved-search-row"]);
 const FOURTEEN_PX_PROPERTIES = new Set(["padding", "padding-block", "padding-top", "padding-bottom"]);
 
 // Baseline recorded on the first run of N-13 (Plan 09): 37 literals. Lower it when one moves onto the grid.
-const SPACING_OFFGRID_CEILING = 37;
+const SPACING_OFFGRID_CEILING = 36;
 
 function lengthPx(number, unit) {
   const px = unit === "px" ? number : number * 16;

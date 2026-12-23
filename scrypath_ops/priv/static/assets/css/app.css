@@ -2464,11 +2464,6 @@
       padding-inline: calc(var(--spacing) * 8);
     }
   }
-  .xl\:flex-none {
-    @media (width >= 80rem) {
-      flex: none;
-    }
-  }
 }
 @font-face {
   font-family: "Hanken Grotesk";
@@ -2555,6 +2550,11 @@
     --ops-header-h: 4rem;
     scroll-padding-top: calc(var(--ops-header-h) + 1rem);
   }
+  @media (min-width: 1024px) {
+    html:has(.ops-shell) {
+      scroll-padding-top: 1rem;
+    }
+  }
   .ops-header__inner {
     display: flex;
     align-items: center;
@@ -2562,27 +2562,8 @@
     gap: var(--spacing-ops-4);
   }
   @media (max-width: 640px) {
-    html:has(.ops-shell) {
-      --ops-header-h: 7rem;
-    }
     .ops-header__inner {
-      display: grid;
-      grid-template-areas: "brand brand" "action theme";
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      justify-content: normal;
       gap: var(--spacing-ops-2) var(--spacing-ops-4);
-    }
-    .ops-header__inner > :first-child {
-      grid-area: brand;
-    }
-    .ops-header__inner > :nth-child(2) {
-      grid-area: action;
-      min-width: 0;
-    }
-    .ops-header__inner > :nth-child(3) {
-      grid-area: theme;
-      justify-self: end;
     }
     .ops-header .ops-command-hint {
       width: 100%;
@@ -2616,6 +2597,29 @@
   }
   .ops-sidebar__brand {
     padding: var(--spacing-ops-4) var(--spacing-ops-4) var(--spacing-ops-3);
+  }
+  .ops-sidebar__command {
+    padding: 0 var(--spacing-ops-4) var(--spacing-ops-3);
+  }
+  .ops-sidebar__command .ops-command-hint {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .ops-sidebar__preferences, .ops-mobile-nav__preferences {
+    margin-top: auto;
+    border-top: 1px solid var(--color-base-content);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-top: 1px solid color-mix(in oklch, var(--color-base-content) 10%, transparent);
+    }
+    padding: var(--spacing-ops-4);
+  }
+  .ops-preferences {
+    display: grid;
+    gap: var(--spacing-ops-3);
+    justify-items: start;
+  }
+  .ops-preferences .ops-theme-toggle {
+    max-width: 100%;
   }
   .ops-command-hint {
     display: inline-flex;
@@ -2662,12 +2666,18 @@
   }
   @media (max-width: 360px) {
     .ops-header .ops-command-hint {
+      position: relative;
       width: var(--control-h-lg);
       min-height: var(--control-h-lg);
       padding: 0;
     }
     .ops-header .ops-command-hint > span {
-      display: none;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
     .ops-header .ops-command-hint__icon {
       display: block;
@@ -3641,7 +3651,7 @@
   }
   .ops-progress__text {
     display: grid;
-    gap: 0.125rem;
+    gap: var(--spacing-ops-1);
     min-width: 0;
   }
   .ops-progress__label {
@@ -4259,9 +4269,6 @@
   @media (max-width: 639px) {
     .ops-header__inner {
       gap: .5rem;
-    }
-    .ops-time-preference > span {
-      display: none;
     }
     .ops-search-form {
       padding: 0 0 1.25rem;

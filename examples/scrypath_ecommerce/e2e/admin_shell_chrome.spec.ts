@@ -203,8 +203,12 @@ async function expectThemeRootState(page: Page, theme: "system" | "light" | "dar
   }
 }
 
-async function expectThemeButtonState(page: Page, theme: "system" | "light" | "dark"): Promise<void> {
-  const selected = page.locator(`#theme-toggle [data-phx-theme="${theme}"]`);
+async function expectThemeButtonState(
+  page: Page,
+  theme: "system" | "light" | "dark",
+  root: Locator
+): Promise<void> {
+  const selected = root.locator(`[data-phx-theme="${theme}"]`);
   await expect(selected).toBeVisible();
 
   await expect.poll(() => selected.evaluate(el => getComputedStyle(el).backgroundColor),
@@ -227,25 +231,11 @@ async function expectShellWash(page: Page): Promise<void> {
 }
 
 async function expectHeaderChrome(page: Page, viewport: ViewportName): Promise<void> {
-  const header = page.locator(".ops-header");
-  await expect(header).toBeVisible();
-
-  const shadow = await readComputedStyle(page, ".ops-header", "box-shadow");
-  const border = await readComputedStyle(page, ".ops-header", "border-bottom-color");
-  expect(shadow, ".ops-header must read as a separated shell surface").not.toBe("none");
-  expect(border, ".ops-header must expose a measurable divider").not.toBe("rgba(0, 0, 0, 0)");
-
-  const headerBox = await header.boundingBox();
-  expect(headerBox, ".ops-header must be measurable").not.toBeNull();
-  if (!headerBox) return;
-
-  const maxHeight = viewport === "desktop" ? 96 : 120;
-  expect(
-    headerBox.height,
-    ".ops-header should stay compact as utility chrome"
-  ).toBeLessThanOrEqual(maxHeight);
-
   if (viewport === "desktop") {
+    // A wide screen has no top bar: the sidebar carries the brand, the command hint and the
+    // preferences, and the content starts at the page title.
+    await expect(page.locator(".ops-header"), "desktop has no top bar").toBeHidden();
+
     const sidebar = page.locator(".ops-sidebar");
     await expect(sidebar, "desktop primary navigation should live in the sidebar").toBeVisible();
     await expect(page.locator("[data-ops-nav-open]"), "desktop should not show hamburger").toBeHidden();
@@ -262,11 +252,51 @@ async function expectHeaderChrome(page: Page, viewport: ViewportName): Promise<v
     expect(mainBox.x, "#ops-main should not sit underneath the fixed sidebar").toBeGreaterThanOrEqual(
       sidebarBox.width - 1
     );
+    expect(mainBox.y, "the content starts at the top of the page, with no bar above it").toBeLessThanOrEqual(
+      1
+    );
+
+    for (const selector of [
+      ".ops-sidebar .ops-command-hint",
+      ".ops-sidebar__preferences",
+      "#theme-toggle",
+      "[data-ops-time-zone]"
+    ]) {
+      await expect(page.locator(selector).first(), `${selector} is in the sidebar`).toBeVisible();
+    }
   } else {
+    const header = page.locator(".ops-header");
+    await expect(header).toBeVisible();
+
+    const shadow = await readComputedStyle(page, ".ops-header", "box-shadow");
+    const border = await readComputedStyle(page, ".ops-header", "border-bottom-color");
+    expect(shadow, ".ops-header must read as a separated shell surface").not.toBe("none");
+    expect(border, ".ops-header must expose a measurable divider").not.toBe("rgba(0, 0, 0, 0)");
+
+    const headerBox = await header.boundingBox();
+    expect(headerBox, ".ops-header must be measurable").not.toBeNull();
+    if (!headerBox) return;
+
+    expect(headerBox.height, "the phone bar stays one compact row").toBeLessThanOrEqual(120);
+
     await expect(page.locator(".ops-sidebar"), "mobile should hide desktop sidebar").toBeHidden();
     await expect(page.locator("[data-ops-nav-open]"), "mobile should expose hamburger").toBeVisible();
     await expect(page.locator("#ops-mobile-nav"), "mobile drawer starts closed").toBeHidden();
+    // The preferences wait in the drawer, never in the bar.
+    await expect(page.locator(".ops-header #theme-toggle")).toHaveCount(0);
+    await expect(page.locator(".ops-header .ops-time-preference")).toHaveCount(0);
   }
+}
+
+// The theme toggle the operator can actually reach at this viewport: the sidebar's on a wide
+// screen, the drawer's on a phone (opening the drawer).
+async function visibleThemeRoot(page: Page): Promise<Locator> {
+  const sidebar = page.locator("#theme-toggle");
+  if (await sidebar.isVisible()) return sidebar;
+
+  await page.locator("[data-ops-nav-open]").click();
+  await expect(page.locator("#ops-mobile-nav")).toBeVisible();
+  return page.locator("#theme-toggle-drawer");
 }
 
 async function expectActiveNavChrome(
@@ -373,8 +403,8 @@ test.describe("admin shell chrome -- SHELL-DARK-01", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await gotoControlRoom(page);
 
-    await assertOperatorGeometry(page, "390px header", [
-      ".ops-header .ops-nav-trigger", ".ops-header .ops-command-hint", ".ops-header #theme-toggle"
+    await assertOperatorGeometry(page, "390px bar", [
+      ".ops-header .ops-nav-trigger", ".ops-header .ops-command-hint"
     ]);
     await page.getByRole("button", { name: "Go to…", exact: true }).click();
     await expect(page.locator("#ops-cmdk")).toBeVisible();
@@ -481,24 +511,32 @@ test.describe("admin shell chrome -- SHELL-DARK-01", () => {
       for (const surface of SHELL_SURFACES) {
         await surface.prepare(page);
         await page.evaluate(() => window.scrollTo(0, 0));
+        const wide = width >= 1024;
+        const hint = wide ? ".ops-sidebar .ops-command-hint" : ".ops-header .ops-command-hint";
+
         await assertOperatorGeometry(page, `${surface.name} ${width}px`, [
-          ...(width < 1024 ? [".ops-header .ops-nav-trigger"] : []),
-          ".ops-header .ops-command-hint", ".ops-header #theme-toggle"
+          ...(wide ? [hint, ".ops-sidebar #theme-toggle"] : [".ops-header .ops-nav-trigger", hint])
         ]);
-        await assertReadableControl(page.locator(".ops-command-hint"), "command action", 14, 40);
-        await assertReadableControl(page.locator("#theme-toggle button").first(), "theme target", 0, 44);
+        await assertReadableControl(page.locator(hint), "command action", 14, 40);
+        if (wide) {
+          await assertReadableControl(page.locator("#theme-toggle button").first(), "theme target", 0, 44);
+        }
         if (width <= 420) {
-          const commandHint = page.locator(".ops-command-hint");
-          await expect(commandHint).toHaveAttribute("aria-label", "Go to…");
-          const themeLabels = await page.locator("#theme-toggle button span").all();
-          expect(themeLabels).toHaveLength(3);
+          const commandHint = page.locator(hint);
+          // The name is the visible words at every width; the compact icon-only button keeps the
+          // label in the accessibility tree, so no aria-label is needed.
+          await expect(commandHint).toHaveAccessibleName("Go to…");
+          const themeLabels = await page.locator(".ops-theme-toggle__button > span").all();
+          expect(themeLabels).toHaveLength(6);
           for (const label of themeLabels) await expect(label).toBeHidden();
           const contentFits = await commandHint.evaluate((element) => element.scrollWidth <= element.clientWidth + 1);
           expect(contentFits, `command action content fits at ${width}px`).toBe(true);
 
           if (width <= 360) {
             await expect(commandHint.locator(".ops-command-hint__icon")).toBeVisible();
-            await expect(commandHint.locator("span")).toBeHidden();
+            const hintBox = await commandHint.boundingBox();
+            expect(hintBox, "the compact command action is measurable").not.toBeNull();
+            expect(hintBox!.width, "the compact command action is a square icon target").toBeLessThanOrEqual(46);
             await assertReadableControl(commandHint, "compact command action", 14, 44);
           } else {
             await expect(commandHint.locator("span")).toBeVisible();
@@ -547,7 +585,9 @@ test.describe("admin shell chrome -- SHELL-DARK-01", () => {
     await assertReadableControl(selected.locator(".."), "schema radio row", 14, 40);
     await page.getByText("Diagnostics", { exact: true }).click();
     await page.evaluate(() => window.scrollTo(0, 0));
-    await assertOperatorGeometry(page, "long identifiers 320px", [".ops-command-hint", "#theme-toggle"]);
+    await assertOperatorGeometry(page, "long identifiers 320px", [
+      ".ops-header .ops-nav-trigger", ".ops-header .ops-command-hint"
+    ]);
     await scanNonContrastA11y(page, testInfo, "long-content-select-partial-320");
     await testInfo.attach("long-content-select-320.png", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
   });
@@ -570,8 +610,10 @@ test.describe("admin shell chrome -- SHELL-DARK-01", () => {
             }
 
             await expect(page.locator("#theme-toggle")).toHaveCount(1);
+            await expect(page.locator("#theme-toggle-drawer")).toHaveCount(1);
             await expect(page.locator("#theme-toggle-pill")).toHaveCount(0);
             await expect(page.locator("#theme-toggle button[aria-pressed=true]")).toHaveCount(1);
+            await expect(page.locator("#theme-toggle-drawer button[aria-pressed=true]")).toHaveCount(1);
             await expect(page.locator("#flash-group")).toHaveCount(1);
             await expect(page.locator(".ops-shell")).toBeVisible();
 
@@ -623,22 +665,23 @@ test.describe("admin shell chrome -- SHELL-DARK-01", () => {
             await assertSystemDarkInvariants(page);
           }
 
-          const lightButton = page.locator('#theme-toggle [data-phx-theme="light"]');
-          const darkButton = page.locator('#theme-toggle [data-phx-theme="dark"]');
-          const systemButton = page.locator('#theme-toggle [data-phx-theme="system"]');
+          const themeRoot = await visibleThemeRoot(page);
+          const lightButton = themeRoot.locator('[data-phx-theme="light"]');
+          const darkButton = themeRoot.locator('[data-phx-theme="dark"]');
+          const systemButton = themeRoot.locator('[data-phx-theme="system"]');
 
           await systemButton.click();
           await expectThemeRootState(page, "system");
-          await expectThemeButtonState(page, "system");
+          await expectThemeButtonState(page, "system", themeRoot);
 
           await lightButton.click();
           await expectThemeRootState(page, "light");
-          await expectThemeButtonState(page, "light");
+          await expectThemeButtonState(page, "light", themeRoot);
           await expect(lightButton).toHaveAttribute("aria-pressed", "true");
 
           await darkButton.click();
           await expectThemeRootState(page, "dark");
-          await expectThemeButtonState(page, "dark");
+          await expectThemeButtonState(page, "dark", themeRoot);
           await expect(lightButton).toHaveAttribute("aria-pressed", "false");
           await expect(darkButton).toHaveAttribute("aria-pressed", "true");
           await expect(page.locator("#theme-toggle-pill")).toHaveCount(0);
@@ -660,7 +703,7 @@ test.describe("admin shell chrome -- SHELL-DARK-01", () => {
             await assertSystemDarkInvariants(page);
           }
 
-          const opener = page.locator('#theme-toggle [data-phx-theme="system"]');
+          const opener = page.locator('.ops-command-hint:visible');
           await opener.focus();
           await openCommandPalette(page);
 
@@ -726,7 +769,7 @@ test.describe("admin shell chrome -- SHELL-DARK-01", () => {
             await assertSystemDarkInvariants(page);
           }
 
-          const opener = page.locator('#theme-toggle [data-phx-theme="system"]');
+          const opener = page.locator('.ops-command-hint:visible');
           await opener.focus();
           await openShortcutSheet(page);
 

@@ -37,7 +37,16 @@ for (const entry of entries) {
         const bounds = await stamp.boundingBox();
         expect(bounds?.height).toBeGreaterThanOrEqual(24);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-        await expect(page.getByRole("combobox", { name: "Show times in" })).toBeVisible();
+        // The time control lives in the sidebar on a wide screen and in the drawer on a phone.
+        if (width < 1024) {
+          await page.getByRole("button", { name: "Open navigation" }).click();
+          await expect(page.locator("#ops-mobile-nav")).toBeVisible();
+          await expect(page.getByRole("combobox", { name: "Show times in" })).toBeVisible();
+          await page.keyboard.press("Escape");
+          await expect(page.locator("#ops-mobile-nav")).toBeHidden();
+        } else {
+          await expect(page.getByRole("combobox", { name: "Show times in" })).toBeVisible();
+        }
       }
     }
   });

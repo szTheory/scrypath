@@ -838,14 +838,16 @@ defmodule ScrypathOpsWeb.ReskinComponentContractTest do
       refute File.read!(built) =~ "shadow-ops-focus"
     end
 
-    test "the sticky header height is one variable scoped to a page with the shell" do
+    test "the phone bar's height is one variable, and a wide screen scrolls to the plain 1rem" do
       css = File.read!(@app_css)
 
       assert css =~
                ~r/html:has\(\.ops-shell\) \{\s*--ops-header-h: 4rem;\s*scroll-padding-top: calc\(var\(--ops-header-h\) \+ 1rem\);/
 
+      # A wide screen has no top bar: the sidebar carries the brand, the command hint and the
+      # preferences, so a focused element only needs the plain 1rem.
       assert css =~
-               ~r/@media \(max-width: 640px\) \{\s*html:has\(\.ops-shell\) \{\s*--ops-header-h: 7rem;/
+               ~r/@media \(min-width: 1024px\) \{\s*html:has\(\.ops-shell\) \{\s*scroll-padding-top: 1rem;/
 
       assert Enum.any?(
                rule_bodies(".ops-header"),

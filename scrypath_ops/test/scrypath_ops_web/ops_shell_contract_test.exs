@@ -162,9 +162,31 @@ defmodule ScrypathOpsWeb.OpsShellContractTest do
     assert html =~ ~s(src="/ops/images/scrypath-wordmark.svg")
     assert html =~ ~s(src="/ops/images/scrypath-wordmark-inverse.svg")
     assert html =~ ~s(aria-label="Scrypath home")
+    # The shell has no separate top bar on a wide screen: the sidebar carries the command hint and
+    # the two preferences, and the phone bar carries the hint beside the navigation trigger.
+    assert html =~ ~s(class="ops-sidebar__command")
+    assert html =~ ~s(class="ops-sidebar__preferences")
+    assert html =~ ~s(class="ops-mobile-nav__preferences")
+    assert html =~ ~s(class="ops-preferences")
+    assert html =~ ~s(id="ops-preferences-time-label")
+    assert html =~ ~s(id="ops-mobile-preferences-time-label")
+    assert html =~ ~s(id="theme-toggle")
+    assert html =~ ~s(id="theme-toggle-drawer")
+
+    # Each preference control is unique on the page, so a screen reader never meets two controls
+    # with one id and the theme script keeps one selected button per toggle.
+    for id <- [
+          "theme-toggle",
+          "theme-toggle-drawer",
+          "ops-preferences-time-label",
+          "ops-mobile-preferences-time-label"
+        ] do
+      assert Regex.scan(~r/id="#{id}"/, html) |> length() == 1, "#{id} must appear once"
+    end
+
     assert html =~ ~s(class="ops-theme-toggle)
-    assert Regex.scan(~r/class=\"[^\"]*ops-theme-toggle__button/, html) |> length() == 3
-    assert Regex.scan(~r/data-phx-theme=\"(?:system|light|dark)\"/, html) |> length() == 3
+    assert Regex.scan(~r/class=\"[^\"]*ops-theme-toggle__button/, html) |> length() == 6
+    assert Regex.scan(~r/data-phx-theme=\"(?:system|light|dark)\"/, html) |> length() == 6
     assert html =~ ~s(aria-label="Theme preference")
     assert html =~ ~s(aria-label="Use system theme")
     assert html =~ ~s(aria-label="Use light theme")
@@ -174,18 +196,22 @@ defmodule ScrypathOpsWeb.OpsShellContractTest do
              ~r/class=\"[^\"]*ops-theme-toggle__button[^\"]*\"[^>]*aria-pressed=\"false\"/,
              html
            )
-           |> length() == 3
+           |> length() == 6
 
-    assert Regex.scan(~r/data-theme-selected=\"false\"/, html) |> length() == 3
+    assert Regex.scan(~r/data-theme-selected=\"false\"/, html) |> length() == 6
     assert html =~ ~s(id="ops-command-palette")
     assert html =~ ~s(phx-hook="CommandPalette")
     assert html =~ ~s(data-cheatsheet="ops-cheatsheet")
-    assert Regex.scan(~r/data-ops-command-open/, html) |> length() == 1
+    assert Regex.scan(~r/data-ops-command-open/, html) |> length() == 2
     # The hint's accessible name comes from its visible text; an aria-label that omits the
     # shortcut text fails WCAG 2.5.3 (axe label-content-name-mismatch).
-    assert [hint] = Regex.scan(~r/<button[^>]*data-ops-command-open[^>]*>.*?<\/button>/s, html)
-    refute hd(hint) =~ "aria-label"
-    assert hd(hint) =~ "Go to…"
+    hints = Regex.scan(~r/<button[^>]*data-ops-command-open[^>]*>.*?<\/button>/s, html)
+
+    for [hint] <- hints do
+      refute hint =~ "aria-label"
+      assert hint =~ "Go to…"
+    end
+
     assert html =~ ~s(aria-keyshortcuts="Meta+K Control+K")
     assert html =~ ~s(id="ops-cmdk")
     assert html =~ ~s(id="ops-cheatsheet")

@@ -120,9 +120,24 @@ async function expectSourceRow(page: Page, entry: Entry): Promise<void> {
 
 async function captureShell(page: Page, entry: Entry, theme: string, width: number): Promise<void> {
   await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-  await expect(page.locator("#theme-toggle")).toBeVisible();
-  await expect(page.locator("#theme-toggle button")).toHaveCount(3);
-  await expect(page.locator("#theme-toggle button span")).toHaveText(["System", "Light", "Dark"]);
+
+  // The theme control lives in the sidebar on a wide screen and in the drawer on a phone.
+  const wide = width >= 1024;
+  const themeRoot = page.locator(wide ? "#theme-toggle" : "#theme-toggle-drawer");
+
+  if (!wide) {
+    await page.locator("[data-ops-nav-open]").click();
+    await expect(page.locator("#ops-mobile-nav")).toBeVisible();
+  }
+
+  await expect(themeRoot).toBeVisible();
+  await expect(themeRoot.locator("button")).toHaveCount(3);
+  await expect(themeRoot.locator("button span")).toHaveText(["System", "Light", "Dark"]);
+
+  if (!wide) {
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#ops-mobile-nav")).toBeHidden();
+  }
 
   const geometry = await page.evaluate(() => ({
     viewportWidth: window.innerWidth,
@@ -382,7 +397,12 @@ test("mounted and standalone fixture routes keep their shell usable through erro
   );
   await expect(page.locator("[data-phx-main]")).toHaveClass(/phx-(?:disconnected|client-error)/, { timeout: 10_000 });
   await expect(page.getByRole("heading", { name: "Search health", exact: true })).toBeVisible();
+  // The preferences stay reachable while the socket is down: they are in the drawer, not the socket.
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await expect(page.locator("#ops-mobile-nav")).toBeVisible();
   await expect(page.getByRole("button", { name: "Use system theme" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#ops-mobile-nav")).toBeHidden();
   await page.evaluate(() => (window as Window & { liveSocket: { connect: () => void } }).liveSocket.connect());
   await waitForLiveConnected(page);
 
