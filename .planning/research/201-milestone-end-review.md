@@ -2,9 +2,13 @@
 
 Status: waiting for the maintainer's look and feedback. No audit, complete or cleanup has run.
 
-## Fixed during the review (2026-12-22)
+## Fixed during the review (2026-12-22 and 2026-12-23)
 
-The review's UI fixes merged as PRs #229 to #235 (storybook title, recovery areas, flow steps and copy, catalog speed, laptop frames, selection fill, Search health copy and layout). The last one, Search health's progress line, merged as PR #236: a row says one status word and draws one progress line through Queue, Meilisearch and Last succeeded, with plain counts on the steps that hold waiting updates and no count where nothing waits. The per-source groups and the row's sync-mode label are gone; the Help sync section explains how to read the line. Look again at Search health (light and dark, desktop and 390 px) and the JOB-03 flow in the storybook. Rendered evidence: `examples/scrypath_ecommerce/ui-review-artifacts/progress-line/`.
+The review's UI fixes merged as PRs #229 to #235 (storybook title, recovery areas, flow steps and copy, catalog speed, laptop frames, selection fill, Search health copy and layout). The last of those, Search health's progress line, merged as PR #236: a row says one status word and draws one progress line through Queue, Meilisearch and Last succeeded, with plain counts on the steps that hold waiting updates and no count where nothing waits. The per-source groups and the row's sync-mode label are gone; the Help sync section explains how to read the line.
+
+On the maintainer's direction (2026-12-23) the shell's quick controls moved into navigation (PR #238): a wide screen has no top bar, the sidebar carries the brand, the "Go to…" command hint, the navigation and the Times and theme controls at its foot, and a phone keeps one slim bar with the trigger, the brand and the hint, reaching the same preferences in the drawer. Look again at Search health (light and dark, desktop and 390 px), the drawer on a phone, and the JOB-03 flow in the storybook. Rendered evidence: `examples/scrypath_ecommerce/ui-review-artifacts/progress-line/` and `ui-review-artifacts/shell/`.
+
+Known and not fixed here: four assertions in `ops_reskin_contract` (P-07 on an overlay, P-13 forced colors, P-15, P-16) still assert the design from before the one-sided selection bar was removed in PR #233. They fail on elements this work does not touch, and the advisory full lane that runs them times out before reporting, locally and on CI, so they need a separate cleanup.
 
 ## What UI changed in this milestone
 

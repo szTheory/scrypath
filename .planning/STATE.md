@@ -5,10 +5,10 @@ milestone_name: Adopter-ready
 current_phase: 201
 current_phase_name: Testing guide
 status: awaiting milestone-end review
-stopped_at: Milestone-end review fixes shipped (PR #236 merged); awaiting the maintainer's look at the preview and storybook before the audit, complete and cleanup
+stopped_at: Milestone-end review fixes shipped (PRs #236 and #238 merged); awaiting the maintainer's look at the preview and storybook before the audit, complete and cleanup
 last_updated: "2026-12-22T00:00:00.000Z"
 last_activity: 2026-12-22
-last_activity_desc: Search health progress line merged; milestone-end review waiting on the maintainer
+last_activity_desc: Shell quick controls moved into navigation; milestone-end review waiting on the maintainer
 state_head: a0052d9272e61893ec444fd50768e17036e84f16
 progress:
   total_phases: 4
@@ -32,7 +32,7 @@ See [PROJECT](PROJECT.md), updated 2026-11-25.
 Phase: 201 — Testing guide
 Plan: 201-02 executed (both plans of the phase done); phase verified passed
 Status: awaiting milestone-end review
-Last activity: 2026-12-22 — Search health's progress line merged (PR #236); the milestone-end review waits on the maintainer
+Last activity: 2026-12-23 — the shell's quick controls moved into navigation (PR #238); the milestone-end review waits on the maintainer
 
 Progress: [██████████] 100%
 
@@ -121,6 +121,7 @@ Full decision log lives in PROJECT.md, [V1.46-PREP.md](research/brand-and-catalo
 - [Phase 199]: 199-05: hexdocs.pm now redirects, so check HexDocs pages with curl -L; the HexDocs step of verify.release_publish cannot fail (finding N25, not fixed)
 - [Phase 199]: 199-05: the mounted lane is marginal against its 900 s budget; recommended 1200 s for that job in the next CI change (CI ledger finding 37), not applied
 - [Milestone-end review]: A Search health row says one status word and draws one progress line through Queue, Meilisearch and Last succeeded; counts are plain text on the steps that hold waiting updates and a step with nothing waiting has none. `ops_slash_bar` is the marker primitive (filled or hollow, never a status shape). The per-source groups and the row's sync-mode label are gone; the Help sync section and `DESIGN-TOKENS.md` explain the line
+- [Milestone-end review]: The shell has no top bar on a wide screen: the sidebar carries the brand, the "Go to…" command hint, the navigation and the Times and theme controls at its foot. A phone keeps one slim bar (trigger, brand, hint) and reaches the same preferences in the drawer. Each location renders its own controls with its own ids; the brand book's top-bar drawing is the phone's
 
 ### Pending Todos
 
@@ -163,7 +164,7 @@ Four v1.49 verification overrides were chosen by the maintainer on 2026-11-25 (1
 ## Session Continuity
 
 Last session: 2026-12-22
-Stopped at: resumed from the pause handoff, finished the Search health progress line, merged it, and stopped at the milestone-end review again
+Stopped at: resumed from the pause handoff, finished the Search health progress line, moved the shell's quick controls into navigation, and stopped at the milestone-end review again
 
 Acting next: the maintainer looks at the preview (http://127.0.0.1:4002, rebuilt from merged main) and storybook (http://127.0.0.1:4013/storybook/welcome) per .planning/research/201-milestone-end-review.md, revokes the walker token, and says whether to cut a quick 0.4.3 docs release for the config/test.exs versus config/runtime.exs stub friction (N-1) or fold it into the next milestone. Then: milestone audit, complete, cleanup. Open scope items: N15, N31, N32.
 
