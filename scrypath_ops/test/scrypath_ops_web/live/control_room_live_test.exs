@@ -72,11 +72,72 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
     end
   end
 
+  @tag :review_regression
+  test "both screens retain historical failures on a failed refresh", %{conn: conn} do
+    ControlRoomStubs.put_degraded_posture!()
+    Application.put_env(:scrypath_ops, :schema_allowlist, [OpsPostA])
+    {:ok, room, _} = live(conn, ~p"/ops")
+    {:ok, health, _} = live(conn, ~p"/ops/health")
+
+    room_at =
+      :sys.get_state(room.pid).socket.assigns.posture.refreshed_at |> DateTime.to_iso8601()
+
+    health_at =
+      :sys.get_state(health.pid).socket.assigns.posture_summary.refreshed_at
+      |> DateTime.to_iso8601()
+
+    for view <- [room, health] do
+      :sys.replace_state(view.pid, fn state ->
+        opts = Keyword.put(state.socket.assigns.scrypath_opts, :meilisearch_tasks, :invalid)
+        %{state | socket: Phoenix.Component.assign(state.socket, :scrypath_opts, opts)}
+      end)
+    end
+
+    room |> element("#control-room-refresh") |> render_click()
+    health |> element("#search-health-refresh") |> render_click()
+    assert render(room) =~ "historical failures: 1"
+    assert render(room) =~ room_at
+    assert render(health) =~ "Historical failures: 1"
+    assert render(health) =~ health_at
+    refute has_element?(room, "[data-testid='control-room-verdict'] [data-sync-status='failed']")
+    refute has_element?(health, "[data-testid='posture-row'] [data-sync-status='failed']")
+  end
+
   setup do
     previous = ControlRoomStubs.put_env()
     on_exit(fn -> ControlRoomStubs.restore_env(previous) end)
 
     :ok
+  end
+
+  @tag :review_regression
+  test "a whole-row failure shows dated historical failures without a current Failed verdict", %{
+    conn: conn
+  } do
+    ControlRoomStubs.put_degraded_posture!()
+    Application.put_env(:scrypath_ops, :schema_allowlist, [OpsPostA])
+    {:ok, room, _} = live(conn, ~p"/ops")
+    assigns = :sys.get_state(room.pid).socket.assigns
+    initial = assigns.posture
+    now = initial.refreshed_at
+
+    summary =
+      ScrypathOps.Posture.build(
+        [{OpsPostA, {:error, :not_checked}}],
+        DateTime.add(now, 60),
+        initial
+      )
+
+    html =
+      render_component(
+        &ScrypathOpsWeb.ControlRoomLive.render/1,
+        Map.put(assigns, :posture, summary)
+      )
+
+    assert html =~ "historical failures: 1"
+    assert html =~ DateTime.to_iso8601(now)
+    refute html =~ ~s(data-sync-status="failed")
+    refute html =~ ~s(data-sync-status="clear")
   end
 
   @tag :diagnosis_parity

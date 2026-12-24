@@ -66,6 +66,99 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
     assert summary.headline =~ "at least 1 Meilisearch task"
   end
 
+  @tag :review_regression
+  test "a cut then an error preserves the earlier verified observation" do
+    now = ~U[2026-10-06 17:18:42Z]
+    row = status(backend_failed: [:failure])
+    initial = Posture.build([{OpsPostA, {:ok, row}}], now, nil)
+    cut = put_in(row, [:backend, :cuts], [:failed])
+    partial = Posture.build([{OpsPostA, {:ok, cut}}], DateTime.add(now, 60), initial)
+    missing = Posture.build([{OpsPostA, {:error, :not_checked}}], DateTime.add(now, 120), partial)
+    assert missing.last_success_refs[OpsPostA].backend.checked_at == now
+    assert missing.last_success_refs[OpsPostA].backend.failed_count == 1
+    refute Posture.worst_status(missing.rows) == :failed
+    refute Posture.worst_status(missing.rows) == :clear
+  end
+
+  @tag :review_regression
+  test "mixed fleet headline qualifies both truncated source totals" do
+    backend = status(backend_failed: [:failure]) |> put_in([:backend, :cuts], [:failed])
+    queue = status(queue: %{failed: [:job]}) |> put_in([:queue, :cuts], [:failed])
+
+    summary =
+      Posture.build(
+        [{OpsPostA, {:ok, backend}}, {OpsPostB, {:ok, queue}}],
+        ~U[2026-10-06 17:18:42Z],
+        nil
+      )
+
+    assert summary.headline == "at least 1 sync job and at least 1 Meilisearch task failed"
+    html = render_component(&SearchHealth.health_verdict/1, summary: summary)
+    assert html =~ summary.headline
+  end
+
+  @tag :review_regression
+  test "an unchecked schema makes observed fleet failure counts lower bounds" do
+    row = status(backend_failed: [:failure], queue: %{failed: [:job]})
+
+    summary =
+      Posture.build(
+        [{OpsPostA, {:ok, row}}, {OpsPostB, {:error, :not_checked}}],
+        ~U[2026-10-06 17:18:42Z],
+        nil
+      )
+
+    assert summary.headline == "at least 1 sync job and at least 1 Meilisearch task failed"
+  end
+
+  @tag :review_regression
+  test "unverified history preserves the verified success timestamp across a later error" do
+    fixture = ScrypathOps.Phase173FixtureSource.fixture(%{"scenario" => "healthy"})
+    [schema] = fixture.allowlist
+    {:ok, row} = Posture.observe(schema, fixture.scrypath_opts)
+    initial = Posture.build([{schema, {:ok, row}}], fixture.snapshot_at, nil)
+    original = initial.last_success_refs[schema].backend.state.at
+    assert original != nil
+
+    empty =
+      row
+      |> put_in([:backend, :visibility], :unverified)
+      |> put_in([:backend, :last_succeeded], nil)
+
+    partial =
+      Posture.build([{schema, {:ok, empty}}], DateTime.add(fixture.snapshot_at, 60), initial)
+
+    later =
+      Posture.build(
+        [{schema, {:error, :not_checked}}],
+        DateTime.add(fixture.snapshot_at, 120),
+        partial
+      )
+
+    assert later.last_success_refs[schema].backend.state.at == original
+    assert later.last_success_refs[schema].backend.checked_at == fixture.snapshot_at
+  end
+
+  @tag :review_regression
+  test "a first observed cut retains its lower bound on subsequent errors" do
+    now = ~U[2026-10-06 17:18:42Z]
+    cut = status(queue: %{failed: [:job]}) |> put_in([:queue, :cuts], [:failed])
+    first = Posture.build([{OpsPostA, {:ok, cut}}], now, nil)
+    failed = Posture.build([{OpsPostA, {:error, :not_checked}}], DateTime.add(now, 60), first)
+    assert failed.last_success_refs[OpsPostA].queue.failed_lower_bound
+
+    html =
+      render_component(&SearchHealth.health_schema_row/1,
+        row: hd(failed.rows),
+        summary: failed,
+        mount_path: "/ops",
+        now: failed.refreshed_at
+      )
+
+    assert html =~ "Historical failures: at least 1"
+    assert html =~ "2026-10-06T17:18:42Z"
+  end
+
   setup do
     previous = PostureStubs.put_env()
     PostureStubs.start_agent()
