@@ -31,6 +31,9 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
     "/primitives/ops_empty_state",
     "/primitives/ops_sync_status"
   ]
+  # Reference pages quote the glossary and the experience model; they are documentation for
+  # reviewers, not operator copy (see the copy test).
+  @reference_pages ["/reference/domain_language", "/reference/user_flows"]
   @themes ["light", "dark"]
   @repo_root Path.expand("../../..", __DIR__)
   @build_info_key {ScrypathOps.Catalog, :build_info}
@@ -390,8 +393,12 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
           {path, variation_id, theme, problem}
         end
 
+      # The reference pages quote the glossary and the experience model, so they name the words the
+      # rows forbid (an Avoid line, a status word). They are reviewer documentation, not operator
+      # copy: render-all and DOM hygiene still check them, the rendered-copy rows do not.
       page_problems =
         for {path, {:ok, html}} <- pages,
+            path not in @reference_pages,
             problem <- CatalogChecks.copy_problems(RenderAll.page_markup(html), rows) do
           {path, problem}
         end

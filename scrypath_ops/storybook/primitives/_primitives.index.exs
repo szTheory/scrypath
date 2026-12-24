@@ -1,11 +1,11 @@
 defmodule ScrypathOps.Catalog.Indexes.Primitives do
-  # The tiers follow the glossary ladder: primitives, patterns, areas, screens, flows. The index
-  # numbers keep the sidebar in that order instead of alphabetical.
+  # Tier 5 of 5, top down (flows, screens, areas, patterns, primitives): the smallest pieces. The
+  # index numbers keep the sidebar in top-down order instead of alphabetical.
   use PhoenixStorybook.Index
 
   def folder_name, do: "Primitives"
   def folder_open?, do: true
-  def folder_index, do: 0
+  def folder_index, do: 5
 
   # Sidebar names in plain words; the file name is the key.
   def entry("ops_badge"), do: [name: "Badge"]
