@@ -174,8 +174,11 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     :ok = Application.load(:scrypath)
     Application.put_all_env(Config.Reader.read!("config/runtime.exs"))
     {:ok, timestamp, 0} = DateTime.from_iso8601(System.fetch_env!("DIAGNOSIS_TIME"))
-    {_, json} = Scrypath.diagnose(Host.Post, observed_at: timestamp)
+    {outcome, json} = Scrypath.diagnose(Host.Post, observed_at: timestamp)
+    true = Atom.to_string(outcome) == Jason.decode!(json)["outcome"]
     IO.puts(json)
+    {:error, error} = Scrypath.diagnose(Host.Client, observed_at: timestamp)
+    IO.puts(error)
     IO.puts("CALLER_CONTINUED")
     false = Enum.any?(Application.started_applications(), fn {app, _, _} -> app in [:host, :oban] end)
     """)
@@ -199,7 +202,11 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
         )
 
       assert caller_status == 0, File.read!(stderr)
-      assert [caller_json, "CALLER_CONTINUED"] = String.split(String.trim(caller_out), "\n")
+
+      assert [caller_json, error, "CALLER_CONTINUED"] =
+               String.split(String.trim(caller_out), "\n")
+
+      assert error == String.trim(failed_output)
       assert Jason.decode!(caller_json) == expected
       assert File.read!(stderr) == ""
     end
