@@ -31,6 +31,9 @@ test("mounted failed work remains reachable with a keyboard", async ({page}) => 
   await expect(link).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/admin\/search\/phase173\/failed-sync\?schema=ScrypathEcommerce\.Catalog\.Product$/);
+  await waitForLiveConnected(page);
+  await expect(page.getByRole("heading", {name: "Failed sync work", exact: true})).toBeVisible();
+  await expect(page.locator("#failed-sync-filters input[name='schema[]'][value='ScrypathEcommerce.Catalog.Product']")).toBeChecked();
 });
 
 for (const [name, url] of [["mounted", "/admin/search/phase173/health"], ["standalone", `${standalone}/ops/phase173/health`]]) {

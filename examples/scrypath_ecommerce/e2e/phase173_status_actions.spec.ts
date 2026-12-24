@@ -130,6 +130,9 @@ for (const entry of entries) {
     expect(href).toContain(`schema=${encodeURIComponent(entry.schema)}`);
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(new RegExp(`failed-sync\\?schema=${encodeURIComponent(entry.schema)}$`));
+    await waitForLiveConnected(page);
+    await expect(page.getByRole("heading", { name: "Failed sync work", exact: true })).toBeVisible();
+    await expect(page.locator(`#failed-sync-filters input[name='schema[]'][value='${entry.schema}']`)).toBeChecked();
   });
 
   test(`${entry.name} Search health keeps status local and distinguishes unknown, unused, and empty`, async ({ page }) => {
