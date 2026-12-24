@@ -5,7 +5,7 @@ defmodule Scrypath.Operator.DiagnosisReportTest do
   alias Scrypath.Operator.Diagnosis.Report
 
   defmodule Client do
-    def tasks(_, _),
+    def tasks([_, _, {:statuses, "failed"} | _], _),
       do:
         {:ok,
          %{
@@ -19,6 +19,8 @@ defmodule Scrypath.Operator.DiagnosisReportTest do
              }
            ]
          }}
+
+    def tasks(_, _), do: {:ok, %{results: []}}
   end
 
   defmodule Inspector do
@@ -116,6 +118,36 @@ defmodule Scrypath.Operator.DiagnosisReportTest do
            }
   end
 
+  test "hostile values never reach the report through raw inputs or invocation errors" do
+    secrets = [
+      "user:private@host",
+      "api_key_marker",
+      "record_marker",
+      "raw_error_marker",
+      "environment_marker"
+    ]
+
+    [uri, key, payload, error, env] = secrets
+
+    backend =
+      source([item(1)], [
+        %{id: 1, raw: %{"url" => "https://" <> uri, "api_key" => key, "error" => error}}
+      ])
+
+    queue = source([item(2)], [%{id: 2, args: %{document: payload}, errors: [error]}])
+    e = evidence(backend, queue)
+
+    for result <- [
+          {:ok, e},
+          {:error, %{message: error, url: uri, api_key: key}},
+          {:ok, Map.put(e, :index, payload)}
+        ] do
+      {_, json} = Report.encode(result, environment: env, api_key: key)
+      assert is_map(Jason.decode!(json))
+      for secret <- secrets, do: refute(json =~ secret)
+    end
+  end
+
   test "invalid options and source codes return a fixed safe error" do
     e = evidence(source([]), source([]))
 
@@ -166,6 +198,17 @@ defmodule Scrypath.Operator.DiagnosisReportTest do
              )
 
     assert {:error, _} = Report.encode({:ok, Map.delete(e, :backend)})
+
+    assert {:error, _} =
+             Report.encode({:ok, update_in(e.backend.summary, &Map.delete(&1, :failed))})
+
+    assert {:error, _} =
+             Report.encode({:ok, update_in(e.queue.summary, &Map.delete(&1, :retrying))})
+
+    unused = %{e.queue | state: :unused, visibility: :unverified} |> Map.put(:reason, :sync_mode)
+    assert {:error, _} = Report.encode({:ok, %{e | queue: unused}})
+    assert {:error, _} = Report.encode({:ok, %{e | backend: unused}})
+    assert {:error, _} = Report.encode({:ok, %{e | mode: :manual}})
     assert {:error, _} = Report.encode({:ok, put_in(e.backend.cuts, [:alien])})
     assert {:error, _} = Report.encode({:ok, put_in(e.backend.summary.failed, "bad")})
     assert {:clear, json} = Report.encode({:ok, e}, environment: "staging")

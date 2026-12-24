@@ -22,6 +22,9 @@ defmodule Scrypath.Operator.Diagnosis.Report do
          {:ok, schema} <- schema_name(evidence.schema),
          true <- evidence.mode in [:inline, :manual, :oban],
          {:ok, timestamp} <- timestamp(Keyword.get(opts, :observed_at, DateTime.utc_now())),
+         true <- evidence.backend.state in [:observed, :error],
+         true <- valid_queue_mode?(evidence.mode, evidence.queue.state),
+         true <- evidence.queue.state != :observed or is_list(evidence.queue.summary[:retrying]),
          true <- valid_source?(evidence.backend),
          true <- valid_source?(evidence.queue) do
       {outcome, priority} = Diagnosis.verdict(evidence)
@@ -94,6 +97,9 @@ defmodule Scrypath.Operator.Diagnosis.Report do
     end
   end
 
+  defp valid_queue_mode?(:oban, state), do: state in [:observed, :unread, :error]
+  defp valid_queue_mode?(_, state), do: state == :unused
+
   defp valid_source?(
          %{state: state, visibility: visibility, cuts: cuts, success_cuts: success} = source
        ) do
@@ -104,9 +110,13 @@ defmodule Scrypath.Operator.Diagnosis.Report do
 
   defp valid_source?(_), do: false
 
-  defp valid_source_state?(%{state: :observed, summary: summary, inputs: inputs})
-       when is_map(summary) and is_list(inputs),
-       do: Enum.all?(@categories, &is_list(Map.get(summary, &1, [])))
+  defp valid_source_state?(%{
+         state: :observed,
+         summary: %{failed: failed, pending: pending} = summary,
+         inputs: inputs
+       })
+       when is_list(failed) and is_list(pending) and is_list(inputs),
+       do: is_list(Map.get(summary, :retrying, []))
 
   defp valid_source_state?(%{state: :unused, reason: :sync_mode}), do: true
 

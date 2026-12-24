@@ -8,9 +8,15 @@ defmodule Scrypath.Operator.DiagnosisTest do
       send(self(), {:tasks, filters})
 
       case Keyword.fetch!(config, :response) do
-        :error -> {:error, :backend_down}
-        fun when is_function(fun, 1) -> fun.(filters)
-        tasks -> {:ok, %{results: tasks, next: nil}}
+        :error ->
+          {:error, :backend_down}
+
+        fun when is_function(fun, 1) ->
+          fun.(filters)
+
+        tasks ->
+          statuses = String.split(filters[:statuses], ",")
+          {:ok, %{results: Enum.filter(tasks, &(&1["status"] in statuses)), next: nil}}
       end
     end
   end
@@ -45,6 +51,16 @@ defmodule Scrypath.Operator.DiagnosisTest do
       "type" => "documentDeletion",
       "indexUid" => "tenant_searchable_post"
     }
+
+  test "legacy readers return the first error and skip the queue on a backend failure" do
+    for reader <- [Scrypath.Operator.Status, Scrypath.Operator.FailedWork] do
+      assert {:error, :backend_down} = reader.fetch(SearchablePost, config(:error, :error), [])
+      assert_received {:tasks, _}
+      refute_received :queue_read
+      assert {:error, :queue_down} = reader.fetch(SearchablePost, config([], :error), [])
+      assert_received :queue_read
+    end
+  end
 
   test "each source survives a sibling error" do
     assert {:ok, evidence} =
@@ -171,8 +187,30 @@ defmodule Scrypath.Operator.DiagnosisTest do
     assert {:incomplete, nil} = Diagnosis.verdict(evidence)
   end
 
+  test "contradictory pages never turn a successful task into a clear verdict" do
+    for failed_page <- [
+          %{results: [task("succeeded")], total: 2},
+          %{results: [task("succeeded")]},
+          %{results: [task("failed")], total: 2},
+          %{results: [task("failed")], next: 1}
+        ] do
+      response = fn filters ->
+        case {filters[:statuses], filters[:from]} do
+          {"failed", nil} -> {:ok, failed_page}
+          {"succeeded", nil} -> {:ok, %{results: [task("succeeded")]}}
+          _ -> {:ok, %{results: []}}
+        end
+      end
+
+      assert {:ok, evidence} =
+               Diagnosis.collect(SearchablePost, config(response, [], :manual), [])
+
+      refute Diagnosis.verdict(evidence) == {:clear, nil}
+    end
+  end
+
   test "a repeated cursor fails within the bounded read" do
-    response = fn _ -> {:ok, %{results: [task("succeeded")], next: 1}} end
+    response = fn _ -> {:ok, %{results: [task("enqueued")], next: 1}} end
 
     assert {:ok, evidence} =
              Diagnosis.collect(SearchablePost, config(response, [], :manual),
