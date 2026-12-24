@@ -29,6 +29,537 @@
         ],
         "createdAt": "2026-11-20T13:35:10.019Z",
         "reason": "assistant: vendored third-party credo debug template in gitignored deps/, refreshed by mix deps.get, not project UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Mix.Tasks.Scrypath.Status.html"
+        ],
+        "createdAt": "2026-11-21T13:40:10.518Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Mix.Tasks.Scrypath.Settings.Read.html"
+        ],
+        "createdAt": "2026-11-21T13:40:10.540Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Mix.Tasks.Scrypath.Settings.HotApply.html"
+        ],
+        "createdAt": "2026-11-21T13:40:10.563Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Mix.Tasks.Scrypath.Settings.Diff.html"
+        ],
+        "createdAt": "2026-11-21T13:40:10.584Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Mix.Tasks.Scrypath.Retry.html"
+        ],
+        "createdAt": "2026-11-21T13:40:10.607Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Mix.Tasks.Scrypath.Reconcile.html"
+        ],
+        "createdAt": "2026-11-21T13:40:10.631Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Mix.Tasks.Scrypath.Index.ContractDrift.html"
+        ],
+        "createdAt": "2026-11-21T13:40:10.653Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Mix.Tasks.Scrypath.Failed.html"
+        ],
+        "createdAt": "2026-11-21T13:40:10.678Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Scrypath.SearchResult.Facets.Bucket.html"
+        ],
+        "createdAt": "2026-11-21T13:40:10.703Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Scrypath.SearchResult.Facets.html"
+        ],
+        "createdAt": "2026-11-21T13:40:10.726Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Scrypath.QueryParams.Error.html"
+        ],
+        "createdAt": "2026-11-21T13:40:10.747Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Mix.Tasks.Verify.Postgres.html"
+        ],
+        "createdAt": "2026-11-21T14:16:13.281Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; the flat hierarchy is ExDoc's default theme"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Mix.Tasks.Verify.Phase11.html"
+        ],
+        "createdAt": "2026-11-21T14:16:13.299Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; the flat hierarchy is ExDoc's default theme"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Mix.Tasks.Verify.NamespaceFence.html"
+        ],
+        "createdAt": "2026-11-21T14:16:13.317Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; the flat hierarchy is ExDoc's default theme"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Mix.Tasks.Verify.MeilisearchSmoke.html"
+        ],
+        "createdAt": "2026-11-21T14:16:13.332Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; the flat hierarchy is ExDoc's default theme"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Scrypath.Operator.Reconcile.ReindexVisibility.html"
+        ],
+        "createdAt": "2026-11-21T14:37:09.654Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Scrypath.Meilisearch.Query.html"
+        ],
+        "createdAt": "2026-11-21T14:37:09.676Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Scrypath.Operator.FailedSyncWorkInspection.html"
+        ],
+        "createdAt": "2026-11-21T14:37:09.697Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Scrypath.MultiSearchResult.Federation.html"
+        ],
+        "createdAt": "2026-11-21T14:37:09.718Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Scrypath.MultiSearch.Entries.html"
+        ],
+        "createdAt": "2026-11-21T14:37:09.742Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Scrypath.Document.html"
+        ],
+        "createdAt": "2026-11-21T14:37:09.765Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Scrypath.Operator.State.html"
+        ],
+        "createdAt": "2026-12-09T18:46:59.299Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; the flat hierarchy is ExDoc's default theme"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Scrypath.Operator.RecoveryAction.html"
+        ],
+        "createdAt": "2026-12-09T18:46:59.314Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; the flat hierarchy is ExDoc's default theme"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/Scrypath.FacetSearchResult.html"
+        ],
+        "createdAt": "2026-12-09T18:46:59.326Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; the flat hierarchy is ExDoc's default theme"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/local-demo-docker-dx.html"
+        ],
+        "createdAt": "2026-12-09T19:04:42.869Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier three pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/search-backend-sre.html"
+        ],
+        "createdAt": "2026-12-09T19:04:42.882Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier three pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/operator-support.html"
+        ],
+        "createdAt": "2026-12-09T19:04:42.896Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier three pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/releasing.html"
+        ],
+        "createdAt": "2026-12-09T19:04:42.909Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier three pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/contributing.html"
+        ],
+        "createdAt": "2026-12-09T19:04:42.923Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier three pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/outside-adopter-intake.html"
+        ],
+        "createdAt": "2026-12-09T19:04:42.936Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier three pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/scope-and-reopen-policy.html"
+        ],
+        "createdAt": "2026-12-09T19:04:42.949Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier three pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/support-and-compatibility.html"
+        ],
+        "createdAt": "2026-12-09T19:04:42.963Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier three pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/architecture.html"
+        ],
+        "createdAt": "2026-12-09T19:04:42.975Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier three pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/telemetry.html"
+        ],
+        "createdAt": "2026-12-09T19:04:42.987Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier three pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/per-query-tuning-pipeline.html"
+        ],
+        "createdAt": "2026-12-09T19:04:43.000Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier three pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/relevance-tuning.html"
+        ],
+        "createdAt": "2026-12-09T19:04:43.013Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier three pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/operator-mix-tasks.html"
+        ],
+        "createdAt": "2026-12-09T19:04:43.027Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier three pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/meilisearch-operations.html"
+        ],
+        "createdAt": "2026-12-09T19:04:43.040Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier three pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/drift-recovery.html"
+        ],
+        "createdAt": "2026-12-09T19:04:43.053Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier three pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/sync-modes-and-visibility.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.638Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/multi-index-search.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.655Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/faceted-search-with-phoenix-liveview.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.671Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/phoenix-liveview.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.684Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/phoenix-controllers-and-json.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.697Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/phoenix-contexts.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.712Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/phoenix-walkthrough.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.727Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/common-mistakes.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.740Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/multitenancy.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.753Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/related-data-and-reindexing.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.764Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/composing-real-app-search.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.777Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/request-edge-search.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.789Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/jtbd-and-user-flows.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.801Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/meilisearch-concepts.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.813Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/overview.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.826Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/getting-started.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.838Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/golden-path.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.850Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/readme.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.862Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/api-reference.html"
+        ],
+        "createdAt": "2026-12-09T19:15:41.875Z",
+        "reason": "assistant decision: generated ExDoc output from mix docs (gitignored /doc/), not authored UI; same ExDoc default theme as the earlier pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "doc/testing-your-app.html"
+        ],
+        "createdAt": "2026-12-10T01:39:40.546Z",
+        "reason": "orchestrator: generated ExDoc build output in gitignored doc/, ExDoc's own template, not authored design"
       }
     ]
   }
