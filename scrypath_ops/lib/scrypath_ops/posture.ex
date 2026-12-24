@@ -539,8 +539,15 @@ defmodule ScrypathOps.Posture do
   defp failed_cut?(rows, name),
     do:
       Enum.any?(rows, fn
-        {_, {:ok, row}} -> :failed in Map.fetch!(row, name).cuts
-        _ -> false
+        {_, {:ok, row}} ->
+          case Map.fetch!(row, name) do
+            %{state: :unused} -> false
+            %{state: :observed, visibility: :verified, cuts: cuts} -> :failed in cuts
+            _ -> true
+          end
+
+        {_, {:error, _}} ->
+          true
       end)
 
   defp degraded_evidence(summary) do
