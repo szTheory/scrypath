@@ -72,6 +72,10 @@ Bot PR serialization (2026-11-20): four Dependabot PRs merged one at a time beca
 
 Run 51619603660 started the required jobs within 11 seconds of each other. Backend finished in 104 seconds and package in 169 seconds. The advisory dependency audit flagged the known Cloak findings within 32 seconds of job start. At four minutes the mounted job was still baking images. The version bump, changelog and manifest triggered the full mounted build. Consider a narrower classifier only after proving package metadata cannot affect the mounted build or its checks. Keep the current gate.
 
+The required checks passed on the release head. Mounted verification took 17m03s, including 314s to bake images and 665s for the end-to-end proof. Repository contracts took 10m03s, of which the Mix step took 502s. Core took 8m43s and Ops UI took 7m57s. The mounted proof dominates wall time. Profile its individual journeys before optimizing setup. The post-merge run repeats the same tree, so compare its cold and warm timings before changing caching.
+
+The archive PR uses the planning-only classifier. The local pre-push checks passed after running the workflow and namespace tests in an isolated build. The shared build lacked the compiled Ecto query module. Full service and Docker checks remain hosted.
+
 
 1. **An always-red advisory lane hides new reds (found 2026-11-20).** `deep-quality (advisory)` fails on every run because of the known cloak and cloak_ecto advisory, and that masked two new dialyzer errors from Phase 186's brand tooling (`refuse!/1` in `dev/mix/tasks/brand/update.ex`, `fail!/2` in `dev/mix/tasks/verify/brand.ex`: "has no local return"). They had been red since 2026-11-19 with nobody looking. Fixed with `@spec ... :: no_return()` (the same pattern as `verify.release_parity`). Candidate: split the lane so dialyzer and the other deep checks report as their own advisory job and only the dependency audit stays red for the known cause (or make the dependency audit its own job), so the lane is green when only cloak is wrong. Quality gain, small cost change. Status: candidate.
 
