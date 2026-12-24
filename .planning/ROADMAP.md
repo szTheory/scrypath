@@ -101,5 +101,5 @@ The four standing requirements map to Phase 202 for traceability and apply throu
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 202. Evidence Model and Contract | 2/2 | Complete    | 2026-12-24 |
-| 203. Shared Adapters and Ops Parity | 1/3 | In progress | - |
+| 203. Shared Adapters and Ops Parity | 2/3 | In progress | - |
 | 204. Incident and Packaged Acceptance | 0/2 | Not started | - |
