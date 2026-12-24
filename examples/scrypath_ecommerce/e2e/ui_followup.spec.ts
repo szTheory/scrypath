@@ -20,6 +20,19 @@ test("mounted source gap retains readable queue evidence", async ({page}) => {
   await expect(row.locator("[data-sync-status='clear']")).toHaveCount(0);
 });
 
+test("mounted failed work remains reachable with a keyboard", async ({page}) => {
+  await page.goto("/admin/search/phase173/health?scenario=backend-failed");
+  await waitForLiveConnected(page);
+  const row = page.getByTestId("posture-row").first();
+  await expect(row.locator("[data-sync-status='failed']")).toHaveText("Failed");
+  await expect(row.locator("[data-step='meilisearch']")).toContainText("1 failed");
+  const link = row.getByRole("link", {name: /Review failed sync work/});
+  await link.focus();
+  await expect(link).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/admin\/search\/phase173\/failed-sync\?schema=ScrypathEcommerce\.Catalog\.Product$/);
+});
+
 for (const [name, url] of [["mounted", "/admin/search/phase173/health"], ["standalone", `${standalone}/ops/phase173/health`]]) {
   test(`${name}: copy feedback leaves timestamp and refresh geometry unchanged`, async ({page}) => {
     await page.clock.install();
