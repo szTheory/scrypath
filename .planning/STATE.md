@@ -2,14 +2,14 @@
 gsd_state_version: "1.0"
 milestone: v1.51
 milestone_name: Agent diagnosis
-status: planning
-last_updated: "2026-12-24T19:45:37Z"
+status: verifying
+last_updated: "2026-12-24T22:28:43.856615+00:00"
 last_activity: 2026-12-24
 progress:
   total_phases: 3
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_plans: 2
+  completed_plans: 2
   percent: 0
 ---
 
@@ -24,9 +24,9 @@ See [PROJECT](PROJECT.md), updated 2026-12-24.
 
 ## Current Position
 
-Phase: Not started (Phase 202 first)
-Plan: —
-Status: Ready for Phase 202 discussion
+Phase: 202 — Evidence Model and Contract
+Plan: 202-02 complete
+Status: Implementation verified, awaiting delivery checks
 Last activity: 2026-12-24 — Maintainer approved Phases 202–204 for v1.51
 
 
@@ -61,6 +61,8 @@ Last activity: 2026-12-24 — Maintainer approved Phases 202–204 for v1.51
 ## Accumulated Context
 
 ### Decisions
+
+- Phase 202: the maintainer approved format 0.1, the four exit outcomes, closed investigation codes, a 32 KiB cap and 20 references per source. An observed problem takes priority over incomplete evidence. A success-only history cut is disclosed separately.
 
 Full decision log lives in PROJECT.md, [V1.46-PREP.md](research/brand-and-catalog/V1.46-PREP.md) and the [v1.47 prep notes](research/v1.47-prep/). Standing decisions:
 
@@ -159,10 +161,10 @@ The maintainer approved the Phase 199 override on 2026-12-24. The [audit](milest
 
 ## Session Continuity
 
-Stopped at: [Roadmap](ROADMAP.md) approved with six estimated plans. No phase has started.
+Stopped at: Phase 202 verified. Delivery checks remain in progress.
 
 ## Operator Next Steps
 
 - Both December 9 Claude Code tokens were revoked and their removal verified. The local walker file was already gone.
-- Run `$gsd-discuss-phase 202` to settle evidence sufficiency, verdict precedence and the contract.
+- Finish delivery checks and merge Phase 202 before discussing Phase 203.
 - Carry forward the testing guide conflict, open promotion issue and review findings from the [v1.50 audit](milestones/v1.50-MILESTONE-AUDIT.md).
