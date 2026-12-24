@@ -8,11 +8,54 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
   alias ScrypathOps.Test.CopyStubs.UnreadQueue, as: UnreadQueueStubs
   alias ScrypathOps.Test.OpsPostA
 
+  defmodule FailedQueueInspector do
+    def list_jobs(_schema, _config), do: {:error, :private_queue_error}
+  end
+
+  defmodule ParityClient do
+    def tasks(filters, config) do
+      statuses = String.split(filters[:statuses], ",")
+      tasks = Enum.filter(config[:meilisearch_tasks], fn task ->
+        task["indexUid"] in filters[:index_uids] and task["status"] in statuses
+      end)
+      {:ok, %{results: tasks}}
+    end
+  end
+
   setup do
     previous = ControlRoomStubs.put_env()
     on_exit(fn -> ControlRoomStubs.restore_env(previous) end)
 
     :ok
+  end
+
+  @tag :diagnosis_parity
+  test "failed backend work survives a queue read failure on both screens", %{conn: conn} do
+    ControlRoomStubs.put_degraded_posture!()
+    Application.put_env(:scrypath_ops, :schema_allowlist, [OpsPostA])
+    Application.put_env(:scrypath_ops, :sync_mode, :oban)
+    Application.put_env(:scrypath_ops, :oban_queue, :default)
+    Application.put_env(:scrypath_ops, :oban_inspector, FailedQueueInspector)
+    Application.put_env(:scrypath_ops, :meilisearch_client, ParityClient)
+
+    opts = [backend: Scrypath.Meilisearch, sync_mode: :oban, oban_queue: :default, index_prefix: "ctrl",
+      meilisearch_url: "http://localhost:7700", meilisearch_client: ParityClient,
+      meilisearch_tasks: Application.fetch_env!(:scrypath_ops, :meilisearch_tasks),
+      oban_inspector: FailedQueueInspector, observed_at: ~U[2026-10-06 17:18:42Z]]
+    {:problem, json} = Scrypath.diagnose(OpsPostA, opts)
+    report = Jason.decode!(json)
+    assert report["priority"] == "failed"
+    assert report["sources"]["queue"]["counts"] == nil
+
+    {:ok, _room, room_html} = live(conn, ~p"/ops")
+    {:ok, health, health_html} = live(conn, ~p"/ops/health")
+    assert room_html =~ "Failed"
+    assert health_html =~ "Failed"
+    assert health_html =~ "Could not read the Oban queue."
+    assert has_element?(health, "[data-testid='posture-failed-sync-link']")
+    refute room_html =~ "private_queue_error"
+    refute health_html =~ "private_queue_error"
+    refute room_html =~ "No sync failures found"
   end
 
   describe "an Oban queue that was not read" do
