@@ -114,29 +114,52 @@ defmodule ScrypathOps.Posture do
   def observe(schema, opts) do
     case Diagnosis.collect_schema(schema, opts) do
       {:ok, evidence} ->
-        {:ok, %{index: evidence.index, mode: evidence.mode, verdict: Diagnosis.verdict(evidence),
-                backend: display_source(evidence.backend), queue: display_source(evidence.queue)}}
-      _ -> {:error, :not_checked}
+        {:ok,
+         %{
+           index: evidence.index,
+           mode: evidence.mode,
+           verdict: Diagnosis.verdict(evidence),
+           backend: display_source(evidence.backend),
+           queue: display_source(evidence.queue)
+         }}
+
+      _ ->
+        {:error, :not_checked}
     end
   end
 
   defp display_source(source) do
     summary = source.summary
-    counts = if summary, do: Map.new([:failed, :retrying, :pending], fn key ->
-      {key, length(Map.get(summary, key, []))}
-    end), else: nil
+
+    counts =
+      if summary,
+        do:
+          Map.new([:failed, :retrying, :pending], fn key ->
+            {key, length(Map.get(summary, key, []))}
+          end),
+        else: nil
+
     success = if summary, do: safe_success(summary.last_succeeded), else: nil
-    %{state: source.state, visibility: source.visibility, cuts: source.cuts,
-      success_cuts: source.success_cuts, counts: counts, last_succeeded: success}
+
+    %{
+      state: source.state,
+      visibility: source.visibility,
+      cuts: source.cuts,
+      success_cuts: source.success_cuts,
+      counts: counts,
+      last_succeeded: success
+    }
   end
 
   defp safe_success(%Scrypath.Operator.State{} = state),
     do: %{state | id: nil, reference: %{}, metadata: Map.take(state.metadata, [:source_iso])}
+
   defp safe_success(_), do: nil
 
   @doc false
   def incomplete?(%{backend: backend, queue: queue}),
     do: Enum.any?([backend, queue], &source_incomplete?/1)
+
   defp source_incomplete?(%{state: :unused}), do: false
   defp source_incomplete?(%{state: :observed, visibility: :verified, cuts: []}), do: false
   defp source_incomplete?(_), do: true
@@ -163,10 +186,12 @@ defmodule ScrypathOps.Posture do
         do: previous_summary.last_success_refs,
         else: %{}
 
-    err = Enum.count(rows, fn
-      {_m, {:error, _}} -> true
-      {_m, {:ok, row}} -> incomplete?(row)
-    end)
+    err =
+      Enum.count(rows, fn
+        {_m, {:error, _}} -> true
+        {_m, {:ok, row}} -> incomplete?(row)
+      end)
+
     backend_failed = backend_failed_count(rows)
     queue_failed = queue_failed_count(rows)
 
@@ -398,17 +423,31 @@ defmodule ScrypathOps.Posture do
     Enum.reduce(rows, previous_refs, fn
       {schema, {:ok, row}}, refs ->
         previous = Map.get(refs, schema, %{})
-        sources = Enum.reduce([:backend, :queue], previous, fn name, acc ->
-          source = Map.fetch!(row, name)
-          case source.state do
-            :observed -> Map.put(acc, name, %{state: source.last_succeeded,
-              checked_at: snapshot_at, failed_count: source.counts.failed})
-            :unused -> Map.delete(acc, name)
-            _ -> acc
-          end
-        end)
+
+        sources =
+          Enum.reduce([:backend, :queue], previous, fn name, acc ->
+            source = Map.fetch!(row, name)
+
+            case source.state do
+              :observed ->
+                Map.put(acc, name, %{
+                  state: source.last_succeeded,
+                  checked_at: snapshot_at,
+                  failed_count: source.counts.failed
+                })
+
+              :unused ->
+                Map.delete(acc, name)
+
+              _ ->
+                acc
+            end
+          end)
+
         Map.put(refs, schema, sources)
-      {_schema, {:error, _}}, refs -> refs
+
+      {_schema, {:error, _}}, refs ->
+        refs
     end)
   end
 
@@ -459,8 +498,13 @@ defmodule ScrypathOps.Posture do
   defp plural(1, word), do: word
   defp plural(_count, word), do: word <> "s"
 
-  defp failure_headline(%Posture{error_count: errors, backend_failed_count: 0, queue_failed_count: 0}) when errors > 0,
-    do: "Search health could not be fully checked"
+  defp failure_headline(%Posture{
+         error_count: errors,
+         backend_failed_count: 0,
+         queue_failed_count: 0
+       })
+       when errors > 0,
+       do: "Search health could not be fully checked"
 
   defp failure_headline(%Posture{queue_failed_count: jobs, backend_failed_count: 0}),
     do: "#{jobs} sync #{if jobs == 1, do: "job failed", else: "jobs failed"}"

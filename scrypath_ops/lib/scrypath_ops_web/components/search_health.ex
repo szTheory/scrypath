@@ -157,7 +157,10 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
           data-next-reached={to_string(not is_nil(@success))}
           data-tone={progress_tone(@status, @result, :backend)}
         >
-          <.ops_slash_bar marker={if source_reached?(@status.backend), do: :filled, else: :hollow} class="ops-progress__marker" />
+          <.ops_slash_bar
+            marker={if source_reached?(@status.backend), do: :filled, else: :hollow}
+            class="ops-progress__marker"
+          />
           <span class="ops-progress__text">
             <span class="ops-progress__label">Meilisearch</span>
             <span :if={@backend_detail} class="ops-progress__detail">{@backend_detail}</span>
@@ -187,14 +190,34 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
           </span>
         </li>
       </ol>
-      <div :for={source <- [:backend, :queue]} :if={Map.fetch!(@status, source).state in [:error, :unread]} class="mt-ops-2 text-ops-sm">
+      <div
+        :for={source <- [:backend, :queue]}
+        :if={Map.fetch!(@status, source).state in [:error, :unread]}
+        class="mt-ops-2 text-ops-sm"
+      >
         <.ops_condition word="Not observed" /> {source_gap(source, Map.fetch!(@status, source))}
-        <p>{retained_evidence_text(@summary, @mod, source) || "No successful observation recorded."}</p>
+        <p :if={is_nil(source_ref(@summary, @mod, source))}>No successful observation recorded.</p>
+        <div :if={source_ref(@summary, @mod, source)}>
+          <span>{source_last_success_label(source)}:</span>
+          <.ops_time
+            id={"posture-time-partial-#{source}-#{inspect(@mod)}"}
+            dt={retained_state_at(@summary, @mod, source)}
+            source_iso={retained_source_iso(@summary, @mod, source)}
+            snapshot_at={retained_snapshot_at(@summary, @mod, source) || @now}
+            state_text={retained_state_text(@summary, @mod, source)}
+            retained_text={retained_evidence_text(@summary, @mod, source)}
+            operational
+          />
+        </div>
         <p :if={retained_failed_count(@summary, @mod, source) > 0}>
           Historical failures: {retained_failed_count(@summary, @mod, source)}.
         </p>
       </div>
-      <p :for={source <- [:backend, :queue]} :if={Map.fetch!(@status, source).success_cuts != []} class="mt-ops-2 text-ops-sm">
+      <p
+        :for={source <- [:backend, :queue]}
+        :if={Map.fetch!(@status, source).success_cuts != []}
+        class="mt-ops-2 text-ops-sm"
+      >
         {source_name(source)} success history is partial.
       </p>
       <p class="ops-search-query-hint">
@@ -354,7 +377,10 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   defp source_name(:backend), do: "Meilisearch"
   defp source_name(:queue), do: "Queue"
   defp source_gap(:backend, %{state: :error}), do: "Could not connect to the search backend."
-  defp source_gap(:backend, _), do: "Meilisearch task history could not be verified. Check access."
+
+  defp source_gap(:backend, _),
+    do: "Meilisearch task history could not be verified. Check access."
+
   defp source_gap(:queue, %{state: :error}), do: "Could not read the Oban queue."
   defp source_gap(:queue, _), do: "The Oban queue was not read."
 
@@ -372,18 +398,22 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   end
 
   defp queue_detail(%{queue: %{state: :unused}}), do: {:condition, "Queue not used"}
+
   defp queue_detail(%{queue: %{state: state}}) when state in [:error, :unread],
     do: {:condition, "Not observed"}
+
   defp queue_detail(%{queue: source}) do
     case source_counts(source) do
       "" -> nil
       text -> {:text, text}
     end
   end
+
   defp backend_detail(%{backend: source}) do
     text = source_counts(source)
+
     cond do
-      source.state == :error -> "Not observed. " <> source_gap(:backend, source)
+      source.state == :error -> nil
       source.visibility != :verified -> source_gap(:backend, source)
       text != "" -> text
       true -> nil
@@ -393,7 +423,9 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   defp queue_waiting?(status), do: source_counts(status.queue) != ""
   defp backend_waiting?(status), do: source_counts(status.backend) != ""
   defp progress_tone(status, result, :queue), do: if(queue_waiting?(status), do: row_tone(result))
-  defp progress_tone(status, result, :backend), do: if(backend_waiting?(status), do: row_tone(result))
+
+  defp progress_tone(status, result, :backend),
+    do: if(backend_waiting?(status), do: row_tone(result))
 
   defp row_tone(result) do
     case Posture.row_status(result) do

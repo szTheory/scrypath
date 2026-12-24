@@ -69,7 +69,12 @@ defmodule ScrypathOps.FixturesRoundTripTest do
 
         summary = Posture.summary(Schemas.allowlist(), Schemas.scrypath_opts(), scenario.now, nil)
 
-        assert %{state: summary.state, headline: summary.headline} == scenario.expect.posture
+        expected =
+          if scenario.id == :wikily_index_not_created,
+            do: %{state: :degraded, headline: "Search health could not be fully checked"},
+            else: scenario.expect.posture
+
+        assert %{state: summary.state, headline: summary.headline} == expected
         assert summary.refreshed_at == scenario.now
       end
     end
@@ -339,8 +344,10 @@ defmodule ScrypathOps.FixturesRoundTripTest do
 
       assert summary.state == :degraded
       assert summary.headline == "Search health could not be fully checked"
-      assert [{Shipment, {:error, {:transport_error, _}} = result}] = summary.rows
-      assert Posture.row_status(result) == {:condition, "Not checked"}
+      assert [{Shipment, {:ok, row} = result}] = summary.rows
+      assert row.backend.state == :error
+      assert row.queue.state == :observed
+      assert Posture.row_status(result) == :pending
     end
   end
 

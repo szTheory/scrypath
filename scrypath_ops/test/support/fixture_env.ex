@@ -39,8 +39,10 @@ defmodule ScrypathOps.Test.FixtureEnv do
 
     Application.put_env(:scrypath_ops, :schema_allowlist, scenario.allowlist)
 
+    opts = ScrypathOps.Catalog.DiagnosisFixture.options(scenario.scrypath_opts)
+
     for key <- @scrypath_opt_keys do
-      case Keyword.fetch(scenario.scrypath_opts, key) do
+      case Keyword.fetch(opts, key) do
         {:ok, value} -> Application.put_env(:scrypath_ops, key, value)
         :error -> Application.delete_env(:scrypath_ops, key)
       end

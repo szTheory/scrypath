@@ -94,9 +94,15 @@ defmodule ScrypathOps.Phase173FixtureSource do
     }
   end
 
-  def fail_refresh(scrypath_opts) do
-    Keyword.put(scrypath_opts, :meilisearch_tasks, {:error, :phase173_backend_unavailable})
+  defmodule FailedTaskClient do
+    def tasks(_filters, _config), do: {:error, :phase173_backend_unavailable}
   end
+
+  defmodule FailedJobReader do
+    def list_jobs(_schema, _config), do: {:error, :phase173_queue_unavailable}
+  end
+
+  def fail_refresh(opts), do: Keyword.put(opts, :meilisearch_client, FailedTaskClient)
 
   # Every index exists, and a prepared one is newer than its live index.
   def get_index(index, _config) do
@@ -115,7 +121,16 @@ defmodule ScrypathOps.Phase173FixtureSource do
         if "phase173_phase173_partial_schema" in index_uids do
           {:error, :phase173_backend_unavailable}
         else
-          {:ok, %{results: Enum.filter(tasks, &(Map.get(&1, "indexUid") in index_uids))}}
+          statuses = String.split(filters[:statuses] || "", ",")
+
+          {:ok,
+           %{
+             results:
+               Enum.filter(tasks, fn task ->
+                 task["indexUid"] in index_uids and
+                   (statuses == [""] or task["status"] in statuses)
+               end)
+           }}
         end
     end
   end
@@ -187,9 +202,9 @@ defmodule ScrypathOps.Phase173FixtureSource do
       oban_queue: :default,
       index_prefix: "phase173",
       meilisearch_url: "http://phase173.invalid",
-      meilisearch_client: __MODULE__,
+      meilisearch_client: if(scenario == "unavailable", do: FailedTaskClient, else: __MODULE__),
       meilisearch_tasks: tasks_for(scenario),
-      oban_inspector: __MODULE__,
+      oban_inspector: if(scenario == "unknown", do: FailedJobReader, else: __MODULE__),
       oban_jobs: jobs_for(scenario)
     ]
   end
@@ -221,7 +236,7 @@ defmodule ScrypathOps.Phase173FixtureSource do
 
   defp tasks_for("empty"), do: []
 
-  defp tasks_for("unavailable"), do: {:error, :phase173_backend_unavailable}
+  defp tasks_for("unavailable"), do: []
 
   defp tasks_for("failed") do
     [task(841, "failed", "phase173_phase173_fixture_schema", @task_finished)]
@@ -259,7 +274,9 @@ defmodule ScrypathOps.Phase173FixtureSource do
   defp tasks_for("all-statuses") do
     [
       task(849, "failed", index_uid(ScrypathOps.Phase173FixtureSchema), @task_finished),
-      task(850, "enqueued", index_uid(ScrypathOps.Phase173PendingSchema), nil)
+      task(850, "enqueued", index_uid(ScrypathOps.Phase173PendingSchema), nil),
+      task(851, "succeeded", index_uid(ScrypathOps.Phase173RetryingSchema), @task_finished),
+      task(852, "succeeded", index_uid(ScrypathOps.Phase173ClearSchema), @task_finished)
     ]
   end
 
@@ -318,7 +335,7 @@ defmodule ScrypathOps.Phase173FixtureSource do
     ]
   end
 
-  defp jobs_for("unknown"), do: {:error, :phase173_queue_unavailable}
+  defp jobs_for("unknown"), do: []
 
   defp jobs_for("partial") do
     [

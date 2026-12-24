@@ -12,12 +12,23 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
     def list_jobs(_schema, _config), do: {:error, :private_queue_error}
   end
 
+  defmodule FailedBackendClient do
+    def tasks(_filters, _config), do: {:error, :private_backend_error}
+  end
+
+  defmodule FailedJobInspector do
+    def list_jobs(_schema, _config), do: {:ok, [%{id: 42, state: "discarded"}]}
+  end
+
   defmodule ParityClient do
     def tasks(filters, config) do
       statuses = String.split(filters[:statuses], ",")
-      tasks = Enum.filter(config[:meilisearch_tasks], fn task ->
-        task["indexUid"] in filters[:index_uids] and task["status"] in statuses
-      end)
+
+      tasks =
+        Enum.filter(config[:meilisearch_tasks], fn task ->
+          task["indexUid"] in filters[:index_uids] and task["status"] in statuses
+        end)
+
       {:ok, %{results: tasks}}
     end
   end
@@ -38,24 +49,70 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
     Application.put_env(:scrypath_ops, :oban_inspector, FailedQueueInspector)
     Application.put_env(:scrypath_ops, :meilisearch_client, ParityClient)
 
-    opts = [backend: Scrypath.Meilisearch, sync_mode: :oban, oban_queue: :default, index_prefix: "ctrl",
-      meilisearch_url: "http://localhost:7700", meilisearch_client: ParityClient,
+    opts = [
+      backend: Scrypath.Meilisearch,
+      sync_mode: :oban,
+      oban_queue: :default,
+      index_prefix: "ctrl",
+      meilisearch_url: "http://localhost:7700",
+      meilisearch_client: ParityClient,
       meilisearch_tasks: Application.fetch_env!(:scrypath_ops, :meilisearch_tasks),
-      oban_inspector: FailedQueueInspector, observed_at: ~U[2026-10-06 17:18:42Z]]
+      oban_inspector: FailedQueueInspector,
+      observed_at: ~U[2026-10-06 17:18:42Z]
+    ]
+
     {:problem, json} = Scrypath.diagnose(OpsPostA, opts)
     report = Jason.decode!(json)
     assert report["priority"] == "failed"
     assert report["sources"]["queue"]["counts"] == nil
 
-    {:ok, _room, room_html} = live(conn, ~p"/ops")
+    {:ok, room, room_html} = live(conn, ~p"/ops")
     {:ok, health, health_html} = live(conn, ~p"/ops/health")
-    assert room_html =~ "Failed"
-    assert health_html =~ "Failed"
+    assert has_element?(room, "[data-testid='control-room-verdict'] [data-sync-status='failed']")
+    assert has_element?(health, "[data-testid='posture-row'] [data-sync-status='failed']")
+    assert room_html =~ "Could not read the Oban queue."
     assert health_html =~ "Could not read the Oban queue."
     assert has_element?(health, "[data-testid='posture-failed-sync-link']")
     refute room_html =~ "private_queue_error"
     refute health_html =~ "private_queue_error"
     refute room_html =~ "No sync failures found"
+  end
+
+  @tag :diagnosis_parity
+  test "failed queue work survives a backend read failure on both screens", %{conn: conn} do
+    ControlRoomStubs.put_degraded_posture!()
+    Application.put_env(:scrypath_ops, :schema_allowlist, [OpsPostA])
+    Application.put_env(:scrypath_ops, :sync_mode, :oban)
+    Application.put_env(:scrypath_ops, :oban_queue, :default)
+    Application.put_env(:scrypath_ops, :meilisearch_client, FailedBackendClient)
+    Application.put_env(:scrypath_ops, :oban_inspector, FailedJobInspector)
+
+    opts = [
+      backend: Scrypath.Meilisearch,
+      sync_mode: :oban,
+      oban_queue: :default,
+      index_prefix: "ctrl",
+      meilisearch_url: "http://localhost:7700",
+      meilisearch_client: FailedBackendClient,
+      oban_inspector: FailedJobInspector,
+      observed_at: ~U[2026-10-06 17:18:42Z]
+    ]
+
+    {:problem, json} = Scrypath.diagnose(OpsPostA, opts)
+    report = Jason.decode!(json)
+    assert report["priority"] == "failed"
+    assert report["sources"]["backend"]["counts"] == nil
+    assert report["sources"]["queue"]["counts"]["failed"]["value"] == 1
+
+    {:ok, room, room_html} = live(conn, ~p"/ops")
+    {:ok, health, health_html} = live(conn, ~p"/ops/health")
+    assert has_element?(room, "[data-testid='control-room-verdict'] [data-sync-status='failed']")
+    assert has_element?(health, "[data-testid='posture-row'] [data-sync-status='failed']")
+    assert room_html =~ "Could not connect to the search backend."
+    assert health_html =~ "Could not connect to the search backend."
+    assert has_element?(health, "[data-testid='posture-failed-sync-link']")
+    refute room_html =~ "private_backend_error"
+    refute health_html =~ "private_backend_error"
   end
 
   describe "an Oban queue that was not read" do
@@ -76,11 +133,11 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
       assert has_element?(
                lv,
                "[data-testid='control-room-verdict']",
-               "No failed Meilisearch tasks found"
+               "Search health could not be fully checked"
              )
 
-      assert html =~ "No failed Meilisearch tasks were found across 2 schemas."
-      assert html =~ "Oban jobs were not read, so failed jobs are unknown."
+      assert html =~ "The Oban queue was not read."
+      assert html =~ "The Oban queue was not read."
       refute html =~ "No sync failures found"
       refute html =~ "No failed sync jobs"
       refute has_element?(lv, "[data-testid='control-room-verdict'] [data-sync-status]")
@@ -278,19 +335,19 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
     assert has_element?(
              lv,
              "[data-testid='control-room-refresh-affected-scope']",
-             "schema health could not be checked"
+             "source evidence incomplete"
            )
 
     assert has_element?(
              lv,
              "[data-testid='control-room-verdict'] .ops-verdict__label",
-             "Last succeeded"
+             "Partial observation"
            )
 
-    assert refreshed_html =~
+    refute refreshed_html =~
              "No failed sync jobs or Meilisearch tasks were found across 2 schemas."
 
-    assert refreshed_html =~ "Last succeeded:"
+    assert refreshed_html =~ "Current partial observation:"
     refute refreshed_html =~ "Search health refreshed."
     assert has_element?(lv, "[data-testid='control-room-health-link'][href='/ops/health']")
   end
@@ -312,8 +369,8 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
 
     assert has_element?(lv, "[data-testid='control-room-verdict']", "Partial observation")
     assert refreshed_html =~ "Incomplete observation checked:"
-    refute refreshed_html =~ "The last complete observation is retained below"
-    refute refreshed_html =~ "Last succeeded"
+    refute refreshed_html =~ "Earlier source observations are retained"
+    assert refreshed_html =~ "Partial observation"
     refute refreshed_html =~ "Search health refreshed."
   end
 
@@ -389,10 +446,14 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
       assert has_element?(
                lv,
                "[data-testid='control-room-refresh-issue']",
-               "The last complete observation is retained below"
+               "Earlier source observations are retained"
              )
 
-      assert has_element?(lv, "[data-testid='control-room-verdict']", "Last succeeded:")
+      assert has_element?(
+               lv,
+               "[data-testid='control-room-verdict']",
+               "Current partial observation:"
+             )
     end
 
     # Clear needs an observation. A failed refresh leaves the earlier observation on screen, and
@@ -409,8 +470,8 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
       Application.put_env(:scrypath_ops, :control_room_client_state, :unavailable)
       healthy |> element("#control-room-refresh") |> render_click()
 
-      assert has_element?(healthy, "#{verdict} .ops-verdict__label", "Last succeeded")
-      assert has_element?(healthy, verdict, "No sync failures found")
+      assert has_element?(healthy, "#{verdict} .ops-verdict__label", "Partial observation")
+      assert has_element?(healthy, verdict, "Search health could not be fully checked")
       refute has_element?(healthy, "#{verdict} [data-sync-status]")
 
       {:ok, no_prior, _html} = live(conn, ~p"/ops")
@@ -439,13 +500,13 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
       assert has_element?(
                lv,
                "[data-testid='control-room-refresh-issue']",
-               "The last complete observation is retained below"
+               "Earlier source observations are retained"
              )
 
-      assert has_element?(lv, failed, "Failed")
-      assert has_element?(lv, verdict, "1 Meilisearch task failed")
-      assert has_element?(lv, "#{verdict} .ops-verdict__label", "Last succeeded")
-      assert has_element?(lv, verdict, "Last succeeded:")
+      refute has_element?(lv, failed, "Failed")
+      assert has_element?(lv, verdict, "historical failures: 1")
+      assert has_element?(lv, "#{verdict} .ops-verdict__label", "Partial observation")
+      assert has_element?(lv, verdict, "Incomplete observation checked:")
       refute has_element?(lv, "#{verdict} [data-sync-status='clear']")
       refute lv |> element(verdict) |> render() =~ "Clear"
     end

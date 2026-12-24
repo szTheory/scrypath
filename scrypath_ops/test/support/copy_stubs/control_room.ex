@@ -30,7 +30,10 @@ defmodule ScrypathOps.Test.CopyStubs.ControlRoom do
       results =
         config
         |> Keyword.get(:meilisearch_tasks, [])
-        |> Enum.filter(&(Map.get(&1, "indexUid") in uids))
+        |> Enum.filter(fn task ->
+          statuses = String.split(filters[:statuses] || "", ",")
+          task["indexUid"] in uids and (statuses == [""] or task["status"] in statuses)
+        end)
 
       {:ok, %{results: results}}
     end

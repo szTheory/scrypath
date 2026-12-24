@@ -25,7 +25,13 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
 
   @impl true
   def handle_event("refresh", _params, socket) do
-    summary = Posture.summary(socket.assigns.schema_allowlist, socket.assigns.scrypath_opts, ScrypathOps.Clock.utc_now(), socket.assigns.posture)
+    summary =
+      Posture.summary(
+        socket.assigns.schema_allowlist,
+        socket.assigns.scrypath_opts,
+        ScrypathOps.Clock.utc_now(),
+        socket.assigns.posture
+      )
 
     if complete_observation?(summary) do
       socket =
@@ -98,10 +104,10 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
             data-testid="control-room-refresh-issue"
           >
             {@refresh_issue.evidence}
-            <span :if={@last_successful_posture}>
+            <span :if={retained_sources(@posture) != []}>
               Earlier source observations are retained where the current read failed.
             </span>
-            <span :if={is_nil(@last_successful_posture) and @refresh_issue.state in [:ok, :degraded]}>
+            <span :if={retained_sources(@posture) == [] and @refresh_issue.state in [:ok, :degraded]}>
               No prior complete observation is available; this partial result does not confirm current health.
             </span>
             <span :if={
@@ -146,6 +152,7 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
             data-testid="control-room-verdict"
           >
             <p :if={@posture.error_count > 0}>{@posture.evidence} {gap_text(@posture)}</p>
+            <p :for={retained <- retained_sources(@posture)}>{retained}</p>
             <p :if={@posture.state == :degraded} data-testid="control-room-affected-scope">
               {affected_names(@posture)} · Search results may be out of date.
             </p>
@@ -251,17 +258,71 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
   end
 
   defp maybe_gap_scope(items, schema, status) do
-    if Posture.incomplete?(status), do: ["#{inspect(schema)}: source evidence incomplete" | items], else: items
+    if Posture.incomplete?(status),
+      do: ["#{inspect(schema)}: source evidence incomplete" | items],
+      else: items
   end
 
   defp gap_text(%Posture{rows: rows}) do
-    rows |> Enum.flat_map(fn
+    rows
+    |> Enum.flat_map(fn
       {_schema, {:ok, row}} ->
+        for {name, source} <- [backend: row.backend, queue: row.queue],
+            text <- source_notes(name, source),
+            do: text
+
+      _ ->
         []
-        |> then(fn acc -> if row.backend.state == :error, do: ["Could not connect to the search backend." | acc], else: acc end)
-        |> then(fn acc -> if row.queue.state == :error, do: ["Could not read the Oban queue." | acc], else: acc end)
-      _ -> []
-    end) |> Enum.uniq() |> Enum.join(" ")
+    end)
+    |> Enum.uniq()
+    |> Enum.join(" ")
+  end
+
+  defp source_notes(name, source) do
+    gap =
+      case {name, source.state, source.visibility} do
+        {:backend, :error, _} ->
+          ["Could not connect to the search backend."]
+
+        {:backend, :observed, :unverified} ->
+          ["Meilisearch task history could not be verified. Check access."]
+
+        {:queue, :error, _} ->
+          ["Could not read the Oban queue."]
+
+        {:queue, :unread, _} ->
+          ["The Oban queue was not read."]
+
+        _ ->
+          []
+      end
+
+    cuts =
+      for category <- source.cuts do
+        label = if name == :backend, do: "Meilisearch", else: "Queue"
+        "#{label} #{category}: at least #{source.counts[category]}."
+      end
+
+    success =
+      if source.success_cuts != [],
+        do: [
+          "#{if name == :backend, do: "Meilisearch", else: "Queue"} success history is partial."
+        ],
+        else: []
+
+    gap ++ cuts ++ success
+  end
+
+  defp retained_sources(%Posture{rows: rows, last_success_refs: refs}) do
+    for {schema, {:ok, row}} <- rows,
+        source <- [:backend, :queue],
+        Map.fetch!(row, source).state in [:error, :unread],
+        ref = get_in(refs, [schema, source]),
+        ref != nil do
+      label = if source == :backend, do: "Meilisearch", else: "Queue"
+
+      "#{inspect(schema)} #{label}: checked #{DateTime.to_iso8601(ref.checked_at)}; historical failures: #{ref.failed_count}."
+    end
   end
 
   defp maybe_scope(items, _schema, 0, _reason), do: items

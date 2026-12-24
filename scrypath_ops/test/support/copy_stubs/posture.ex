@@ -42,7 +42,14 @@ defmodule ScrypathOps.Test.CopyStubs.Posture do
           {:error, boom_reason}
 
         true ->
-          {:ok, %{results: Keyword.get(config, :meilisearch_tasks, [])}}
+          statuses = String.split(filters[:statuses] || "", ",")
+
+          tasks =
+            Enum.filter(Keyword.get(config, :meilisearch_tasks, []), fn task ->
+              task["indexUid"] in uids and (statuses == [""] or task["status"] in statuses)
+            end)
+
+          {:ok, %{results: tasks}}
       end
     end
 

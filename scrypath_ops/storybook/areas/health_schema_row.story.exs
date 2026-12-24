@@ -1,7 +1,7 @@
 defmodule ScrypathOps.Catalog.Stories.Areas.HealthSchemaRow do
   # One schema's card on Search health, over the same function component the page renders.
   #
-  # Every variation is a real row: `Scrypath.sync_status/2` over the scenario's own options, built
+  # Every variation is a real row: `Posture.observe/2` over the scenario's own options, built
   # into a posture by `ScrypathOps.Posture.build/3`, then the one row it holds. `variations/0` runs
   # when the storybook backend compiles with no application started, so it never calls
   # `Posture.summary`, `Posture.scan` or anything that needs `ScrypathOps.TaskSupervisor`.
@@ -64,10 +64,16 @@ defmodule ScrypathOps.Catalog.Stories.Areas.HealthSchemaRow do
   end
 
   # The same three-way input `Posture.summary/4` hands to `Posture.build/3`, with the scan replaced
-  # by direct `Scrypath.sync_status/2` calls (one allowlisted schema per scenario, so no sort).
+  # by direct `Posture.observe/2` calls (one allowlisted schema per scenario, so no sort).
   defp posture(scenario, now) do
     input =
-      for mod <- scenario.allowlist, do: {mod, Scrypath.sync_status(mod, scenario.scrypath_opts)}
+      for mod <- scenario.allowlist,
+          do:
+            {mod,
+             Posture.observe(
+               mod,
+               ScrypathOps.Catalog.DiagnosisFixture.options(scenario.scrypath_opts)
+             )}
 
     Posture.build(input, now, nil)
   end
