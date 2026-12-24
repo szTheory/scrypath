@@ -178,7 +178,8 @@ defmodule Scrypath.Operator.FailedWork.Translation do
 
   defp to_nonneg_int(_), do: nil
 
-  defp classify_backend_error(raw) do
+  @doc false
+  def classify_backend_error(raw) do
     case raw |> backend_error_type() do
       "invalid_request" -> :validation
       "internal" -> :backend_rejected
@@ -198,7 +199,8 @@ defmodule Scrypath.Operator.FailedWork.Translation do
 
   defp backend_error_type(_), do: nil
 
-  defp classify_queue_job(job) do
+  @doc false
+  def classify_queue_job(job) do
     signal = queue_error_signal_text(job) |> classify_queue_signal_text()
 
     if value(job, :state) in [:discarded, "discarded"] and signal == :unknown,
