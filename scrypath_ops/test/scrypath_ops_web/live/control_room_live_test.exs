@@ -128,6 +128,33 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
   end
 
   @tag :diagnosis_parity
+  test "a zero observed lower bound remains incomplete on both screens", %{conn: conn} do
+    ControlRoomStubs.put_healthy_posture!()
+    Application.put_env(:scrypath_ops, :schema_allowlist, [OpsPostA])
+    {:ok, room, _} = live(conn, ~p"/ops")
+    {:ok, health, _} = live(conn, ~p"/ops/health")
+
+    summary = :sys.get_state(health.pid).socket.assigns.posture_summary
+    [{schema, {:ok, row}}] = summary.rows
+    row = row |> put_in([:backend, :cuts], [:pending]) |> Map.put(:verdict, {:incomplete, nil})
+    summary = ScrypathOps.Posture.build([{schema, {:ok, row}}], summary.refreshed_at, nil)
+
+    room_assigns = :sys.get_state(room.pid).socket.assigns |> Map.put(:posture, summary)
+
+    health_assigns =
+      :sys.get_state(health.pid).socket.assigns
+      |> Map.put(:posture_summary, summary)
+      |> Map.put(:posture_rows, {:ok, summary.rows})
+
+    room_html = render_component(&ScrypathOpsWeb.ControlRoomLive.render/1, room_assigns)
+    health_html = render_component(&ScrypathOpsWeb.PostureLive.render/1, health_assigns)
+    assert room_html =~ "Meilisearch pending: at least 0."
+    assert health_html =~ "at least 0 pending"
+    refute room_html =~ ~s(data-sync-status="clear")
+    refute health_html =~ ~s(data-sync-status="clear")
+  end
+
+  @tag :diagnosis_parity
   test "a scan reads one bounded task history and one queue per schema" do
     Application.put_env(:scrypath_ops, :parity_test_pid, self())
     on_exit(fn -> Application.delete_env(:scrypath_ops, :parity_test_pid) end)
