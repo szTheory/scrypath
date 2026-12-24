@@ -74,7 +74,11 @@ defmodule Scrypath.Meilisearch.Tasks do
           own = for task <- tasks, task.state in states, into: %{}, do: {task.id, task}
           cut = if cut?, do: cut ++ [window], else: cut
 
-          {:cont, {:ok, Map.merge(found, own), cut}}
+          if conflicting_terminal_states?(diagnosis?, found, own) do
+            {:halt, {:error, :invalid_task_history_page}}
+          else
+            {:cont, {:ok, Map.merge(found, own), cut}}
+          end
 
         {:error, _reason} = error ->
           {:halt, error}
@@ -98,6 +102,18 @@ defmodule Scrypath.Meilisearch.Tasks do
       limit when is_integer(limit) and limit > 0 -> limit
       _ -> @default_task_history_limit
     end
+  end
+
+  # An unfinished task can finish during a scan. A terminal task cannot finish again.
+  defp conflicting_terminal_states?(false, _, _), do: false
+
+  defp conflicting_terminal_states?(true, found, incoming) do
+    Enum.any?(incoming, fn {id, _task} ->
+      case Map.get(found, id) do
+        %{state: state} -> state not in @queued_statuses
+        nil -> false
+      end
+    end)
   end
 
   defp read_window(index_uid, query, config, limit, from, acc, expected_states) do

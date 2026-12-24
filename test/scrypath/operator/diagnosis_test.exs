@@ -191,6 +191,7 @@ defmodule Scrypath.Operator.DiagnosisTest do
     for failed_page <- [
           %{results: [task("succeeded")], total: 2},
           %{results: [task("succeeded")]},
+          %{results: [task("failed")]},
           %{results: [task("failed")], total: 2},
           %{results: [task("failed")], next: 1}
         ] do
