@@ -25,7 +25,7 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
 
   @impl true
   def handle_event("refresh", _params, socket) do
-    summary = Posture.summary(socket.assigns.schema_allowlist, socket.assigns.scrypath_opts)
+    summary = Posture.summary(socket.assigns.schema_allowlist, socket.assigns.scrypath_opts, ScrypathOps.Clock.utc_now(), socket.assigns.posture)
 
     if complete_observation?(summary) do
       socket =
@@ -39,7 +39,7 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
     else
       socket =
         socket
-        |> retain_observation_or_show_partial(summary)
+        |> assign(:posture, summary)
         |> assign(:refresh_issue, summary)
 
       {:noreply, socket}
@@ -62,13 +62,6 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
        do: true
 
   defp complete_observation?(_summary), do: false
-
-  defp retain_observation_or_show_partial(socket, summary) do
-    case socket.assigns.last_successful_posture do
-      %Posture{} = previous -> assign(socket, :posture, previous)
-      nil -> assign(socket, :posture, summary)
-    end
-  end
 
   @impl true
   def render(assigns) do
@@ -106,7 +99,7 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
           >
             {@refresh_issue.evidence}
             <span :if={@last_successful_posture}>
-              The last complete observation is retained below; this refresh did not confirm current health.
+              Earlier source observations are retained where the current read failed.
             </span>
             <span :if={is_nil(@last_successful_posture) and @refresh_issue.state in [:ok, :degraded]}>
               No prior complete observation is available; this partial result does not confirm current health.
@@ -143,7 +136,7 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
             status={verdict_status(@posture, @refresh_issue)}
             label={
               cond do
-                @refresh_issue && @last_successful_posture -> "Last succeeded"
+                @refresh_issue && @last_successful_posture -> "Partial observation"
                 @refresh_issue || @posture.error_count > 0 -> "Partial observation"
                 true -> nil
               end
@@ -152,7 +145,7 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
             class="ops-verdict--hero"
             data-testid="control-room-verdict"
           >
-            <p :if={@posture.error_count > 0}>{@posture.evidence}</p>
+            <p :if={@posture.error_count > 0}>{@posture.evidence} {gap_text(@posture)}</p>
             <p :if={@posture.state == :degraded} data-testid="control-room-affected-scope">
               {affected_names(@posture)} · Search results may be out of date.
             </p>
@@ -178,7 +171,7 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
               :if={@refresh_issue && @last_successful_posture}
               class="mt-2 text-ops-sm ops-muted"
             >
-              Last succeeded: <.ops_time label="" dt={@posture.refreshed_at} />.
+              Current partial observation: <.ops_time label="" dt={@posture.refreshed_at} />.
             </p>
             <p
               :if={@refresh_issue && is_nil(@last_successful_posture)}
@@ -230,7 +223,7 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
     rows
     |> Enum.filter(fn {_schema, result} ->
       case result do
-        {:ok, status} -> status.backend.failed != [] or status.queue.failed != []
+        {:ok, status} -> Posture.row_status({:ok, status}) != :clear
         _ -> true
       end
     end)
@@ -243,17 +236,32 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
     |> Enum.join("; ")
   end
 
-  defp row_scope({schema, {:error, reason}}) do
-    ["#{inspect(schema)}: schema health could not be checked (#{inspect(reason)})"]
+  defp row_scope({schema, {:error, _reason}}) do
+    ["#{inspect(schema)}: schema health could not be checked"]
   end
 
   defp row_scope({schema, {:ok, status}}) do
-    backend_count = length(status.backend.failed)
-    queue_count = length(status.queue.failed)
+    backend_count = get_in(status, [:backend, :counts, :failed]) || 0
+    queue_count = get_in(status, [:queue, :counts, :failed]) || 0
 
     []
     |> maybe_scope(schema, backend_count, "backend task(s) failed")
     |> maybe_scope(schema, queue_count, "queue job(s) failed")
+    |> maybe_gap_scope(schema, status)
+  end
+
+  defp maybe_gap_scope(items, schema, status) do
+    if Posture.incomplete?(status), do: ["#{inspect(schema)}: source evidence incomplete" | items], else: items
+  end
+
+  defp gap_text(%Posture{rows: rows}) do
+    rows |> Enum.flat_map(fn
+      {_schema, {:ok, row}} ->
+        []
+        |> then(fn acc -> if row.backend.state == :error, do: ["Could not connect to the search backend." | acc], else: acc end)
+        |> then(fn acc -> if row.queue.state == :error, do: ["Could not read the Oban queue." | acc], else: acc end)
+      _ -> []
+    end) |> Enum.uniq() |> Enum.join(" ")
   end
 
   defp maybe_scope(items, _schema, 0, _reason), do: items

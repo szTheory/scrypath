@@ -10,6 +10,7 @@ defmodule ScrypathOps.Posture do
   """
 
   alias __MODULE__
+  alias Scrypath.Operator.Diagnosis
 
   @meilisearch_ops_guide "https://github.com/szTheory/scrypath/blob/main/guides/meilisearch-operations.md"
   @readme "https://github.com/szTheory/scrypath/blob/main/scrypath_ops/README.md"
@@ -94,7 +95,7 @@ defmodule ScrypathOps.Posture do
       Task.Supervisor.async_stream_nolink(
         ScrypathOps.TaskSupervisor,
         allowlist,
-        &Scrypath.sync_status(&1, opts),
+        &observe(&1, opts),
         max_concurrency: 3,
         timeout: 15_000,
         on_timeout: :kill_task
@@ -104,10 +105,41 @@ defmodule ScrypathOps.Posture do
     |> Enum.zip(outcomes)
     |> Enum.map(fn
       {mod, {:ok, result}} -> {mod, result}
-      {mod, {:exit, reason}} -> {mod, {:error, {:async_stream, reason}}}
+      {mod, {:exit, _reason}} -> {mod, {:error, :not_checked}}
     end)
     |> sort_rows()
   end
+
+  @doc false
+  def observe(schema, opts) do
+    case Diagnosis.collect_schema(schema, opts) do
+      {:ok, evidence} ->
+        {:ok, %{index: evidence.index, mode: evidence.mode, verdict: Diagnosis.verdict(evidence),
+                backend: display_source(evidence.backend), queue: display_source(evidence.queue)}}
+      _ -> {:error, :not_checked}
+    end
+  end
+
+  defp display_source(source) do
+    summary = source.summary
+    counts = if summary, do: Map.new([:failed, :retrying, :pending], fn key ->
+      {key, length(Map.get(summary, key, []))}
+    end), else: nil
+    success = if summary, do: safe_success(summary.last_succeeded), else: nil
+    %{state: source.state, visibility: source.visibility, cuts: source.cuts,
+      success_cuts: source.success_cuts, counts: counts, last_succeeded: success}
+  end
+
+  defp safe_success(%Scrypath.Operator.State{} = state),
+    do: %{state | id: nil, reference: %{}, metadata: Map.take(state.metadata, [:source_iso])}
+  defp safe_success(_), do: nil
+
+  @doc false
+  def incomplete?(%{backend: backend, queue: queue}),
+    do: Enum.any?([backend, queue], &source_incomplete?/1)
+  defp source_incomplete?(%{state: :unused}), do: false
+  defp source_incomplete?(%{state: :observed, visibility: :verified, cuts: []}), do: false
+  defp source_incomplete?(_), do: true
 
   @doc """
   Builds a posture summary from a `t:scan_result/0`. Pure: no process, no clock, no I/O.
@@ -131,7 +163,10 @@ defmodule ScrypathOps.Posture do
         do: previous_summary.last_success_refs,
         else: %{}
 
-    err = Enum.count(rows, fn {_m, r} -> match?({:error, _}, r) end)
+    err = Enum.count(rows, fn
+      {_m, {:error, _}} -> true
+      {_m, {:ok, row}} -> incomplete?(row)
+    end)
     backend_failed = backend_failed_count(rows)
     queue_failed = queue_failed_count(rows)
 
@@ -254,23 +289,16 @@ defmodule ScrypathOps.Posture do
   @spec row_status({:ok, map()} | {:error, term()}) :: row_status()
   def row_status({:error, _reason}), do: {:condition, "Not checked"}
 
-  def row_status({:ok, status}) do
-    cond do
-      status.backend.failed != [] or status.queue.failed != [] -> :failed
-      status.queue.retrying != [] -> :retrying
-      status.backend.pending != [] or status.queue.pending != [] -> :pending
-      not status.queue.observed? and not queue_unused?(status) -> {:condition, "Not observed"}
-      true -> :clear
-    end
-  end
+  def row_status({:ok, %{verdict: {:problem, priority}}}), do: priority
+  def row_status({:ok, %{verdict: {:incomplete, _}}}), do: {:condition, "Not observed"}
+  def row_status({:ok, %{verdict: {:clear, _}}}), do: :clear
 
   @doc """
   True when the queue was not observed because the sync mode does not use one (`:inline` or
   `:manual`), as opposed to a queue that should have been observed.
   """
   @spec queue_unused?(map()) :: boolean()
-  def queue_unused?(%{queue: %{observed?: true}}), do: false
-  def queue_unused?(%{mode: mode}), do: mode in [:inline, :manual, "inline", "manual"]
+  def queue_unused?(%{queue: %{state: state}}), do: state == :unused
 
   @doc """
   True when any row's sync mode uses the Oban queue and the queue was not read, so nothing
@@ -279,7 +307,7 @@ defmodule ScrypathOps.Posture do
   @spec unread_queue?([row()]) :: boolean()
   def unread_queue?(rows) when is_list(rows) do
     Enum.any?(rows, fn
-      {_mod, {:ok, status}} -> not status.queue.observed? and not queue_unused?(status)
+      {_mod, {:ok, status}} -> status.queue.state in [:error, :unread]
       {_mod, {:error, _reason}} -> false
     end)
   end
@@ -347,52 +375,41 @@ defmodule ScrypathOps.Posture do
 
   defp backend_failed_count(rows) do
     Enum.reduce(rows, 0, fn
-      {_mod, {:ok, status}}, acc -> acc + length(status.backend.failed)
+      {_mod, {:ok, status}}, acc -> acc + (get_in(status, [:backend, :counts, :failed]) || 0)
       _row, acc -> acc
     end)
   end
 
   defp queue_failed_count(rows) do
     Enum.reduce(rows, 0, fn
-      {_mod, {:ok, status}}, acc -> acc + length(status.queue.failed)
+      {_mod, {:ok, status}}, acc -> acc + (get_in(status, [:queue, :counts, :failed]) || 0)
       _row, acc -> acc
     end)
   end
 
   defp queue_observed_count(rows) do
     Enum.count(rows, fn
-      {_mod, {:ok, status}} -> status.queue.observed?
+      {_mod, {:ok, status}} -> status.queue.state == :observed
       _row -> false
     end)
   end
 
   defp refresh_success_refs(rows, previous_refs, snapshot_at) do
     Enum.reduce(rows, previous_refs, fn
-      {schema, {:ok, status}}, refs ->
-        # `unused?: false` keeps a queue that was not read apart from one the sync mode
-        # does not use.
-        queue_ref =
-          if status.queue.observed? do
-            success_ref(status.queue.last_succeeded, snapshot_at)
-          else
-            %{state: nil, checked_at: snapshot_at, unused?: queue_unused?(status)}
+      {schema, {:ok, row}}, refs ->
+        previous = Map.get(refs, schema, %{})
+        sources = Enum.reduce([:backend, :queue], previous, fn name, acc ->
+          source = Map.fetch!(row, name)
+          case source.state do
+            :observed -> Map.put(acc, name, %{state: source.last_succeeded,
+              checked_at: snapshot_at, failed_count: source.counts.failed})
+            :unused -> Map.delete(acc, name)
+            _ -> acc
           end
-
-        Map.put(refs, schema, %{
-          backend: success_ref(status.backend.last_succeeded, snapshot_at),
-          queue: queue_ref
-        })
-
-      # A fetch error has no new source timestamp. Keep the source-local references from the
-      # last check that succeeded, so the caller can label them retained instead of re-dating
-      # them.
-      {_schema, {:error, _reason}}, refs ->
-        refs
+        end)
+        Map.put(refs, schema, sources)
+      {_schema, {:error, _}}, refs -> refs
     end)
-  end
-
-  defp success_ref(state, snapshot_at) do
-    %{state: state, checked_at: snapshot_at}
   end
 
   defp classify(%Posture{state: :unconfigured} = summary) do
@@ -442,7 +459,7 @@ defmodule ScrypathOps.Posture do
   defp plural(1, word), do: word
   defp plural(_count, word), do: word <> "s"
 
-  defp failure_headline(%Posture{error_count: errors}) when errors > 0,
+  defp failure_headline(%Posture{error_count: errors, backend_failed_count: 0, queue_failed_count: 0}) when errors > 0,
     do: "Search health could not be fully checked"
 
   defp failure_headline(%Posture{queue_failed_count: jobs, backend_failed_count: 0}),
@@ -455,6 +472,9 @@ defmodule ScrypathOps.Posture do
 
   defp degraded_evidence(summary) do
     cond do
+      summary.error_count > 0 and summary.backend_failed_count + summary.queue_failed_count > 0 ->
+        "Known failed work was found, and some source evidence is incomplete."
+
       summary.error_count > 0 ->
         "#{summary.error_count} schema #{if summary.error_count == 1, do: "check is", else: "checks are"} unavailable. Any displayed successful observations are partial."
 

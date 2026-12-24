@@ -132,11 +132,11 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
         <li
           class="ops-progress__step"
           data-step="queue"
-          data-reached={to_string(@status.queue.observed?)}
+          data-reached={to_string(source_reached?(@status.queue))}
           data-tone={progress_tone(@status, @result, :queue)}
         >
           <.ops_slash_bar
-            marker={if @status.queue.observed?, do: :filled, else: :hollow}
+            marker={if source_reached?(@status.queue), do: :filled, else: :hollow}
             class="ops-progress__marker"
           />
           <span class="ops-progress__text">
@@ -153,11 +153,11 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
         <li
           class="ops-progress__step"
           data-step="meilisearch"
-          data-reached="true"
+          data-reached={to_string(source_reached?(@status.backend))}
           data-next-reached={to_string(not is_nil(@success))}
           data-tone={progress_tone(@status, @result, :backend)}
         >
-          <.ops_slash_bar marker={:filled} class="ops-progress__marker" />
+          <.ops_slash_bar marker={if source_reached?(@status.backend), do: :filled, else: :hollow} class="ops-progress__marker" />
           <span class="ops-progress__text">
             <span class="ops-progress__label">Meilisearch</span>
             <span :if={@backend_detail} class="ops-progress__detail">{@backend_detail}</span>
@@ -187,6 +187,16 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
           </span>
         </li>
       </ol>
+      <div :for={source <- [:backend, :queue]} :if={Map.fetch!(@status, source).state in [:error, :unread]} class="mt-ops-2 text-ops-sm">
+        <.ops_condition word="Not observed" /> {source_gap(source, Map.fetch!(@status, source))}
+        <p>{retained_evidence_text(@summary, @mod, source) || "No successful observation recorded."}</p>
+        <p :if={retained_failed_count(@summary, @mod, source) > 0}>
+          Historical failures: {retained_failed_count(@summary, @mod, source)}.
+        </p>
+      </div>
+      <p :for={source <- [:backend, :queue]} :if={Map.fetch!(@status, source).success_cuts != []} class="mt-ops-2 text-ops-sm">
+        {source_name(source)} success history is partial.
+      </p>
       <p class="ops-search-query-hint">
         <.ops_help_link href={"#{@mount_path}/help#sync"}>About sync stages</.ops_help_link>
       </p>
@@ -338,60 +348,52 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
     """
   end
 
-  defp queue_counts_text(status) do
-    counts_text([
-      {status.queue.pending, "pending"},
-      {status.queue.retrying, "retrying"},
-      {status.queue.failed, "failed"}
-    ])
+  defp source_reached?(source),
+    do: source.state == :observed and source.visibility == :verified and source.cuts == []
+
+  defp source_name(:backend), do: "Meilisearch"
+  defp source_name(:queue), do: "Queue"
+  defp source_gap(:backend, %{state: :error}), do: "Could not connect to the search backend."
+  defp source_gap(:backend, _), do: "Meilisearch task history could not be verified. Check access."
+  defp source_gap(:queue, %{state: :error}), do: "Could not read the Oban queue."
+  defp source_gap(:queue, _), do: "The Oban queue was not read."
+
+  defp source_counts(source) do
+    if source.counts do
+      [:pending, :retrying, :failed]
+      |> Enum.filter(&(source.counts[&1] > 0 or &1 in source.cuts))
+      |> Enum.map_join(", ", fn category ->
+        prefix = if category in source.cuts, do: "at least ", else: ""
+        "#{prefix}#{source.counts[category]} #{category}"
+      end)
+    else
+      ""
+    end
   end
 
-  defp backend_counts_text(status) do
-    counts_text([
-      {status.backend.pending, "pending"},
-      {status.backend.failed, "failed"}
-    ])
+  defp queue_detail(%{queue: %{state: :unused}}), do: {:condition, "Queue not used"}
+  defp queue_detail(%{queue: %{state: state}}) when state in [:error, :unread],
+    do: {:condition, "Not observed"}
+  defp queue_detail(%{queue: source}) do
+    case source_counts(source) do
+      "" -> nil
+      text -> {:text, text}
+    end
   end
-
-  defp counts_text(counts) do
-    counts
-    |> Enum.reject(fn {list, _word} -> list == [] end)
-    |> Enum.map_join(", ", fn {list, word} -> "#{length(list)} #{word}" end)
-  end
-
-  # A step's detail is its plain counts once the step was observed with waiting updates, the
-  # condition word when it was not observed, and nothing at all when it was observed with nothing
-  # waiting: the brand book says a step with nothing waiting has no count.
-  defp queue_detail(status) do
+  defp backend_detail(%{backend: source}) do
+    text = source_counts(source)
     cond do
-      not status.queue.observed? -> {:condition, queue_unobserved_word(status)}
-      queue_waiting?(status) -> {:text, queue_counts_text(status)}
+      source.state == :error -> "Not observed. " <> source_gap(:backend, source)
+      source.visibility != :verified -> source_gap(:backend, source)
+      text != "" -> text
       true -> nil
     end
   end
 
-  # The backend section has no `observed?`: a row only reaches this component when the task history
-  # was read, so its step is always reached and carries counts or nothing.
-  defp backend_detail(status),
-    do: if(backend_waiting?(status), do: backend_counts_text(status))
-
-  defp queue_waiting?(status),
-    do: status.queue.pending != [] or status.queue.retrying != [] or status.queue.failed != []
-
-  defp backend_waiting?(status),
-    do: status.backend.pending != [] or status.backend.failed != []
-
-  defp queue_unobserved_word(status) do
-    if Posture.queue_unused?(status), do: "Queue not used", else: "Not observed"
-  end
-
-  # A step with waiting updates takes the row's status color; the status word itself stays in the
-  # header. The marker is filled or hollow; it is never a status icon.
-  defp progress_tone(status, result, :queue),
-    do: if(status.queue.observed? and queue_waiting?(status), do: row_tone(result))
-
-  defp progress_tone(status, result, :backend),
-    do: if(backend_waiting?(status), do: row_tone(result))
+  defp queue_waiting?(status), do: source_counts(status.queue) != ""
+  defp backend_waiting?(status), do: source_counts(status.backend) != ""
+  defp progress_tone(status, result, :queue), do: if(queue_waiting?(status), do: row_tone(result))
+  defp progress_tone(status, result, :backend), do: if(backend_waiting?(status), do: row_tone(result))
 
   defp row_tone(result) do
     case Posture.row_status(result) do
@@ -408,7 +410,7 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
     sections =
       [
         {:backend, status.backend}
-        | if(status.queue.observed?, do: [{:queue, status.queue}], else: [])
+        | if(status.queue.state == :observed, do: [{:queue, status.queue}], else: [])
       ]
 
     Enum.find_value(sections, fn {source, section} ->
@@ -426,7 +428,8 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   defp success_state_text(%{state: state}), do: time_state_text(state)
 
   defp failed_work_present?(status) do
-    status.backend.failed != [] or status.queue.failed != []
+    (get_in(status, [:backend, :counts, :failed]) || 0) > 0 or
+      (get_in(status, [:queue, :counts, :failed]) || 0) > 0
   end
 
   defp state_at(%Scrypath.Operator.State{at: at}), do: at
@@ -511,6 +514,13 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
 
   defp fetch_error_copy(_reason),
     do: "A configured search health source could not be read."
+
+  defp retained_failed_count(summary, schema, source) do
+    case source_ref(summary, schema, source) do
+      %{failed_count: count} -> count
+      _ -> 0
+    end
+  end
 
   defp retained_evidence_text(summary, schema, source) do
     case source_ref(summary, schema, source) do
