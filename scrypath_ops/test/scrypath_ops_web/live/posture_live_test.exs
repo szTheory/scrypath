@@ -24,6 +24,48 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
   @status_words ~w(Failed Retrying Pending Clear)
   @condition_words ["Not observed", "Not checked", "Queue not used", "Unavailable"]
 
+  @tag :review_regression
+  test "unverified history does not overwrite a verified historical failure" do
+    now = ~U[2026-10-06 17:18:42Z]
+    row = status(backend_failed: [:failure])
+    initial = Posture.build([{OpsPostA, {:ok, row}}], now, nil)
+
+    partial =
+      row
+      |> put_in([:backend, :visibility], :unverified)
+      |> put_in([:backend, :counts, :failed], 0)
+
+    later = Posture.build([{OpsPostA, {:ok, partial}}], DateTime.add(now, 60), initial)
+    assert later.last_success_refs[OpsPostA].backend.failed_count == 1
+    assert later.last_success_refs[OpsPostA].backend.checked_at == now
+  end
+
+  @tag :review_regression
+  test "whole-row errors retain historical failures in the health card" do
+    now = ~U[2026-10-06 17:18:42Z]
+    initial = Posture.build([{OpsPostA, {:ok, status(backend_failed: [:failure])}}], now, nil)
+    summary = Posture.build([{OpsPostA, {:error, :not_checked}}], DateTime.add(now, 60), initial)
+
+    html =
+      render_component(&SearchHealth.health_schema_row/1,
+        row: hd(summary.rows),
+        summary: summary,
+        mount_path: "/ops",
+        now: summary.refreshed_at
+      )
+
+    assert html =~ "Historical failures: 1"
+    assert html =~ "2026-10-06T17:18:42Z"
+    refute html =~ ~s(data-sync-status="failed")
+  end
+
+  @tag :review_regression
+  test "a truncated failed history qualifies the fleet headline" do
+    row = status(backend_failed: [:failure]) |> put_in([:backend, :cuts], [:failed])
+    summary = Posture.build([{OpsPostA, {:ok, row}}], ~U[2026-10-06 17:18:42Z], nil)
+    assert summary.headline =~ "at least 1 Meilisearch task"
+  end
+
   setup do
     previous = PostureStubs.put_env()
     PostureStubs.start_agent()
