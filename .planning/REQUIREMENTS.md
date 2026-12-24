@@ -54,3 +54,20 @@ The [adopted first slice](seeds/SEED-005-ai-operable-scrypath.md) gives an opera
 
 | Requirement | Phase | Status |
 | --- | --- | --- |
+| OBS-01 | Phase 202 | Pending |
+| OBS-02 | Phase 202 | Pending |
+| OBS-03 | Phase 202 | Pending |
+| OBS-04 | Phase 202 | Pending |
+| RPT-01 | Phase 202 | Pending |
+| RPT-02 | Phase 202 | Pending |
+| FLOW-01 | Phase 202 | Pending |
+| FLOW-02 | Phase 202 | Pending |
+| FLOW-03 | Phase 202 | Pending |
+| FLOW-04 | Phase 202 | Pending |
+| CLI-01 | Phase 203 | Pending |
+| CLI-02 | Phase 203 | Pending |
+| OPS-01 | Phase 203 | Pending |
+| EVAL-01 | Phase 204 | Pending |
+| EVAL-02 | Phase 204 | Pending |
+| REL-01 | Phase 204 | Pending |
+| DOC-01 | Phase 204 | Pending |
