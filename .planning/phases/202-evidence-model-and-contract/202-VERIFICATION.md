@@ -1,6 +1,6 @@
 ---
 phase: 202-evidence-model-and-contract
-verified: 2026-12-24T22:17:30Z
+verified: 2026-12-24T22:34:40Z
 status: passed
 score: 9/9 must-haves verified
 behavior_unverified: 0
@@ -19,14 +19,14 @@ covered_files:
   - test/scrypath/live_operator_verification_test.exs
   - test/scrypath/operator/diagnosis_report_test.exs
   - test/scrypath/operator/diagnosis_test.exs
-covered_digest: "v4:sha256:130e893b4d3269a3886eb2f8d393d10f255391efe83106b27157368c13c2c79e"
+covered_digest: "v4:sha256:efaea27c2c2abb8a9b307e38ee3df0156f6e4d80b61d44149f257f1add58c8e7"
 ---
 
 # Phase 202: Evidence Model and Contract Verification Report
 
 **Goal:** An operator can tell what each source observed, which work needs attention and what to inspect next.
 
-**Status:** passed for the internal evidence model and report contract. This is not a claim that the phase's broader integration and delivery gates are complete: the coordinator owns the remaining core, repository, Ops, mounted and hosted checks. Phase 203 owns operator entry points; Phase 204 owns packaged and whole-path acceptance.
+**Status:** passed for the internal evidence model and report contract. This is not a claim that the phase's broader integration and delivery gates are complete: the coordinator owns the remaining mounted retry and hosted checks. Phase 203 owns operator entry points; Phase 204 owns packaged and whole-path acceptance.
 
 **Re-verification:** No, initial verification.
 
@@ -54,7 +54,7 @@ Task pages flow from the client through bounded validation, normalization and su
 
 ## Behavioral Evidence and Limits
 
-The coordinator independently reports 118 focused tests passed, plus the tagged scoped-key comparison on disposable authenticated Meilisearch v1.15, backend verification, package verification and strict Credo. This verifier inspected the named tests and assertions but did not rerun tests or services, as directed. The live test asserts scoped and master task IDs and cuts agree, hidden or denied history does not clear, and collection uses target task GETs. This is evidence for the tested server and scope, not proof of atomic reads or document visibility.
+The coordinator independently reports 118 focused tests and local Dialyzer passed after the unreachable read branch was removed. Core, backend, package, Ops and repository mirrors passed on the prior head; the tagged scoped-key comparison passed on disposable authenticated Meilisearch v1.15, and strict Credo passed. The mounted local retry and required hosted checks remain pending. This verifier inspected the change, named tests and assertions but did not rerun tests or services, as directed. The live test asserts scoped and master task IDs and cuts agree, hidden or denied history does not clear, and collection uses target task GETs. This is evidence for the tested server and scope, not proof of atomic reads or document visibility.
 
 The byte-limit test uses valid encoded JSON at exactly 32,768 and 32,769 bytes directly through the actual guard; these fixtures are not complete reachable report shapes. The report's tighter fields and reference caps limit complete documents independently. No probe scripts were declared for this phase.
 
@@ -67,7 +67,7 @@ The byte-limit test uses valid encoded JSON at exactly 32,768 and 32,769 bytes d
 | OBS-04 | Satisfied | Source-qualified references, counts, classifications and closed checks above. |
 | RPT-01, RPT-02 | Satisfied | Versioned projection, fixed error, contract and boundary tests above. |
 | FLOW-02 | Satisfied for this phase | Two plans; implementation remains internal, reuses existing dependencies and classifiers. |
-| FLOW-03 | In progress | Keyed test reported green; coordinator owns remaining local mirrors, scoped commit and exact-head hosted checks. These delivery gates are not asserted complete here. |
+| FLOW-03 | In progress | Keyed test and the core, backend, package, Ops and repository mirrors passed on the prior head; coordinator owns the mounted retry and exact-head hosted checks. These delivery gates are not asserted complete here. |
 | FLOW-01, FLOW-04 | Future standing obligations | Release approval and publication verification apply only if release occurs; milestone review is explicitly scheduled after Phase 204. |
 
 All requirements assigned to Phase 202 occur in the plans; no orphaned IDs found. No release or milestone review is claimed.
@@ -84,5 +84,5 @@ None for this infrastructure phase. The remaining delivery checks are automated 
 
 No implementation gap found. Completion and progression remain subject to the coordinator's outstanding delivery gates; this report does not certify those checks.
 
-_Verified: 2026-12-24T22:17:30Z_
+_Verified: 2026-12-24T22:34:40Z_
 _Verifier: gsd-verifier_

@@ -37,7 +37,7 @@ v1.48 Discovery and onboarding is archived ([audit](milestones/v1.48-MILESTONE-A
 
 The [research](research/v1.51/SUMMARY.md) proposes six plans, two per phase. The evidence contract comes first so both entry points and Search health can use the same verdict rules. The final phase tests the packaged release and the incident guide together.
 
-- [ ] **Phase 202: Evidence Model and Contract** - An operator can tell what each source observed, which work needs attention and what to inspect next.
+- [x] **Phase 202: Evidence Model and Contract** - An operator can tell what each source observed, which work needs attention and what to inspect next. (completed 2026-12-24)
 - [ ] **Phase 203: Shared Adapters and Ops Parity** - Operators get the same diagnosis from Mix and a deployed host, and Search health agrees for the same schema.
 - [ ] **Phase 204: Incident and Packaged Acceptance** - An operator can follow a tested incident guide and interpret a bounded diagnosis in a clean release.
 
@@ -100,6 +100,6 @@ The four standing requirements map to Phase 202 for traceability and apply throu
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 202. Evidence Model and Contract | 0/2 | Not started | - |
+| 202. Evidence Model and Contract | 2/2 | Complete    | 2026-12-24 |
 | 203. Shared Adapters and Ops Parity | 0/2 | Not started | - |
 | 204. Incident and Packaged Acceptance | 0/2 | Not started | - |

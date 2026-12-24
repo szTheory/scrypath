@@ -8,15 +8,15 @@ The [adopted first slice](seeds/SEED-005-ai-operable-scrypath.md) gives an opera
 
 ### Evidence and verdict
 
-- [ ] **OBS-01**: An operator can see what Meilisearch and the queue each observed, including an unused queue, an unread queue, a failed read and a truncated history. A source failure preserves the other source’s evidence.
-- [ ] **OBS-02**: The report distinguishes complete lists from truncated lists and partial success history. Tests cover an empty cut window, a scoped key that hides evidence and an unavailable Oban instance.
-- [ ] **OBS-03**: An observed problem remains visible alongside missing evidence. A clear verdict requires sufficient evidence for every required source. Tests distinguish incomplete observation, an operational problem and an invocation error. Existing public status and failed-work callers retain their contracts.
-- [ ] **OBS-04**: An operator can identify affected work by bounded counts, reason classes and source-qualified references. A collision between queue and backend IDs remains unambiguous. Closed next-check codes explain what to inspect and why. Dispatch or completion alone never establishes document visibility.
+- [x] **OBS-01**: An operator can see what Meilisearch and the queue each observed, including an unused queue, an unread queue, a failed read and a truncated history. A source failure preserves the other source’s evidence.
+- [x] **OBS-02**: The report distinguishes complete lists from truncated lists and partial success history. Tests cover an empty cut window, a scoped key that hides evidence and an unavailable Oban instance.
+- [x] **OBS-03**: An observed problem remains visible alongside missing evidence. A clear verdict requires sufficient evidence for every required source. Tests distinguish incomplete observation, an operational problem and an invocation error. Existing public status and failed-work callers retain their contracts.
+- [x] **OBS-04**: An operator can identify affected work by bounded counts, reason classes and source-qualified references. A collision between queue and backend IDs remains unambiguous. Closed next-check codes explain what to inspect and why. Dispatch or completion alone never establishes document visibility.
 
 ### Report contract
 
-- [ ] **RPT-01**: A consumer can identify the format and library versions, schema, sync mode, observation time and explicit environment. An unset environment reads as unknown. Contract tests pin required types, enumerations, error shapes, compatibility rules and handling of unknown versions.
-- [ ] **RPT-02**: An operator can tell when details were omitted. Tests enforce field, list and total output bounds. Only allowlisted fields reach the report. Raw records, payloads, credentials, URI userinfo, arbitrary backend messages and executable repair instructions stay out.
+- [x] **RPT-01**: A consumer can identify the format and library versions, schema, sync mode, observation time and explicit environment. An unset environment reads as unknown. Contract tests pin required types, enumerations, error shapes, compatibility rules and handling of unknown versions.
+- [x] **RPT-02**: An operator can tell when details were omitted. Tests enforce field, list and total output bounds. Only allowlisted fields reach the report. Raw records, payloads, credentials, URI userinfo, arbitrary backend messages and executable repair instructions stay out.
 
 ### Entry points and operator parity
 
@@ -54,12 +54,12 @@ The [adopted first slice](seeds/SEED-005-ai-operable-scrypath.md) gives an opera
 
 | Requirement | Phase | Status |
 | --- | --- | --- |
-| OBS-01 | Phase 202 | Pending |
-| OBS-02 | Phase 202 | Pending |
-| OBS-03 | Phase 202 | Pending |
-| OBS-04 | Phase 202 | Pending |
-| RPT-01 | Phase 202 | Pending |
-| RPT-02 | Phase 202 | Pending |
+| OBS-01 | Phase 202 | Complete |
+| OBS-02 | Phase 202 | Complete |
+| OBS-03 | Phase 202 | Complete |
+| OBS-04 | Phase 202 | Complete |
+| RPT-01 | Phase 202 | Complete |
+| RPT-02 | Phase 202 | Complete |
 | FLOW-01 | Phase 202 | Pending |
 | FLOW-02 | Phase 202 | Pending |
 | FLOW-03 | Phase 202 | Pending |

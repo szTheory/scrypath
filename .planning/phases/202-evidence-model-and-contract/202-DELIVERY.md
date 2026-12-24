@@ -22,3 +22,9 @@ The mounted proof initially built all three stages but the disposable Buildx dri
 ## Review decisions
 
 A contradictory task page or a repeated terminal ID could hide work. Missing summaries and an incompatible queue state could also yield a false clear. Regression tests reproduced these cases before the fixes. Only an unfinished task may advance to a terminal state. Review and security checks closed the findings. The byte guard is verified directly with encoded multibyte fixtures at and above the limit.
+
+## Hosted findings
+
+PR 244 initially exposed an unreachable fallback in the diagnosis reader. The existing readers return only success or error tuples. Removing that branch cleared Dialyzer locally, and the focused regressions passed again. The dependency audit also flagged existing Decimal, Mint, Plug and Cloak versions. The diagnosis work changes no dependency or lockfile. Track dependency upgrades independently.
+
+The initial hosted backend and package jobs took 74 and 109 seconds. The local core and repository contracts spent most of their time in synchronous checks. The contrast test repeatedly boots a copied repository for each mutation. Profile that repeated setup before changing its coverage.
