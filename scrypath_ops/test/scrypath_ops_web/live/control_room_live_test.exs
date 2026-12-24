@@ -54,6 +54,24 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
     end
   end
 
+  defmodule CountingClient do
+    def tasks(filters, config) do
+      send(
+        Application.fetch_env!(:scrypath_ops, :parity_test_pid),
+        {:task_window, filters[:statuses]}
+      )
+
+      ParityClient.tasks(filters, config)
+    end
+  end
+
+  defmodule CountingInspector do
+    def list_jobs(_schema, _config) do
+      send(Application.fetch_env!(:scrypath_ops, :parity_test_pid), :queue_read)
+      {:ok, []}
+    end
+  end
+
   setup do
     previous = ControlRoomStubs.put_env()
     on_exit(fn -> ControlRoomStubs.restore_env(previous) end)
@@ -75,6 +93,73 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
     assert has_element?(health, "[data-testid='posture-row'] [data-sync-status='clear']")
     assert room_html =~ "Meilisearch success history is partial."
     assert health_html =~ "Meilisearch success history is partial."
+  end
+
+  @tag :diagnosis_parity
+  test "both screens disclose a failed history lower bound", %{conn: conn} do
+    ControlRoomStubs.put_healthy_posture!()
+    Application.put_env(:scrypath_ops, :schema_allowlist, [OpsPostA])
+    Application.put_env(:scrypath_ops, :meilisearch_client, CutClient)
+    Application.put_env(:scrypath_ops, :parity_cut_status, "failed")
+    on_exit(fn -> Application.delete_env(:scrypath_ops, :parity_cut_status) end)
+
+    {:ok, room, room_html} = live(conn, ~p"/ops")
+    {:ok, health, health_html} = live(conn, ~p"/ops/health")
+    assert has_element?(room, "[data-testid='control-room-verdict'] [data-sync-status='failed']")
+    assert has_element?(health, "[data-testid='posture-row'] [data-sync-status='failed']")
+    assert room_html =~ "Meilisearch failed: at least 1000."
+    assert health_html =~ "at least 1000 failed"
+    assert has_element?(health, "[data-step='meilisearch'][data-reached='false']")
+  end
+
+  @tag :diagnosis_parity
+  test "empty task history is unverified on both screens", %{conn: conn} do
+    ControlRoomStubs.put_healthy_posture!()
+    Application.put_env(:scrypath_ops, :schema_allowlist, [OpsPostA])
+    Application.put_env(:scrypath_ops, :meilisearch_tasks, [])
+    {:ok, room, room_html} = live(conn, ~p"/ops")
+    {:ok, health, health_html} = live(conn, ~p"/ops/health")
+
+    for html <- [room_html, health_html],
+        do: assert(html =~ "Meilisearch task history could not be verified. Check access.")
+
+    refute has_element?(room, "[data-testid='control-room-verdict'] [data-sync-status='clear']")
+    refute has_element?(health, "[data-testid='posture-row'] [data-sync-status='clear']")
+  end
+
+  @tag :diagnosis_parity
+  test "a scan reads one bounded task history and one queue per schema" do
+    Application.put_env(:scrypath_ops, :parity_test_pid, self())
+    on_exit(fn -> Application.delete_env(:scrypath_ops, :parity_test_pid) end)
+
+    opts = [
+      backend: Scrypath.Meilisearch,
+      sync_mode: :oban,
+      oban_queue: :default,
+      index_prefix: "ctrl",
+      meilisearch_url: "http://localhost:7700",
+      meilisearch_client: CountingClient,
+      oban_inspector: CountingInspector,
+      meilisearch_tasks: [
+        %{
+          "uid" => 1,
+          "status" => "succeeded",
+          "type" => "documentAdditionOrUpdate",
+          "indexUid" => "ctrl_ops_post_a"
+        }
+      ]
+    ]
+
+    assert [{OpsPostA, {:ok, %{verdict: {:clear, nil}}}}] =
+             ScrypathOps.Posture.scan([OpsPostA], opts)
+
+    assert_receive {:task_window, "enqueued,processing"}
+    assert_receive {:task_window, "failed"}
+    assert_receive {:task_window, "canceled"}
+    assert_receive {:task_window, "succeeded"}
+    assert_receive :queue_read
+    refute_receive {:task_window, _}, 20
+    refute_receive :queue_read, 20
   end
 
   @tag :diagnosis_parity
