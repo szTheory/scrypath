@@ -1,35 +1,34 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.50
-milestone_name: Adopter-ready
-status: Awaiting next milestone
-stopped_at: Milestone v1.50 archived with a Phase 199 verification override
-last_updated: "2026-12-24T15:59:04.065Z"
+milestone: v1.51
+milestone_name: Agent diagnosis
+status: planning
+last_updated: "2026-12-24T19:39:26.078Z"
 last_activity: 2026-12-24
-last_activity_desc: Milestone v1.50 completed and archived
-state_head: 895b3550e2945cd4ead280b790fdd97a0868f204
 progress:
-  total_phases: 4
-  completed_phases: 4
-  total_plans: 10
-  completed_plans: 10
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See [PROJECT](PROJECT.md), updated 2026-11-25.
+See [PROJECT](PROJECT.md), updated 2026-12-24.
 
 **Core value:** Make search indexing feel native to Ecto and ergonomic for Phoenix teams without hiding the operational realities of keeping search in sync.
-**Current focus:** awaiting the next milestone. The adopted next topic is v1.51 agent diagnosis.
+**Current focus:** v1.51 Agent diagnosis. One versioned read-only report for Mix and releases.
 
 ## Current Position
 
-Phase: Milestone v1.50 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-12-24 — Milestone v1.50 completed and archived
+Status: Defining requirements
+Last activity: 2026-12-24 — Milestone v1.51 started
+
 
 ## Performance Metrics
 
@@ -160,9 +159,9 @@ The maintainer approved the Phase 199 override on 2026-12-24. The [audit](milest
 
 ## Session Continuity
 
-Stopped at: v1.50 archived. No active phase.
+Stopped at: v1.51 kickoff. Refreshing research before requirements.
 
 ## Operator Next Steps
 
-- Revoke the walker token. Its local file was removed.
-- Start the adopted next milestone with `$gsd-new-milestone` when ready. Carry forward the testing guide conflict and the review findings.
+- Both December 9 Claude Code tokens were revoked and their removal verified. The local walker file was already gone.
+- Define requirements and review the roadmap. Carry forward the testing guide conflict and the review findings.
