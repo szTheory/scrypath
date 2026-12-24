@@ -68,6 +68,17 @@ config :scrypath_ops, standalone: true
 config :scrypath_ops, :phase173_fixture_source, ScrypathOps.Phase173FixtureSource
 config :scrypath_ops, :saved_search_doc_base, "https://github.com/szTheory/scrypath/blob/main/"
 
+if System.get_env("SCRYPATH_PHASE173_RECOVERY_FIXTURE") == "true" do
+  config :scrypath_ops,
+    backend: Scrypath.Meilisearch,
+    sync_mode: :manual,
+    index_prefix: "phase173",
+    meilisearch_url: "http://phase173.invalid",
+    meilisearch_client: ScrypathOps.Phase173FixtureSource,
+    meilisearch_tasks: [],
+    oban_jobs: []
+end
+
 # Opt in only for the owned disposable preservation harness. Other tests keep
 # system time; a configured but missing/invalid fixture fails closed.
 if String.starts_with?(System.get_env("E2E_RUN_ID", ""), "phase185-") do

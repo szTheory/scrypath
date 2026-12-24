@@ -127,7 +127,9 @@ for (const entry of entries) {
     }
     const link = page.getByTestId("posture-failed-sync-link").first();
     const href = await link.getAttribute("href");
-    expect(href).toContain(`schema=${encodeURIComponent(entry.schema)}`);
+    const destination = new URL(href!, page.url());
+    expect(destination.pathname).toBe(entry.name === "mounted" ? "/admin/search/failed-sync" : "/ops/failed-sync");
+    expect(destination.searchParams.get("schema")).toBe(entry.schema);
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(new RegExp(`failed-sync\\?schema=${encodeURIComponent(entry.schema)}$`));
     await waitForLiveConnected(page);

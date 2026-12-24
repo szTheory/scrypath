@@ -61,6 +61,7 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
 
   attr(:summary, Posture, required: true, doc: "The health summary this schema belongs to.")
   attr(:mount_path, :string, required: true)
+  attr(:recovery_mount_path, :string, default: nil)
 
   attr(:now, DateTime,
     required: true,
@@ -114,7 +115,7 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
           <.row_status_word status={Posture.row_status(@result)} />
           <.link
             :if={failed_work_present?(@status)}
-            navigate={OperatorSelection.path(@mount_path, "failed-sync", @mod)}
+            navigate={OperatorSelection.path(@recovery_mount_path || @mount_path, "failed-sync", @mod)}
             class="ops-text-action"
             data-testid="posture-failed-sync-link"
           >
@@ -291,6 +292,7 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   # fixture route.
   @doc "The whole Search health page, with the app's header, the verdict and one card per schema."
   attr(:mount_path, :string, required: true)
+  attr(:recovery_mount_path, :string, default: nil)
   attr(:flash, :map, required: true)
   attr(:shell, :atom, default: :ops)
   attr(:page_title, :string, default: "Search health")
@@ -353,6 +355,7 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
           row={row}
           summary={@summary}
           mount_path={@mount_path}
+          recovery_mount_path={@recovery_mount_path}
           now={@now}
         />
       </section>
