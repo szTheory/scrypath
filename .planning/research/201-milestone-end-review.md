@@ -1,6 +1,6 @@
 # Milestone-end review, v1.50 Adopter-ready (2026-12-10)
 
-Status: waiting for the maintainer's look and feedback. No audit, complete or cleanup has run.
+Status: review closed on 2026-12-24 at the maintainer’s direction to finish autonomously. No further screen feedback was supplied. The preview and restarted storybook passed preflight on current main. The observations below remain open.
 
 ## Fixed during the review (2026-12-22 and 2026-12-23)
 

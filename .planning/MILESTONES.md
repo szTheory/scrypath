@@ -1,5 +1,20 @@
 # Milestones
 
+## v1.50 Adopter-ready (Shipped: 2026-12-24)
+
+**Phases completed:** 4 phases, 10 plans, 18 tasks
+
+**Closeout:** The maintainer approved the Phase 199 verification override on 2026-12-24. The [audit](milestones/v1.50-MILESTONE-AUDIT.md) preserves the missing enforcement evidence and the testing guide limitation. Known verification overrides include one new phase exception and four previously acknowledged items.
+
+**Key accomplishments:**
+- Shipped the backfill fix, promotion guidance, testing guide and walk fixes through 0.4.2. Repeated the failed tasks against the published package.
+- `Scrypath.apply_settings/2`, declared sortable attributes sent and compared as sets, and a golden path that now runs from its own fences against a keyed Meilisearch
+- `:oban` status and failed work now read the running instance's `oban_jobs`, or say the queue was not read, and retry by id picks the retryable job
+- Status, failed work and reconcile now read the newest tasks of each status, succeed past 1,000 tasks, say when the history is partial and refuse to show a hidden history as empty
+- Managed reindex now works on a fresh install and a second time, every write names the document id as primary key, and neither reconcile nor ScrypathOps offers to put older data back
+
+---
+
 ## v1.49 Catalog foundation (Shipped: 2026-11-25)
 
 **Phases completed:** 3 phases, 13 plans, 37 tasks

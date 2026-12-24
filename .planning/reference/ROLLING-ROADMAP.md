@@ -2,9 +2,13 @@
 
 The maintainer approved this order and these working rules after a research fan-out and a grilling round. Pick up the first unfinished item. `STATE.md` records progress.
 
-## v1.50 proposal (2026-11-25, prepared upstream; ADOPTED 2026-11-25: "yes to all follow ur recs"; v1.50 is open)
+## After v1.50
 
-**Order now adopted:** v1.50 Adopter-ready (active), v1.51 agent diagnosis (SEED-005 first slice: one read-only, versioned diagnosis report), v1.52 catalog breadth, v1.53 announce-ready. This replaces the earlier order in the tables below. 0.3.21 (the authentication fix) was released the same day.
+The adopted next milestone remains v1.51 agent diagnosis. Keep the first report read-only and versioned. The [audit](../milestones/v1.50-MILESTONE-AUDIT.md) carries forward the stub conflict, promotion risks and the review findings. The testing guide needs a guard around the runtime configuration when the adopter uses the test stub.
+
+## v1.50 proposal (2026-11-25, prepared upstream; ADOPTED 2026-11-25: "yes to all follow ur recs"; v1.50 closed 2026-12-24)
+
+**Order now adopted:** v1.50 Adopter-ready (archived), v1.51 agent diagnosis (SEED-005 first slice: one read-only, versioned diagnosis report), v1.52 catalog breadth, v1.53 announce-ready. This replaces the earlier order in the tables below. 0.3.21 (the authentication fix) was released the same day.
 
 **Planted 2026-11-25, no slot:** [SEED-006](../seeds/SEED-006-connected-cli-and-operator-api.md), a `gh`-like CLI that signs in to a running app's operator API for people and LLM agents; the maintainer wants the operator UI in good shape first.
 

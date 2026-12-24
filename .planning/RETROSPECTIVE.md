@@ -2,6 +2,12 @@
 
 Living notes across planning milestones. Append new sections at the top.
 
+## Milestone: v1.50 — Adopter-ready
+
+The published walk caught issues that isolated guide tests missed. The rerun revealed that runtime configuration can overwrite the stub. Exercise the guides together when revisiting this setup.
+
+Later guide and UI changes made Phase 199 verification stale. The refreshed report linked the negative tests but lacked OpenGSD failure fixtures. Record enforcement evidence when designing new checks and keep explicit release consent in the release record.
+
 ## Milestone: v1.48 — Discovery and onboarding
 
 **Shipped:** 2026-11-21 | **Phases:** 2 (192, 193) plus a checkpoint | **Plans:** 6 | **Requirements:** 13 of 16 (3 cut) | **PRs:** #160, #163, #164 (Hex 0.3.20 carries Phase 192; the Phase 193 regroup is unreleased)
