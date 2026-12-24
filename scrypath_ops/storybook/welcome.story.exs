@@ -93,13 +93,19 @@ defmodule ScrypathOps.Catalog.Stories.Welcome do
 
       <section aria-labelledby="catalog-tiers">
         <h2 id="catalog-tiers" class="text-ops-h2">How the stories are grouped</h2>
+        <p class="text-ops-body">
+          The sidebar reads from the whole job down to the smallest piece, and the Reference pages
+          come first. Here are the levels, smallest first.
+        </p>
         <ol class="text-ops-body">
           <li><strong>Primitives</strong>: one small piece, such as a button.</li>
           <li>
             <strong>Patterns</strong>: a few pieces that work together, such as a set of filters.
           </li>
           <li><strong>Areas</strong>: one part of a screen, such as a failed row.</li>
-          <li><strong>Screens</strong>: a whole page, with the app's navigation and the preferences beside it.</li>
+          <li>
+            <strong>Screens</strong>: a whole page, with the app's navigation and the preferences beside it.
+          </li>
           <li>
             <strong>Flows</strong>: one screen at one moment in a task, such as an engineer retrying failed work.
           </li>

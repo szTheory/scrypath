@@ -66,11 +66,11 @@ An Ecto schema that Scrypath indexes. The selected schema sets the scope of evid
 _Avoid_: collection, model
 
 **Sync work**:
-Work in the host application's queue that carries record changes to the search index. In Oban mode it is a queue job.
+Work in the host application's queue that carries record changes to the search index. In Oban mode it is a queue job. In a screen title or a flow step, **the failed sync** is short for the failed sync work of one schema.
 _Avoid_: Meilisearch task, backend task (for this concept)
 
 **Queue job**:
-One unit of sync work in the host application's queue.
+One unit of sync work in the host application's queue. Also written **sync job** where the work it carries is the point, as in "Retry the sync job".
 _Avoid_: task
 
 **Meilisearch task**:

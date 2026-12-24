@@ -21,7 +21,14 @@ defmodule ScrypathOps.Catalog.FlowDoc do
   end
 
   defp build(summary, steps) when is_binary(summary) and is_list(steps) and steps != [] do
-    items = Enum.map_join(steps, "\n", &"<li>#{escape(&1)}</li>")
+    items =
+      Enum.map_join(steps, "\n", fn
+        {name, anchor} ->
+          "<li><a href=\"##{escape(anchor)}\">#{escape(name)}</a></li>"
+
+        name when is_binary(name) ->
+          "<li>#{escape(name)}</li>"
+      end)
 
     "#{escape(summary)}\n<div class=\"psb-doc\"><ul>\n#{items}\n</ul></div>"
   end

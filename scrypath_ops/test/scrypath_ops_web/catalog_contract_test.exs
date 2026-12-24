@@ -31,6 +31,9 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
     "/primitives/ops_empty_state",
     "/primitives/ops_sync_status"
   ]
+  # Reference pages quote the glossary and the experience model; they are documentation for
+  # reviewers, not operator copy (see the copy test).
+  @reference_pages ["/reference/domain_language", "/reference/user_flows"]
   @themes ["light", "dark"]
   @repo_root Path.expand("../../..", __DIR__)
   @build_info_key {ScrypathOps.Catalog, :build_info}
@@ -324,15 +327,22 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
       assert doc, "the flow story has no page doc"
       assert doc.header =~ ~s(<div class="psb-doc"><ul>)
 
-      steps =
-        Regex.scan(~r/<li>(.*?)<\/li>/, doc.header, capture: :all_but_first) |> List.flatten()
-
+      # Every step is a link to its frame's anchor, in order, and the step names are the frame
+      # headings. The anchor is the storybook's own: the variation id with underscores as dashes.
+      steps = Regex.scan(~r/<li><a href="#([^"]+)">([^<]+)<\/a><\/li>/, doc.header)
       assert length(steps) >= 2
       assert is_nil(doc.body) or doc.body == ""
 
-      # Each frame is headed by one of the steps, in order, and its note is the operator's
-      # psychology. Container nouns and dot separators are not operator language (GLOSSARY.md).
-      assert Enum.map(story.variations(), & &1.description) == steps
+      anchors = Enum.map(steps, fn [_, anchor, _name] -> anchor end)
+      names = Enum.map(steps, fn [_, _anchor, name] -> name end)
+
+      variation_anchors =
+        Enum.map(story.variations(), fn variation ->
+          variation.id |> to_string() |> String.replace("_", "-")
+        end)
+
+      assert anchors == variation_anchors
+      assert names == Enum.map(story.variations(), & &1.description)
       banned = ~r/\b(card|verdict|row|banner|panel|section|surface|receipt)\b|document check|·/i
       refute doc.header =~ banned, "the flow doc uses a container word or a dot separator"
 
@@ -390,8 +400,12 @@ defmodule ScrypathOpsWeb.CatalogContractTest do
           {path, variation_id, theme, problem}
         end
 
+      # The reference pages quote the glossary and the experience model, so they name the words the
+      # rows forbid (an Avoid line, a status word). They are reviewer documentation, not operator
+      # copy: render-all and DOM hygiene still check them, the rendered-copy rows do not.
       page_problems =
         for {path, {:ok, html}} <- pages,
+            path not in @reference_pages,
             problem <- CatalogChecks.copy_problems(RenderAll.page_markup(html), rows) do
           {path, problem}
         end

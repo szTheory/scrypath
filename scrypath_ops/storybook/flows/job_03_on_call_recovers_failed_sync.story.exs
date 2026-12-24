@@ -63,13 +63,13 @@ defmodule ScrypathOps.Catalog.Stories.Flows.Job03OnCallRecoversFailedSync do
       ),
       variation(
         :shopadelic_failed_journey_read_work,
-        "Read the failed work",
+        "Read the failed sync",
         "Before retrying, the engineer needs to know what failed and what can be retried. The error and last attempt explain each item; Retry appears only where it can work.",
         failed_sync_attributes(loads, scope, %{}, %{}, now, :read_work)
       ),
       variation(
         :shopadelic_failed_journey_retry,
-        "Retry the job",
+        "Retry the sync job",
         "The engineer decides the failed job is safe to retry. Retry queued confirms a new job and keeps the original failure on record.",
         failed_sync_attributes(
           loads,
@@ -82,13 +82,13 @@ defmodule ScrypathOps.Catalog.Stories.Flows.Job03OnCallRecoversFailedSync do
       ),
       variation(
         :shopadelic_failed_journey_follow_retry,
-        "Follow the retry",
+        "Follow up on the retry",
         "A queued retry is not proof it worked. The engineer follows it to Sync and index and checks that it reached Meilisearch and the right index.",
         %{step: :follow_retry, view: recovery_view(:accepted, now), now: now, mount_path: "/ops"}
       ),
       variation(
         :shopadelic_failed_journey_confirm,
-        "Confirm search is healthy",
+        "Confirm the products are searchable",
         "The engineer needs proof the records are searchable again. Document freshness shows Recovery verified and the expected documents in the active index.",
         %{step: :confirm, view: recovery_view(:verified, now), now: now, mount_path: "/ops"}
       )

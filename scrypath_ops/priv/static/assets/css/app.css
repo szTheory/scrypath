@@ -3640,14 +3640,17 @@
   .ops-progress__step[data-next-reached="false"]::after {
     border-block-start-style: dashed;
   }
-  .ops-progress__step[data-tone="failed"] .ops-progress__marker {
+  .ops-progress__step[data-tone="failed"] .ops-progress__marker, .ops-progress__step[data-tone="failed"] .ops-progress__detail {
     color: var(--ops-status-failed);
   }
-  .ops-progress__step[data-tone="retrying"] .ops-progress__marker {
+  .ops-progress__step[data-tone="retrying"] .ops-progress__marker, .ops-progress__step[data-tone="retrying"] .ops-progress__detail {
     color: var(--ops-status-retrying);
   }
-  .ops-progress__step[data-tone="pending"] .ops-progress__marker {
+  .ops-progress__step[data-tone="pending"] .ops-progress__marker, .ops-progress__step[data-tone="pending"] .ops-progress__detail {
     color: var(--ops-status-pending);
+  }
+  .ops-progress__step[data-tone] .ops-progress__detail {
+    font-weight: 600;
   }
   .ops-progress__text {
     display: grid;
