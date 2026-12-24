@@ -539,6 +539,24 @@ defmodule ScrypathOpsWeb.ReskinStaticContractTest do
   defp count_in(html, selector),
     do: html |> LazyHTML.from_fragment() |> LazyHTML.query(selector) |> Enum.count()
 
+  describe "the progress line" do
+    test "a step that holds waiting updates colors its marker and its count" do
+      css = File.read!(@app_css)
+
+      # The verdict's status and the step it belongs to read as one thing: the step's marker and
+      # count take the row's status color; the label stays Ink.
+      for tone <- ~w(failed retrying pending) do
+        assert css =~
+                 ~r/\.ops-progress__step\[data-tone="#{tone}"\] \.ops-progress__marker,\s*\.ops-progress__step\[data-tone="#{tone}"\] \.ops-progress__detail \{\s*color: var\(--ops-status-#{tone}\)/,
+               "#{tone}: the marker and the count take the status color"
+
+        refute css =~
+                 ~r/\.ops-progress__step\[data-tone="#{tone}"\] \.ops-progress__label/,
+               "#{tone}: the label stays Ink"
+      end
+    end
+  end
+
   describe "E-10 control glyphs only (source)" do
     test "every quoted Heroicon literal under lib is on the control-glyph list" do
       sources = lib_sources()

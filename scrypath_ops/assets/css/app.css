@@ -1661,16 +1661,26 @@
     border-block-start-style: dashed;
   }
 
-  .ops-progress__step[data-tone="failed"] .ops-progress__marker {
+  /* A step that holds waiting updates carries the row's status color on its marker and on its
+     count, so the failure in the verdict and the step it belongs to read as one thing. The label
+     stays Ink: the step says what it is, the count says what is waiting. */
+  .ops-progress__step[data-tone="failed"] .ops-progress__marker,
+  .ops-progress__step[data-tone="failed"] .ops-progress__detail {
     color: var(--ops-status-failed);
   }
 
-  .ops-progress__step[data-tone="retrying"] .ops-progress__marker {
+  .ops-progress__step[data-tone="retrying"] .ops-progress__marker,
+  .ops-progress__step[data-tone="retrying"] .ops-progress__detail {
     color: var(--ops-status-retrying);
   }
 
-  .ops-progress__step[data-tone="pending"] .ops-progress__marker {
+  .ops-progress__step[data-tone="pending"] .ops-progress__marker,
+  .ops-progress__step[data-tone="pending"] .ops-progress__detail {
     color: var(--ops-status-pending);
+  }
+
+  .ops-progress__step[data-tone] .ops-progress__detail {
+    font-weight: 600;
   }
 
   .ops-progress__text {

@@ -581,7 +581,7 @@ This list covers only the words this book uses. The product glossary is the sour
 Scrypath has two graphic elements, both built on the logo’s slash. They are not buttons, tabs or inputs; the product has its own buttons, tabs and inputs.
 
 - **The slanted bar.** The slanted bar is the logo’s slash, shortened to a small bar. As a status icon it has four shapes: filled for Clear, hollow for Pending, filled from the bottom for Retrying and notched for Failed. It is also the marker at each step of the progress line and the bullet in this book’s lists. Draw every slanted bar as a single sharp-cornered bar that leans 14.46 degrees. Never repeat it as a stripe or pattern.
-- **The progress line.** A line with one slanted bar, called a step marker, at each step. On a Search health row the steps are Queue, Meilisearch and Last succeeded; in this book they are the pages, down the left side, solid up to the current page and dashed after it. A solid line between two steps means updates have reached the later step; a dashed line means they have not. A step marker is filled once updates have reached it and hollow until then. Every progress line ends in a marker. On a Search health row, a step with waiting updates has a marker in the row’s status color and a count.
+- **The progress line.** A line with one slanted bar, called a step marker, at each step. On a Search health row the steps are Queue, Meilisearch and Last succeeded; in this book they are the pages, down the left side, solid up to the current page and dashed after it. A solid line between two steps means updates have reached the later step; a dashed line means they have not. A step marker is filled once updates have reached it and hollow until then. Every progress line ends in a marker. On a Search health row, a step with waiting updates has a marker and its count in the row’s status color.
 
 A status icon never appears without its word. Outside this book’s list bullets, the slanted bar appears only beside a status word or on a progress line. Never use the progress line as a loading animation or for anything that is not a series of steps in order.
 
@@ -589,7 +589,7 @@ A status icon never appears without its word. Outside this book’s list bullets
 
 **How to read the progress line.**
 
-Each row on the Search health screen has a progress line with three steps: `Queue`, `Meilisearch` and `Last succeeded`. A solid line means updates have reached the later step; a dashed line means they have not. A step marker is filled once updates have reached it and hollow until then. Each step that holds updates has a marker in the row’s status color.
+Each row on the Search health screen has a progress line with three steps: `Queue`, `Meilisearch` and `Last succeeded`. A solid line means updates have reached the later step; a dashed line means they have not. A step marker is filled once updates have reached it and hollow until then. Each step that holds updates has a marker and its count in the row’s status color.
 
 The pictures on this page show three rows: one waiting for a retry in the Oban queue, one waiting in Meilisearch in inline mode, and one with nothing waiting in a schema that uses manual mode. A row that does not use a step shows a short note in words saying so.
 
@@ -1066,7 +1066,7 @@ The operator UI uses words and the four status icons, and no other icon set. A n
 
 **Brand-colored tables**
 
-The progress line and status words show where each update is, so rows stay on Panel or Night Panel, apart from the selected row. Only the status icon, the status word and markers at waiting steps use color.
+The progress line and status words show where each update is, so rows stay on Panel or Night Panel, apart from the selected row. Only the status icon, the status word, and the markers and counts at waiting steps use color.
 
 ## Handoff: retired
 

@@ -22,11 +22,11 @@ defmodule ScrypathOps.Catalog.FlowScreens do
   @doc FlowDoc.header(
          "Shopadelic's product search is failing, so shoppers may not find products. The on-call engineer needs to find what broke, retry the right job, and confirm the products are searchable again.",
          [
-           "Find the failing schema",
-           "Read the failed work",
-           "Retry the job",
-           "Follow the retry",
-           "Confirm search is healthy"
+           {"Find the failing schema", "shopadelic-failed-journey-find-schema"},
+           {"Read the failed sync", "shopadelic-failed-journey-read-work"},
+           {"Retry the sync job", "shopadelic-failed-journey-retry"},
+           {"Follow up on the retry", "shopadelic-failed-journey-follow-retry"},
+           {"Confirm the products are searchable", "shopadelic-failed-journey-confirm"}
          ]
        )
   def job_03_on_call_recovers_failed_sync(%{step: :find_schema} = assigns),
