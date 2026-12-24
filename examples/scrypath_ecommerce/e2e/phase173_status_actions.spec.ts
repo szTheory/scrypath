@@ -77,6 +77,24 @@ async function setTheme(page: Page, preference: "light" | "dark"): Promise<void>
 }
 
 for (const entry of entries) {
+  for (const scenario of ["unavailable", "unknown"] as const) {
+    test(`${entry.name} preserves the readable sibling when ${scenario} source fails`, async ({ page }) => {
+      await visit(page, entry, scenario);
+      const row = page.getByTestId("posture-row").first();
+      const missing = scenario === "unavailable" ? "meilisearch" : "queue";
+      const readable = scenario === "unavailable" ? "queue" : "meilisearch";
+
+      await expect(row.locator(".ops-progress__step")).toHaveCount(3);
+      await expect(row.locator(`[data-step='${missing}'] svg`)).toHaveAttribute("data-marker", "hollow");
+      await expect(row.locator(`[data-step='${readable}'] svg`)).toHaveAttribute("data-marker", "filled");
+      await expect(row).toContainText(
+        scenario === "unavailable" ? "Could not connect to the search backend." : "Could not read the Oban queue."
+      );
+      await expect(row).toContainText("No successful observation recorded.");
+      await expect(row.locator("[data-sync-status='clear']")).toHaveCount(0);
+    });
+  }
+
   test(`${entry.name} Search health keeps status local and distinguishes unknown, unused, and empty`, async ({ page }) => {
     test.info().annotations.push({ type: "source-sha", description: process.env.SCRYPATH_SOURCE_SHA || "unknown" });
     await visit(page, entry);
