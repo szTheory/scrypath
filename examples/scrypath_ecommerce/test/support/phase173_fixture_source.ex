@@ -109,6 +109,7 @@ defmodule ScrypathEcommerce.Phase173FixtureSource do
           {:error, :phase173_backend_unavailable}
         else
           statuses = String.split(filters[:statuses] || "", ",")
+
           matching =
             tasks
             |> Enum.filter(fn task ->
