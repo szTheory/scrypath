@@ -100,11 +100,7 @@ defmodule Scrypath.Operator.Diagnosis do
   end
 
   defp read(fun) do
-    case fun.() do
-      {:ok, value} -> {:ok, value}
-      {:error, reason} -> {:error, reason}
-      _ -> {:error, :invalid_read}
-    end
+    fun.()
   rescue
     _ -> {:error, :read_exception}
   catch
