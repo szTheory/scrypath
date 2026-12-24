@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 Release Please manages versioned entries after this baseline.
 
+## [0.4.3](https://github.com/szTheory/scrypath/compare/scrypath-v0.4.2...scrypath-v0.4.3) (2026-12-24)
+
+
+### Features
+
+* **ops-ui:** give each Search health row one progress line ([#236](https://github.com/szTheory/scrypath/issues/236)) ([12289c7](https://github.com/szTheory/scrypath/commit/12289c7196a96a70604d5f5dddafd5acf28f0a8b))
+* **ops-ui:** move the shell's quick controls into navigation ([#238](https://github.com/szTheory/scrypath/issues/238)) ([05820d9](https://github.com/szTheory/scrypath/commit/05820d923ac39fd1b634f0370334a2b7e9fde8d6))
+* **ops-ui:** put Search health and the JOB-03 flow in the operator's language ([#235](https://github.com/szTheory/scrypath/issues/235)) ([2185a4e](https://github.com/szTheory/scrypath/commit/2185a4e9b7b211981f6397e2f0fb219d5ef84ea6))
+
+
+### Bug Fixes
+
+* **ops-ui:** flatten recovery verdicts, list flow steps, speed up the catalog ([#229](https://github.com/szTheory/scrypath/issues/229)) ([8ce997a](https://github.com/szTheory/scrypath/commit/8ce997a95c90684ab3c0b686a68ed567b374b6cd))
+* **ops-ui:** keep the sidebar at laptop widths and compact the shell chrome ([#232](https://github.com/szTheory/scrypath/issues/232)) ([bda29b9](https://github.com/szTheory/scrypath/commit/bda29b9100b29fb2a02d76fd9a8e4e83257c1cfc))
+* **ops-ui:** mark selection with the fill, not a one-sided bar ([#233](https://github.com/szTheory/scrypath/issues/233)) ([d32b63a](https://github.com/szTheory/scrypath/commit/d32b63a96e250ded19637077587e009ccf818609))
+* **storybook:** give screen and flow stories a laptop-shaped frame ([#231](https://github.com/szTheory/scrypath/issues/231)) ([9df637a](https://github.com/szTheory/scrypath/commit/9df637a18970a4391c3b14765b3c024b7cd0cdee))
+
 ## [0.4.2](https://github.com/szTheory/scrypath/compare/scrypath-v0.4.1...scrypath-v0.4.2) (2026-12-10)
 
 
