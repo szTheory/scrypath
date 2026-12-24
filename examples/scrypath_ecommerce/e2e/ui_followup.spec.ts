@@ -9,6 +9,17 @@ test.beforeEach(async ({baseURL}) => {
   await guardVerificationTarget(baseURL, reason => test.skip(true, reason), async () => {});
 });
 
+test("mounted source gap retains readable queue evidence", async ({page}) => {
+  await page.goto("/admin/search/phase173/health?scenario=unavailable");
+  await waitForLiveConnected(page);
+  const row = page.getByTestId("posture-row").first();
+  await expect(row.locator(".ops-progress__step")).toHaveCount(3);
+  await expect(row.locator("[data-step='queue'] svg")).toHaveAttribute("data-marker", "filled");
+  await expect(row.locator("[data-step='meilisearch'] svg")).toHaveAttribute("data-marker", "hollow");
+  await expect(row).toContainText("Could not connect to the search backend.");
+  await expect(row.locator("[data-sync-status='clear']")).toHaveCount(0);
+});
+
 for (const [name, url] of [["mounted", "/admin/search/phase173/health"], ["standalone", `${standalone}/ops/phase173/health`]]) {
   test(`${name}: copy feedback leaves timestamp and refresh geometry unchanged`, async ({page}) => {
     await page.clock.install();
