@@ -430,11 +430,17 @@ defmodule ScrypathOps.Posture do
 
             case source.state do
               :observed ->
-                Map.put(acc, name, %{
-                  state: source.last_succeeded,
-                  checked_at: snapshot_at,
-                  failed_count: source.counts.failed
-                })
+                if Map.has_key?(acc, name) and
+                     (source.visibility != :verified or :failed in source.cuts) do
+                  acc
+                else
+                  Map.put(acc, name, %{
+                    state: source.last_succeeded,
+                    checked_at: snapshot_at,
+                    failed_count: source.counts.failed,
+                    failed_lower_bound: :failed in source.cuts
+                  })
+                end
 
               :unused ->
                 Map.delete(acc, name)
@@ -506,13 +512,36 @@ defmodule ScrypathOps.Posture do
        when errors > 0,
        do: "Search health could not be fully checked"
 
-  defp failure_headline(%Posture{queue_failed_count: jobs, backend_failed_count: 0}),
-    do: "#{jobs} sync #{if jobs == 1, do: "job failed", else: "jobs failed"}"
+  defp failure_headline(%Posture{} = summary) do
+    jobs = summary.queue_failed_count
+    tasks = summary.backend_failed_count
+    queue_cut = failed_cut?(summary.rows, :queue)
+    backend_cut = failed_cut?(summary.rows, :backend)
 
-  defp failure_headline(%Posture{queue_failed_count: 0, backend_failed_count: tasks}),
-    do: "#{tasks} Meilisearch #{if tasks == 1, do: "task failed", else: "tasks failed"}"
+    cond do
+      jobs > 0 and tasks > 0 and not (queue_cut or backend_cut) ->
+        "Sync jobs and Meilisearch tasks failed"
 
-  defp failure_headline(_), do: "Sync jobs and Meilisearch tasks failed"
+      jobs > 0 and tasks > 0 ->
+        "#{count_label(jobs, queue_cut)} sync #{plural(jobs, "job")} and #{count_label(tasks, backend_cut)} Meilisearch #{plural(tasks, "task")} failed"
+
+      jobs > 0 ->
+        "#{count_label(jobs, queue_cut)} sync #{plural(jobs, "job")} failed"
+
+      true ->
+        "#{count_label(tasks, backend_cut)} Meilisearch #{plural(tasks, "task")} failed"
+    end
+  end
+
+  defp count_label(count, true), do: "at least #{count}"
+  defp count_label(count, false), do: "#{count}"
+
+  defp failed_cut?(rows, name),
+    do:
+      Enum.any?(rows, fn
+        {_, {:ok, row}} -> :failed in Map.fetch!(row, name).cuts
+        _ -> false
+      end)
 
   defp degraded_evidence(summary) do
     cond do

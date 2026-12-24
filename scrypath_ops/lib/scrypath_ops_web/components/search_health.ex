@@ -192,10 +192,12 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
       </ol>
       <div
         :for={source <- [:backend, :queue]}
-        :if={Map.fetch!(@status, source).state in [:error, :unread]}
+        :if={source_missing?(Map.fetch!(@status, source))}
         class="mt-ops-2 text-ops-sm"
       >
-        <.ops_condition word="Not observed" /> {source_gap(source, Map.fetch!(@status, source))}
+        <span :if={Map.fetch!(@status, source).state in [:error, :unread]}>
+          <.ops_condition word="Not observed" /> {source_gap(source, Map.fetch!(@status, source))}
+        </span>
         <p :if={is_nil(source_ref(@summary, @mod, source))}>No successful observation recorded.</p>
         <div :if={source_ref(@summary, @mod, source)}>
           <span>{source_last_success_label(source)}:</span>
@@ -210,7 +212,7 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
           />
         </div>
         <p :if={retained_failed_count(@summary, @mod, source) > 0}>
-          Historical failures: {retained_failed_count(@summary, @mod, source)}.
+          Historical failures: {retained_count_text(@summary, @mod, source)}.
         </p>
       </div>
       <p
@@ -273,6 +275,9 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
                 operational
               />
             <% end %>
+            <span :if={retained_failed_count(@summary, @mod, source) > 0}>
+              Historical failures: {retained_count_text(@summary, @mod, source)}.
+            </span>
           </dd>
         </div>
       </dl>
@@ -547,6 +552,18 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   defp fetch_error_copy(_reason),
     do: "A configured search health source could not be read."
 
+  defp source_missing?(%{state: :observed, visibility: :verified, cuts: cuts}),
+    do: :failed in cuts
+
+  defp source_missing?(%{state: :observed}), do: true
+  defp source_missing?(%{state: state}), do: state in [:error, :unread]
+
+  defp retained_count_text(summary, schema, source) do
+    ref = source_ref(summary, schema, source)
+    prefix = if Map.get(ref, :failed_lower_bound, false), do: "at least ", else: ""
+    "#{prefix}#{ref.failed_count}"
+  end
+
   defp retained_failed_count(summary, schema, source) do
     case source_ref(summary, schema, source) do
       %{failed_count: count} -> count
@@ -562,7 +579,7 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
       %{checked_at: %DateTime{} = checked_at} ->
         checked_iso = checked_at |> DateTime.shift_zone!("Etc/UTC") |> DateTime.to_iso8601()
 
-        "Current observation is unavailable; this source-local evidence is retained from check #{checked_iso}."
+        "Current observation is incomplete; historical source-local evidence is retained from check #{checked_iso}."
 
       _other ->
         nil

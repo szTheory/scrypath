@@ -315,14 +315,25 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
   end
 
   defp retained_sources(%Posture{rows: rows, last_success_refs: refs}) do
-    for {schema, {:ok, row}} <- rows,
+    for {schema, result} <- rows,
         source <- [:backend, :queue],
-        Map.fetch!(row, source).state in [:error, :unread],
+        retained_needed?(result, source),
         ref = get_in(refs, [schema, source]),
         ref != nil do
       label = if source == :backend, do: "Meilisearch", else: "Queue"
+      prefix = if Map.get(ref, :failed_lower_bound, false), do: "at least ", else: ""
 
-      "#{inspect(schema)} #{label}: checked #{DateTime.to_iso8601(ref.checked_at)}; historical failures: #{ref.failed_count}."
+      "#{inspect(schema)} #{label}: historical evidence checked #{DateTime.to_iso8601(ref.checked_at)}; historical failures: #{prefix}#{ref.failed_count}."
+    end
+  end
+
+  defp retained_needed?({:error, _}, _), do: true
+
+  defp retained_needed?({:ok, row}, source) do
+    case Map.fetch!(row, source) do
+      %{state: :observed, visibility: :verified, cuts: cuts} -> :failed in cuts
+      %{state: :observed} -> true
+      %{state: state} -> state in [:error, :unread]
     end
   end
 
