@@ -5,17 +5,16 @@ milestone_name: Adopter-ready
 current_phase: 201
 current_phase_name: Testing guide
 status: awaiting milestone-end review
-stopped_at: Milestone-end review fixes shipped (PRs #236 and #238 merged); awaiting the maintainer's look at the preview and storybook before the audit, complete and cleanup
-last_updated: "2026-12-22T00:00:00.000Z"
-last_activity: 2026-12-22
+stopped_at: "Paused at milestone-end review: awaiting the maintainer's look, then audit/complete/cleanup"
+last_updated: "2026-12-24T15:16:56.724Z"
+last_activity: 2026-12-23
 last_activity_desc: Shell quick controls moved into navigation; milestone-end review waiting on the maintainer
-state_head: a0052d9272e61893ec444fd50768e17036e84f16
+state_head: 2bdb6b5900a7e7fb2ace7df139043a7135d5c323
 progress:
   total_phases: 4
   completed_phases: 4
-  total_plans: 8
-  completed_plans: 8
-  percent: 100
+  total_plans: 10
+  completed_plans: 10
 ---
 
 # Project State
@@ -163,8 +162,8 @@ Four v1.49 verification overrides were chosen by the maintainer on 2026-11-25 (1
 
 ## Session Continuity
 
-Last session: 2026-12-22
-Stopped at: resumed from the pause handoff, finished the Search health progress line, moved the shell's quick controls into navigation, and stopped at the milestone-end review again
+Last session: 2026-12-24T15:16:56.500Z
+Stopped at: Paused at milestone-end review: awaiting the maintainer's look, then audit/complete/cleanup
 
 Acting next: the maintainer looks at the preview (http://127.0.0.1:4002, rebuilt from merged main) and storybook (http://127.0.0.1:4013/storybook/welcome) per .planning/research/201-milestone-end-review.md, revokes the walker token, and says whether to cut a quick 0.4.3 docs release for the config/test.exs versus config/runtime.exs stub friction (N-1) or fold it into the next milestone. Then: milestone audit, complete, cleanup. Open scope items: N15, N31, N32.
 
