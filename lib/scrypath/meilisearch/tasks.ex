@@ -53,13 +53,14 @@ defmodule Scrypath.Meilisearch.Tasks do
   @spec read_history(String.t(), keyword(), keyword()) :: {:ok, history()} | {:error, term()}
   def read_history(index_uid, config, opts \\ []) when is_binary(index_uid) do
     query = [index_uids: [index_uid], types: Keyword.get(opts, :types, @sync_types)]
-    limit = history_limit(config)
+    diagnosis? = Keyword.get(opts, :diagnosis, false)
+    limit = if diagnosis?, do: min(history_limit(config), 1_000), else: history_limit(config)
 
     @windows
     |> Enum.reduce_while({:ok, %{}, []}, fn {window, {statuses, states}}, {:ok, found, cut} ->
       window_query = query ++ [statuses: statuses]
 
-      case read_window(index_uid, window_query, config, limit, nil, []) do
+      case read_window(index_uid, window_query, config, limit, nil, [], diagnosis?) do
         {:ok, tasks, cut?} ->
           # A stand-in or proxy may ignore the status filter.
           own = for task <- tasks, task.state in states, into: %{}, do: {task.id, task}
@@ -91,10 +92,11 @@ defmodule Scrypath.Meilisearch.Tasks do
     end
   end
 
-  defp read_window(index_uid, query, config, limit, from, acc) do
+  defp read_window(index_uid, query, config, limit, from, acc, diagnosis?) do
     filters = maybe_put_from(query ++ [limit: limit - length(acc)], from)
 
     with {:ok, response} <- client(config).tasks(filters, config),
+         :ok <- validate_page(response, index_uid, from, limit - length(acc), diagnosis?),
          :ok <- ensure_visible(index_uid, response, from),
          {:ok, page} <- normalize_task_page(response) do
       tasks = acc ++ page
@@ -103,10 +105,37 @@ defmodule Scrypath.Meilisearch.Tasks do
       cond do
         is_nil(next) -> {:ok, tasks, false}
         length(tasks) >= limit -> {:ok, tasks, true}
-        true -> read_window(index_uid, query, config, limit, next, tasks)
+        true -> read_window(index_uid, query, config, limit, next, tasks, diagnosis?)
       end
     end
   end
+
+  defp validate_page(_response, _index, _from, _remaining, false), do: :ok
+
+  defp validate_page(response, index, from, remaining, true) when is_map(response) do
+    results = response_field(response, :results)
+    next = response_field(response, :next)
+    total = response_field(response, :total)
+
+    valid =
+      is_list(results) and length(results) <= remaining and
+        (is_nil(total) or (is_integer(total) and total >= 0)) and
+        Enum.all?(results, fn task ->
+          is_map(task) and (task["indexUid"] || task[:indexUid]) == index and
+            match?({:ok, %{uid: uid}} when uid >= 0, TaskPayload.normalize(task, :poll))
+        end) and
+        (is_nil(next) or
+           (is_integer(next) and next >= 0 and results != [] and
+              (is_nil(from) or next < from) and
+              Enum.all?(results, fn task ->
+                uid = task["uid"] || task[:uid] || task["taskUid"] || task[:taskUid]
+                is_integer(uid) and uid >= next
+              end)))
+
+    if valid, do: :ok, else: {:error, :invalid_task_history_page}
+  end
+
+  defp validate_page(_, _, _, _, true), do: {:error, :invalid_task_history_page}
 
   # A key that may not see this index still gets the number of matching tasks, with none of
   # them. Read as an empty history, that would report a clear index. Only the first page can
