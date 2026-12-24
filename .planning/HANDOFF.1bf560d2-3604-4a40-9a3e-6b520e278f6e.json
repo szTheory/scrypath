@@ -1,0 +1,54 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-24T15:13:46.974Z",
+  "session_id": "1bf560d2-3604-4a40-9a3e-6b520e278f6e",
+  "role": null,
+  "role_id": null,
+  "phase": null,
+  "phase_name": "Milestone-end review, v1.50 Adopter-ready",
+  "phase_dir": null,
+  "plan": null,
+  "task": null,
+  "total_tasks": null,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": "review-1", "name": "Search health progress line (one status word, one line, counts on waiting steps)", "status": "done", "commit": "12289c71"},
+    {"id": "review-2", "name": "Shell quick controls moved into navigation (no top bar on wide screens; slim phone bar; preferences in sidebar/drawer)", "status": "done", "commit": "05820d92"},
+    {"id": "review-3", "name": "Catalog re-read from the job down, with Domain language and User flows reference pages", "status": "done", "commit": "e2ff66b6"},
+    {"id": "review-4", "name": "Flow steps linked to their frames, renamed in glossary terms, and waiting counts toned in the row status color", "status": "done", "commit": "e2ff66b6"},
+    {"id": "review-5", "name": "Planning records for the three review changes", "status": "done", "commit": "2bdb6b59"}
+  ],
+  "remaining_tasks": [
+    {"id": "review-6", "name": "Maintainer looks at the preview (4002) and storybook (4013) and gives review feedback", "status": "not_started"},
+    {"id": "review-7", "name": "Maintainer revokes the walker token", "status": "not_started"},
+    {"id": "review-8", "name": "Maintainer decides 0.4.3 docs release (N-1 config stub friction) or fold into the next milestone", "status": "not_started"},
+    {"id": "review-9", "name": "Milestone audit, complete and cleanup for v1.50", "status": "not_started"},
+    {"id": "review-10", "name": "Brand book revision: allow the status color on a waiting step's count (owner direction 2026-12-23)", "status": "not_started"},
+    {"id": "review-11", "name": "Separate cleanup: four stale ops_reskin_contract assertions (P-07 overlay, P-13, P-15, P-16) from the one-sided-bar removal", "status": "not_started"}
+  ],
+  "blockers": [],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {"action": "Look over the preview and storybook and give milestone-end review feedback", "context": "The review is the gate before the v1.50 audit, complete and cleanup; the review note lists what to look at.", "blocking": true},
+    {"action": "Revoke the walker token", "context": "Issued for the Phase 200 walk; no longer needed.", "blocking": false},
+    {"action": "Say yes or no to a 0.4.3 docs release for the config/test.exs versus config/runtime.exs stub friction (N-1)", "context": "A Hex release needs the maintainer's explicit yes.", "blocking": false}
+  ],
+  "decisions": [
+    {"decision": "A Search health row says one status word and one progress line (Queue, Meilisearch, Last succeeded); counts only on steps that hold waiting updates", "rationale": "The per-source count badges let one row spell two statuses and showed nowhere an update stopped", "phase": "review"},
+    {"decision": "A step that holds waiting updates colors its count as well as its marker in the row's status color", "rationale": "Owner direction: the verdict's Failed and the step the failure sits in must read as one thing", "phase": "review"},
+    {"decision": "The shell has no top bar on wide screens; the sidebar carries brand, command hint, navigation and the Times/theme preferences; a phone keeps one slim bar and reaches the preferences in the drawer", "rationale": "The top bar held only preferences above every page; the phone bar drops from two rows to one", "phase": "review"},
+    {"decision": "The catalog reads from the job down (Reference, Flows, Screens, Areas, Patterns, Primitives)", "rationale": "A reviewer should meet the jobs before the buttons", "phase": "review"},
+    {"decision": "The two reference pages live in an open Reference group rather than as root siblings of Start here", "rationale": "The storybook opens its first story as the landing page; a folder never precedes a story, so Start here keeps that job", "phase": "review"},
+    {"decision": "Domain language and User flows read GLOSSARY.md and .planning/reference/OPERATOR-UI-QUALITY.md at render time; those two paths are exempt from the rendered-copy rows", "rationale": "No second copy to drift; the pages quote the words the copy rows forbid and are reviewer documentation, not operator copy", "phase": "review"},
+    {"decision": "Flow step names: Find the failing schema, Read the failed sync, Retry the sync job, Follow up on the retry, Confirm the products are searchable; each links to its frame", "rationale": "Glossary terms; 'work' and bare 'job' were vague", "phase": "review"},
+    {"decision": "brand/BRAND.md is never edited in place; it is pinned to the published brand archive", "rationale": "Editing it fails verify.brand with a size mismatch; record a deviation in DESIGN.md and revise the brand source instead", "phase": "review"}
+  ],
+  "uncommitted_files": [
+    " M .impeccable/config.json",
+    " M .planning/config.json",
+    " M .planning/state.json",
+    "?? .planning/phases/199.1-correct-the-0-4-0-promotion-advice-and-fix-the-crashing-reco/.gitkeep"
+  ],
+  "next_action": "Ask the maintainer for their milestone-end review feedback on the preview (http://127.0.0.1:4002) and storybook (http://127.0.0.1:4013), then run the v1.50 audit, complete and cleanup.",
+  "context_notes": "v1.50 is at the milestone-end review; no audit, complete or cleanup has run. This session shipped the review's UI fixes as PRs #236 (progress line), #238 (shell), #240 (catalog re-read, flow step links, count color) and records PRs #237, #239, #241; main is 2bdb6b59. The storybook (4013) and preview (4002) both serve merged main and the preflight is green. The four ExDoc flat-type-hierarchy findings were suppressed in .impeccable/config.json (uncommitted; the file was already dirty with the same exception). Known pre-existing: four ops_reskin_contract assertions are stale from the one-sided-bar removal, and the advisory ecommerce-e2e lane times out before reporting (local and CI). The brand book still limits status color to the icon, the word and the marker; DESIGN.md records the owner direction and the revision the count needs."
+}
