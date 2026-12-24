@@ -647,7 +647,7 @@ defmodule Scrypath do
   """
   @spec diagnose(module(), keyword()) :: {:clear | :problem | :incomplete | :error, binary()}
   def diagnose(schema, opts \\ []) do
-    if Keyword.keyword?(opts) do
+    if Keyword.keyword?(opts) and Keyword.get(opts, :format, "0.1") == "0.1" do
       {report_opts, collector_opts} = Keyword.split(opts, [:observed_at, :environment, :format])
 
       schema

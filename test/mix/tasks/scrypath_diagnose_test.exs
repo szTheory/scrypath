@@ -24,7 +24,8 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     File.write!(Path.join(tmp, "config/runtime.exs"), """
     import Config
     if System.get_env("DIAGNOSIS_NOISY"), do: IO.warn("DIAGNOSIS_PRIVATE_SENTINEL")
-    config :scrypath, :defaults, backend: Scrypath.Meilisearch, sync_mode: :oban, oban: Host.Oban, oban_queue: :search,
+    mode = if System.get_env("DIAGNOSIS_MANUAL"), do: :manual, else: :oban
+    config :scrypath, :defaults, backend: Scrypath.Meilisearch, sync_mode: mode, oban: Host.Oban, oban_queue: :search,
       meilisearch_client: Host.Client
     """)
 
@@ -43,7 +44,8 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     defmodule Host.Client do
       def tasks(filters, _) do
         File.write!(System.fetch_env!("DIAGNOSIS_READS"), "read\\n", [:append])
-        tasks = if filters[:statuses] == "failed", do: [%{"uid" => 9, "status" => "failed", "type" => "documentDeletion", "indexUid" => "scrypath_post"}], else: []
+        state = System.get_env("DIAGNOSIS_STATE", "failed")
+        tasks = if filters[:statuses] == state, do: [%{"uid" => 9, "status" => state, "type" => "documentDeletion", "indexUid" => "scrypath_post"}], else: []
         {:ok, %{results: tasks, next: nil}}
       end
     end
@@ -73,9 +75,56 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     assert Enum.map(report["checks"], & &1["code"]) == ["inspect_failed", "inspect_queue"]
     assert File.read!(stderr) == ""
 
+    for {state, expected_status, expected_outcome} <- [
+          {"succeeded", 0, "clear"},
+          {"empty", 3, "incomplete"}
+        ] do
+      {output, status} =
+        command(
+          "mix",
+          ["scrypath.diagnose", "Host.Post", "--json"],
+          tmp,
+          [{"DIAGNOSIS_MANUAL", "1"}, {"DIAGNOSIS_STATE", state} | env],
+          stderr
+        )
+
+      assert status == expected_status
+      assert Jason.decode!(output)["outcome"] == expected_outcome
+      assert File.read!(stderr) == ""
+    end
+
+    reads_before_invalid = File.read!(Path.join(tmp, "reads"))
+
+    for args <- [
+          [],
+          ["--json"],
+          ["Host.Post"],
+          ["Host.Post", "--json", "--json"],
+          ["Host.Post", "--json", "PRIVATE_CREDENTIAL"],
+          [String.duplicate("A", 256), "--json"],
+          ["Host.DoesNotExistPrivate", "--json"],
+          ["Host.Client", "--json"]
+        ] do
+      {output, status} = command("mix", ["scrypath.diagnose" | args], tmp, env, stderr)
+      assert status == 1
+
+      assert String.trim(output) ==
+               ~s({"format":"0.1","outcome":"error","error":"report_unavailable"})
+
+      refute File.read!(stderr) =~ "PRIVATE_CREDENTIAL"
+    end
+
+    assert File.read!(Path.join(tmp, "reads")) == reads_before_invalid
+
     {noisy_out, noisy_status} =
-      command("mix", ["scrypath.diagnose", "Host.Post", "--json"], tmp,
-        [{"DIAGNOSIS_NOISY", "1"} | env], stderr)
+      command(
+        "mix",
+        ["scrypath.diagnose", "Host.Post", "--json"],
+        tmp,
+        [{"DIAGNOSIS_NOISY", "1"} | env],
+        stderr
+      )
+
     assert noisy_status == 2
     assert Jason.decode!(noisy_out)["outcome"] == "problem"
     refute File.read!(stderr) =~ "DIAGNOSIS_PRIVATE_SENTINEL"
@@ -101,7 +150,7 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     assert [caller_json, "CALLER_CONTINUED"] = String.split(String.trim(caller_out), "\n")
     assert Jason.decode!(caller_json) == report
     assert File.read!(stderr) == ""
-    assert length(String.split(File.read!(Path.join(tmp, "reads")), "\n", trim: true)) == 12
+    assert length(String.split(File.read!(Path.join(tmp, "reads")), "\n", trim: true)) == 20
   end
 
   defp command(command, args, cd, env, stderr) do

@@ -46,17 +46,22 @@ defmodule Mix.Tasks.Scrypath.Diagnose do
   defp with_suppressed_io(fun) do
     previous_shell = Mix.shell()
     previous_leader = Process.group_leader()
+    previous_stderr = Process.whereis(:standard_error)
     {:ok, buffer} = StringIO.open("")
 
     try do
       Mix.shell(Mix.Shell.Quiet)
       Process.group_leader(self(), buffer)
+      Process.unregister(:standard_error)
+      Process.register(buffer, :standard_error)
       fun.()
     rescue
       _ -> error()
     catch
       _, _ -> error()
     after
+      if Process.whereis(:standard_error) == buffer, do: Process.unregister(:standard_error)
+      if is_pid(previous_stderr), do: Process.register(previous_stderr, :standard_error)
       Process.group_leader(self(), previous_leader)
       Mix.shell(previous_shell)
       StringIO.close(buffer)
