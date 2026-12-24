@@ -3,11 +3,13 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
 
   @root Path.expand("../../..", __DIR__)
 
+  @tag timeout: 120_000
   test "fresh host reports a backend failure and unread queue without starting workers" do
     tmp = Path.join(System.tmp_dir!(), "scrypath-diagnose-#{System.unique_integer([:positive])}")
     File.mkdir_p!(Path.join(tmp, "lib"))
     File.mkdir_p!(Path.join(tmp, "config"))
     on_exit(fn -> File.rm_rf!(tmp) end)
+
     File.write!(Path.join(tmp, "mix.exs"), """
     defmodule Host.MixProject do
       use Mix.Project
@@ -15,13 +17,16 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
       def application, do: [mod: {Host.Application, []}]
     end
     """)
+
     File.cp!(Path.join(@root, "mix.lock"), Path.join(tmp, "mix.lock"))
     File.write!(Path.join(tmp, "config/config.exs"), "import Config\n")
+
     File.write!(Path.join(tmp, "config/runtime.exs"), """
     import Config
-    config :scrypath, :defaults, sync_mode: :oban, oban: Host.Oban, oban_queue: :search,
+    config :scrypath, :defaults, backend: Scrypath.Meilisearch, sync_mode: :oban, oban: Host.Oban, oban_queue: :search,
       meilisearch_client: Host.Client
     """)
+
     File.write!(Path.join(tmp, "lib/host.ex"), """
     defmodule Host.Application do
       use Application
@@ -37,22 +42,64 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     defmodule Host.Client do
       def tasks(filters, _) do
         File.write!(System.fetch_env!("DIAGNOSIS_READS"), "read\\n", [:append])
-        tasks = if filters[:statuses] == "failed", do: [%{"uid" => 9, "status" => "failed", "type" => "documentDeletion", "indexUid" => "host_post"}], else: []
+        tasks = if filters[:statuses] == "failed", do: [%{"uid" => 9, "status" => "failed", "type" => "documentDeletion", "indexUid" => "scrypath_post"}], else: []
         {:ok, %{results: tasks, next: nil}}
       end
     end
     """)
-    env = [{"MIX_ENV", "test"}, {"MIX_BUILD_PATH", Path.join(tmp, "build")},
-           {"MIX_DEPS_PATH", Path.join(@root, "deps")}, {"DIAGNOSIS_READS", Path.join(tmp, "reads")}]
+
+    env = [
+      {"MIX_ENV", "test"},
+      {"MIX_BUILD_PATH", Path.join(tmp, "build")},
+      {"MIX_DEPS_PATH", Path.join(@root, "deps")},
+      {"DIAGNOSIS_READS", Path.join(tmp, "reads")}
+    ]
+
     {_, 0} = System.cmd("mix", ["deps.compile"], cd: tmp, env: env, stderr_to_stdout: true)
-    {compile, 0} = System.cmd("mix", ["compile", "--no-deps-check"], cd: tmp, env: env, stderr_to_stdout: true)
+
+    {compile, 0} =
+      System.cmd("mix", ["compile", "--no-deps-check"], cd: tmp, env: env, stderr_to_stdout: true)
+
     assert is_binary(compile)
-    {out, status} = System.cmd("mix", ["scrypath.diagnose", "Host.Post", "--json"], cd: tmp, env: env, stderr_to_stdout: true)
-    assert status == 2
+
+    stderr = Path.join(tmp, "stderr")
+    {out, status} = command("mix", ["scrypath.diagnose", "Host.Post", "--json"], tmp, env, stderr)
+
+    assert status == 2, out
     report = Jason.decode!(out)
     assert report["outcome"] == "problem"
     assert report["sources"]["queue"]["state"] == "unread"
     assert Enum.map(report["checks"], & &1["code"]) == ["inspect_failed", "inspect_queue"]
-    assert File.read!(Path.join(tmp, "reads")) != ""
+    assert File.read!(stderr) == ""
+
+    script = Path.join(tmp, "caller.exs")
+
+    File.write!(script, """
+    for path <- :code.get_path(), String.ends_with?(List.to_string(path), "/mix/ebin"), do: :code.del_path(path)
+    false = Code.ensure_loaded?(Mix)
+    :ok = Application.load(:scrypath)
+    Application.put_all_env(Config.Reader.read!("config/runtime.exs"))
+    {:ok, timestamp, 0} = DateTime.from_iso8601(#{inspect(report["observed_at"])})
+    {:problem, json} = Scrypath.diagnose(Host.Post, observed_at: timestamp)
+    IO.puts(json)
+    IO.puts("CALLER_CONTINUED")
+    false = Enum.any?(Application.started_applications(), fn {app, _, _} -> app in [:host, :oban] end)
+    """)
+
+    paths = Path.wildcard(Path.join(tmp, "build/lib/*/ebin"))
+    args = Enum.flat_map(paths, &["-pa", &1]) ++ [script]
+    {caller_out, caller_status} = command("elixir", args, tmp, env, stderr)
+    assert caller_status == 0, File.read!(stderr)
+    assert [caller_json, "CALLER_CONTINUED"] = String.split(String.trim(caller_out), "\n")
+    assert Jason.decode!(caller_json) == report
+    assert File.read!(stderr) == ""
+    assert length(String.split(File.read!(Path.join(tmp, "reads")), "\n", trim: true)) == 8
+  end
+
+  defp command(command, args, cd, env, stderr) do
+    System.cmd("sh", ["-c", "exec \"$@\" 2>\"$DIAG_STDERR\"", "--", command | args],
+      cd: cd,
+      env: [{"DIAG_STDERR", stderr} | env]
+    )
   end
 end

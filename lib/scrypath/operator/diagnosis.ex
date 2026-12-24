@@ -2,7 +2,23 @@ defmodule Scrypath.Operator.Diagnosis do
   @moduledoc false
 
   alias Scrypath.Oban.Inspect
+  alias Scrypath.Config
   alias Scrypath.Operator.Status
+
+  def collect_schema(schema, opts) do
+    if Keyword.keyword?(opts) do
+      {collector, runtime} =
+        Keyword.split(opts, [:meilisearch_tasks, :task_history_limit, :oban_jobs, :oban_inspector])
+
+      collect(schema, Config.resolve!(runtime), collector)
+    else
+      {:error, :invalid_invocation}
+    end
+  rescue
+    _ -> {:error, :invalid_invocation}
+  catch
+    _, _ -> {:error, :invalid_invocation}
+  end
 
   def collect(schema, config, opts) do
     with {:ok, mode, index} <- invocation(schema, config, opts) do
