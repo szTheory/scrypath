@@ -1,35 +1,39 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.50
-milestone_name: Adopter-ready
-status: Awaiting next milestone
-stopped_at: Milestone v1.50 archived with a Phase 199 verification override
-last_updated: "2026-12-24T15:59:04.065Z"
+milestone: v1.51
+milestone_name: Agent diagnosis
+current_phase: 203
+current_phase_name: Shared Adapters and Ops Parity
+status: planning
+stopped_at: Phase 202 complete, ready to plan Phase 203
+last_updated: "2026-12-24T22:35:11.966Z"
 last_activity: 2026-12-24
-last_activity_desc: Milestone v1.50 completed and archived
-state_head: 895b3550e2945cd4ead280b790fdd97a0868f204
+last_activity_desc: Phase 202 complete, transitioned to Phase 203
+state_head: e9bed3eb57a14497b887b7e17a8b0309c59ba287
 progress:
-  total_phases: 4
-  completed_phases: 4
-  total_plans: 10
-  completed_plans: 10
+  total_phases: 3
+  completed_phases: 1
+  total_plans: 2
+  completed_plans: 2
+  percent: 33
 ---
 
 # Project State
 
 ## Project Reference
 
-See [PROJECT](PROJECT.md), updated 2026-11-25.
+See [PROJECT](PROJECT.md), updated 2026-12-24.
 
 **Core value:** Make search indexing feel native to Ecto and ergonomic for Phoenix teams without hiding the operational realities of keeping search in sync.
-**Current focus:** awaiting the next milestone. The adopted next topic is v1.51 agent diagnosis.
+**Current focus:** v1.51 Agent diagnosis. One versioned read-only report for Mix and releases.
 
 ## Current Position
 
-Phase: Milestone v1.50 complete
-Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-12-24 — Milestone v1.50 completed and archived
+Phase: 203 — Shared Adapters and Ops Parity
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-24 — Phase 202 complete, transitioned to Phase 203
+
 
 ## Performance Metrics
 
@@ -62,6 +66,8 @@ Last activity: 2026-12-24 — Milestone v1.50 completed and archived
 ## Accumulated Context
 
 ### Decisions
+
+- Phase 202: the maintainer approved format 0.1, the four exit outcomes, closed investigation codes, a 32 KiB cap and 20 references per source. An observed problem takes priority over incomplete evidence. A success-only history cut is disclosed separately.
 
 Full decision log lives in PROJECT.md, [V1.46-PREP.md](research/brand-and-catalog/V1.46-PREP.md) and the [v1.47 prep notes](research/v1.47-prep/). Standing decisions:
 
@@ -160,9 +166,10 @@ The maintainer approved the Phase 199 override on 2026-12-24. The [audit](milest
 
 ## Session Continuity
 
-Stopped at: v1.50 archived. No active phase.
+Stopped at: Phase 202 complete, ready to plan Phase 203
 
 ## Operator Next Steps
 
-- Revoke the walker token. Its local file was removed.
-- Start the adopted next milestone with `$gsd-new-milestone` when ready. Carry forward the testing guide conflict and the review findings.
+- Both December 9 Claude Code tokens were revoked and their removal verified. The local walker file was already gone.
+- Finish delivery checks and merge Phase 202 before discussing Phase 203.
+- Carry forward the testing guide conflict, open promotion issue and review findings from the [v1.50 audit](milestones/v1.50-MILESTONE-AUDIT.md).

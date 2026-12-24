@@ -124,19 +124,21 @@ defmodule Scrypath.Operator.Status do
     end
   end
 
-  defp backend_history(config, operator_opts, index) do
+  @doc false
+  def backend_history(config, operator_opts, index, opts \\ []) do
     case Config.fetch_backend!(config) do
       Scrypath.Meilisearch ->
         config
         |> Keyword.merge(Keyword.take(operator_opts, [:meilisearch_tasks, :task_history_limit]))
-        |> then(&Tasks.read_history(index, &1))
+        |> then(&Tasks.read_history(index, &1, opts))
 
       backend ->
         {:error, {:unsupported_operator_backend, backend}}
     end
   end
 
-  defp summarize_backend(%{tasks: tasks, cut_windows: cut_windows}) do
+  @doc false
+  def summarize_backend(%{tasks: tasks, cut_windows: cut_windows}) do
     states = Enum.map(tasks, &State.from_backend_task/1)
 
     %{
@@ -158,7 +160,8 @@ defmodule Scrypath.Operator.Status do
 
   # Whether the queue was observed comes from the read itself: a read that found no jobs
   # is an observation, a queue that was not read is not.
-  defp summarize_queue(read) do
+  @doc false
+  def summarize_queue(read) do
     states = Enum.map(read.jobs, &State.from_queue_job/1)
 
     %{

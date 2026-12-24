@@ -53,19 +53,28 @@ defmodule Scrypath.Meilisearch.Tasks do
   @spec read_history(String.t(), keyword(), keyword()) :: {:ok, history()} | {:error, term()}
   def read_history(index_uid, config, opts \\ []) when is_binary(index_uid) do
     query = [index_uids: [index_uid], types: Keyword.get(opts, :types, @sync_types)]
-    limit = history_limit(config)
+    diagnosis? = Keyword.get(opts, :diagnosis, false)
+    limit = if diagnosis?, do: min(history_limit(config), 1_000), else: history_limit(config)
 
     @windows
     |> Enum.reduce_while({:ok, %{}, []}, fn {window, {statuses, states}}, {:ok, found, cut} ->
       window_query = query ++ [statuses: statuses]
 
-      case read_window(index_uid, window_query, config, limit, nil, []) do
+      case read_window(
+             index_uid,
+             window_query,
+             config,
+             limit,
+             nil,
+             [],
+             if(diagnosis?, do: states)
+           ) do
         {:ok, tasks, cut?} ->
           # A stand-in or proxy may ignore the status filter.
           own = for task <- tasks, task.state in states, into: %{}, do: {task.id, task}
           cut = if cut?, do: cut ++ [window], else: cut
 
-          {:cont, {:ok, Map.merge(found, own), cut}}
+          merge_window(found, own, cut, diagnosis?)
 
         {:error, _reason} = error ->
           {:halt, error}
@@ -91,22 +100,101 @@ defmodule Scrypath.Meilisearch.Tasks do
     end
   end
 
-  defp read_window(index_uid, query, config, limit, from, acc) do
+  defp merge_window(found, own, cut, diagnosis?) do
+    if diagnosis? and conflicting_terminal_states?(found, own) do
+      {:halt, {:error, :invalid_task_history_page}}
+    else
+      {:cont, {:ok, Map.merge(found, own), cut}}
+    end
+  end
+
+  # An unfinished task can finish during a scan. A terminal task cannot finish again.
+  defp conflicting_terminal_states?(found, incoming) do
+    Enum.any?(incoming, fn {id, _task} ->
+      case Map.get(found, id) do
+        %{state: state} -> state not in @queued_statuses
+        nil -> false
+      end
+    end)
+  end
+
+  defp read_window(index_uid, query, config, limit, from, acc, expected_states) do
     filters = maybe_put_from(query ++ [limit: limit - length(acc)], from)
 
     with {:ok, response} <- client(config).tasks(filters, config),
+         :ok <-
+           validate_page(response, index_uid, from, limit - length(acc), expected_states != nil),
          :ok <- ensure_visible(index_uid, response, from),
-         {:ok, page} <- normalize_task_page(response) do
+         {:ok, page} <- normalize_task_page(response),
+         :ok <- validate_window(page, response, acc, expected_states) do
       tasks = acc ++ page
       next = response_field(response, :next)
 
       cond do
         is_nil(next) -> {:ok, tasks, false}
         length(tasks) >= limit -> {:ok, tasks, true}
-        true -> read_window(index_uid, query, config, limit, next, tasks)
+        true -> read_window(index_uid, query, config, limit, next, tasks, expected_states)
       end
     end
   end
+
+  defp validate_window(_, _, _, nil), do: :ok
+
+  defp validate_window(page, response, acc, states) do
+    total = response_field(response, :total)
+    next = response_field(response, :next)
+
+    cond do
+      acc != [] and page == [] ->
+        {:error, :invalid_task_history_page}
+
+      is_nil(next) and is_integer(total) and total > length(acc) + length(page) ->
+        {:error, :invalid_task_history_page}
+
+      Enum.any?(page, &(&1.state not in states)) ->
+        {:error, :invalid_task_history_page}
+
+      true ->
+        :ok
+    end
+  end
+
+  defp validate_page(_response, _index, _from, _remaining, false), do: :ok
+
+  defp validate_page(response, index, from, remaining, true) when is_map(response) do
+    results = response_field(response, :results)
+    next = response_field(response, :next)
+    total = response_field(response, :total)
+
+    if is_list(results) and length(results) <= remaining and valid_total?(total) and
+         Enum.all?(results, &valid_target_task?(&1, index)) and valid_cursor?(next, from, results),
+       do: :ok,
+       else: {:error, :invalid_task_history_page}
+  end
+
+  defp validate_page(_, _, _, _, true), do: {:error, :invalid_task_history_page}
+
+  defp valid_total?(nil), do: true
+  defp valid_total?(total), do: is_integer(total) and total >= 0
+
+  defp valid_target_task?(task, index) when is_map(task) do
+    (task["indexUid"] || task[:indexUid]) == index and
+      match?({:ok, %{uid: uid}} when uid >= 0, TaskPayload.normalize(task, :poll))
+  end
+
+  defp valid_target_task?(_, _), do: false
+
+  defp valid_cursor?(nil, _, _), do: true
+
+  defp valid_cursor?(next, from, [_ | _] = results) when is_integer(next) and next >= 0 do
+    (is_nil(from) or next < from) and
+      Enum.all?(results, fn task ->
+        uid = task["uid"] || task[:uid] || task["taskUid"] || task[:taskUid]
+        is_integer(uid) and uid >= next
+      end)
+  end
+
+  defp valid_cursor?(_, _, _), do: false
 
   # A key that may not see this index still gets the number of matching tasks, with none of
   # them. Read as an empty history, that would report a clear index. Only the first page can

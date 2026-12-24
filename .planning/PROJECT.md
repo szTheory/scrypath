@@ -30,6 +30,16 @@ Shift verification left by default. Turn recurring user paths, seams, integratio
 
 **Discovery and onboarding direction (maintainer, 2026-11-20):** The README, website, HexDocs and guides must form one coherent journey for people meeting Scrypath for the first time, people starting to use it, and people returning to troubleshoot or dig deeper. Each surface has one job, content is owned once and linked rather than restated, link lists stay short, and onboarding the library is a product surface in its own right. The README is currently too long, especially "Choose a route"; the website is an old-identity starting point that should be refreshed goal-first (Impeccable for design, `ux-writing` for copy, brand voice, honest claims) with permanent upkeep guards. The first slice of it became the v1.48 milestone on 2026-11-21 (below); the rest stays direction, not approved scope. See `reference/DISCOVERY-AND-ONBOARDING-JOURNEY.md`, `seeds/SEED-004-website-refresh.md` and the README todo. Read it before changing any of those surfaces.
 
+## Current Milestone: v1.51 Agent diagnosis
+
+**Goal:** Give an on-call engineer or agent one read-only, versioned diagnosis of a schema’s search health from Mix or a deployed release.
+
+- Distinguish observed failures from missing or partial evidence and explain the next safe check.
+- Expose the same bounded report through a Mix task and a release-callable function.
+- Verify the report against fixture incidents, hostile input and a packaged release.
+
+The [adopted first slice](seeds/SEED-005-ai-operable-scrypath.md) authorizes this public command, function and JSON contract. The host controls credentials and schema access. Repairs, connected CLI authentication, MCP and per-schema sync configuration remain outside this milestone.
+
 ## Current State
 
 v1.50 **Adopter-ready** shipped in Scrypath 0.4.0 through 0.4.2. The documented search path, queue inspection, partial history, reindex and backfill fixes shipped before the testing guide and the published-package rerun. The [audit](milestones/v1.50-MILESTONE-AUDIT.md) records the Phase 199 verification override and the test stub conflict.
@@ -46,7 +56,7 @@ The [v1.46 audit](milestones/v1.46-MILESTONE-AUDIT.md) is `tech_debt` with no un
 
 ## Next Milestone Goals
 
-The adopted next milestone is v1.51 agent diagnosis (SEED-005, one read-only versioned diagnosis report), followed by v1.52 catalog breadth and v1.53 announcement readiness. See the [rolling roadmap](reference/ROLLING-ROADMAP.md).
+After v1.51, the adopted order is v1.52 catalog breadth and v1.53 announcement readiness. See the [rolling roadmap](reference/ROLLING-ROADMAP.md).
 
 ## Archived history
 
@@ -82,6 +92,8 @@ Phase 97 through 99 banned capability classes:
 - vector or hybrid retrieval
 - public backend broadening
 - new public runtime API categories
+
+The maintainer authorized the v1.51 diagnosis command, release-callable function and versioned report as a narrow exception on 2026-11-25 and confirmed it at kickoff.
 
 ## Recent Milestone Outcomes
 
@@ -215,7 +227,7 @@ Current planning files: **`.planning/{PROJECT,ROADMAP,STATE}.md`** (fresh `REQUI
 
 ## Release Train Posture
 
-- **Active milestone:** awaiting the next milestone. v1.50 is archived with a Phase 199 verification override.
+- **Active milestone:** v1.51 Agent diagnosis. v1.50 is archived with a Phase 199 verification override.
 - **Policy:** Keep `main` green on the lean required gates and prefer PR-first execution for serious milestone or feature-depth work.
 - **Current goals:** preserve the published adopter path and require explicit approval for each Hex release.
 - **Scope guard:** Autocomplete/suggestions, tenant-token helpers, public multi-backend support, vector/hybrid retrieval, new core APIs, new auth models, new product UI surfaces, and unrelated workflow expansion remain out of scope. The one recorded exception is the ScrypathOps component catalog (phoenix_storybook, a maintainer decision of 2026-10-25, ADR 0001): it is a dev and test review surface inside `scrypath_ops/`, never part of the Hex package or a production route, and it is not a new product UI surface.
@@ -495,7 +507,7 @@ clause and the Multi uniqueness exception).
 
 ### Active
 
-Requirements await the next milestone. See the [v1.50 archive](milestones/v1.50-REQUIREMENTS.md).
+The [v1.51 requirements](REQUIREMENTS.md) cover the read-only diagnosis report. See the [v1.50 archive](milestones/v1.50-REQUIREMENTS.md).
 
 ### Out of Scope
 
@@ -525,4 +537,4 @@ This document evolves at milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-24 after v1.50 closeout.*
+*Last updated: 2026-12-24 at v1.51 kickoff.*

@@ -62,12 +62,12 @@ defmodule Scrypath.Oban.Inspect do
     config = Keyword.merge(config, Keyword.take(opts, [:oban_jobs, :oban_inspector]))
 
     case Keyword.fetch!(config, :sync_mode) do
-      :oban -> read_queue(schema_module, config)
+      :oban -> read_queue(schema_module, config, Keyword.get(opts, :diagnosis, false))
       _other -> {:ok, not_observed(:sync_mode)}
     end
   end
 
-  defp read_queue(schema_module, config) do
+  defp read_queue(schema_module, config, diagnosis?) do
     inspector = Keyword.get(config, :oban_inspector)
     jobs = Keyword.get(config, :oban_jobs)
 
@@ -80,14 +80,14 @@ defmodule Scrypath.Oban.Inspect do
         {:ok, observed(jobs, [])}
 
       true ->
-        read_table(schema_module, config)
+        read_table(schema_module, config, diagnosis?)
     end
   end
 
-  defp read_table(schema_module, config) do
+  defp read_table(schema_module, config, diagnosis?) do
     with {:ok, conf} <- instance(config),
          :ok <- supported_engine(conf) do
-      read_states(conf, scoped_query(schema_module, config))
+      read_states(conf, scoped_query(schema_module, config), diagnosis?)
     else
       {:not_observed, reason} -> {:ok, not_observed(reason)}
     end
@@ -123,7 +123,7 @@ defmodule Scrypath.Oban.Inspect do
     )
   end
 
-  defp read_states(conf, query) do
+  defp read_states(conf, query, diagnosis?) do
     deadline = now_ms() + total_budget_ms()
 
     @states
@@ -139,7 +139,14 @@ defmodule Scrypath.Oban.Inspect do
     |> case do
       {:ok, jobs, cut} ->
         newest_first = jobs |> Map.values() |> Enum.sort_by(& &1.id, :desc)
-        {:ok, observed(Enum.map(newest_first, &safe_job/1), cut)}
+        result = observed(Enum.map(newest_first, &safe_job/1), cut)
+
+        result =
+          if diagnosis?,
+            do: Map.put(result, :success_cuts, Enum.filter(cut, &(&1 == :older_completed))),
+            else: result
+
+        {:ok, result}
 
       {:error, _reason} = error ->
         error

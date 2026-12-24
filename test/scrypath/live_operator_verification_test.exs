@@ -474,6 +474,122 @@ defmodule Scrypath.LiveOperatorVerificationTest do
       %{history_prefix: prefix, history_index: index}
     end
 
+    @tag :diagnosis_visibility
+    test "scoped diagnosis agrees with master history and never clears hidden or denied reads", %{
+      history_prefix: prefix,
+      history_index: index
+    } do
+      MeilisearchIntegration.require_keyed_server!()
+      alias Scrypath.Operator.Diagnosis
+
+      %{uid: scoped_uid, key: scoped} =
+        MeilisearchIntegration.create_scoped_key!(["tasks.get"], [index])
+
+      %{uid: wrong_uid, key: wrong} =
+        MeilisearchIntegration.create_scoped_key!(["tasks.get"], ["#{prefix}-elsewhere*"])
+
+      %{uid: denied_uid, key: denied} =
+        MeilisearchIntegration.create_scoped_key!(["indexes.get"], [index])
+
+      on_exit(fn ->
+        Enum.each([scoped_uid, wrong_uid, denied_uid], &MeilisearchIntegration.delete_key!/1)
+      end)
+
+      options = sync_options(prefix)
+
+      assert {:ok, empty} =
+               Diagnosis.collect(
+                 QueryablePost,
+                 Keyword.put(options, :meilisearch_api_key, scoped),
+                 []
+               )
+
+      assert {:incomplete, nil} = Diagnosis.verdict(empty)
+      assert {:ok, master_empty} = Diagnosis.collect(QueryablePost, options, [])
+      assert master_empty.backend.inputs == empty.backend.inputs
+
+      creation =
+        MeilisearchIntegration.submit_task!("/indexes", %{"uid" => index, "primaryKey" => "id"})
+
+      assert %{"status" => "succeeded"} = MeilisearchIntegration.await_finished_task!(creation)
+
+      success_uid =
+        MeilisearchIntegration.submit_task!("/indexes/#{index}/documents", [%{"id" => 99}])
+
+      assert %{"status" => "succeeded"} = MeilisearchIntegration.await_finished_task!(success_uid)
+
+      assert {:ok, success} =
+               Diagnosis.collect(
+                 QueryablePost,
+                 Keyword.put(options, :meilisearch_api_key, scoped),
+                 []
+               )
+
+      assert {:ok, master_success} = Diagnosis.collect(QueryablePost, options, [])
+
+      assert Enum.map(success.backend.inputs, & &1.id) ==
+               Enum.map(master_success.backend.inputs, & &1.id)
+
+      assert {:clear, nil} = Diagnosis.verdict(success)
+
+      failed_uid =
+        MeilisearchIntegration.submit_task!("/indexes/#{index}/documents", [
+          %{"id" => "not a valid id!"}
+        ])
+
+      assert %{"status" => "failed"} = MeilisearchIntegration.await_finished_task!(failed_uid)
+
+      for id <- 1..2 do
+        uid = MeilisearchIntegration.submit_task!("/indexes/#{index}/documents", [%{"id" => id}])
+        assert %{"status" => "succeeded"} = MeilisearchIntegration.await_finished_task!(uid)
+      end
+
+      {{:ok, master}, events} =
+        observe_meilisearch_requests(fn ->
+          Diagnosis.collect(QueryablePost, options, task_history_limit: 1)
+        end)
+
+      assert Enum.all?(
+               events,
+               &(&1.method == :get and &1.path == "/tasks" and request_filters_index?(&1, index))
+             )
+
+      assert length(events) == 4
+
+      assert {:ok, target} =
+               Diagnosis.collect(
+                 QueryablePost,
+                 Keyword.put(options, :meilisearch_api_key, scoped),
+                 task_history_limit: 1
+               )
+
+      assert Enum.map(target.backend.inputs, & &1.id) == Enum.map(master.backend.inputs, & &1.id)
+      assert target.backend.cuts == master.backend.cuts
+      assert target.backend.success_cuts == master.backend.success_cuts
+      assert target.backend.success_cuts == [:succeeded]
+      assert [%{id: ^failed_uid}] = target.backend.summary.failed
+      assert {:problem, :failed} = Diagnosis.verdict(target)
+
+      assert {:ok, hidden} =
+               Diagnosis.collect(
+                 QueryablePost,
+                 Keyword.put(options, :meilisearch_api_key, wrong),
+                 []
+               )
+
+      refute Diagnosis.verdict(hidden) == {:clear, nil}
+
+      assert {:ok, rejected} =
+               Diagnosis.collect(
+                 QueryablePost,
+                 Keyword.put(options, :meilisearch_api_key, denied),
+                 []
+               )
+
+      assert rejected.backend.state == :error
+      assert {:incomplete, nil} = Diagnosis.verdict(rejected)
+    end
+
     @tag timeout: 180_000
     test "status, failed work and reconcile return one older failure above 1,200 additions", %{
       history_prefix: prefix,
