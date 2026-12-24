@@ -33,11 +33,48 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
     end
   end
 
+  defmodule CutClient do
+    def tasks(filters, _config) do
+      wanted = Application.fetch_env!(:scrypath_ops, :parity_cut_status)
+
+      if wanted in String.split(filters[:statuses], ",") do
+        results =
+          for uid <- 2..1001,
+              do: %{
+                "uid" => uid,
+                "status" => wanted,
+                "type" => "documentAdditionOrUpdate",
+                "indexUid" => hd(filters[:index_uids])
+              }
+
+        {:ok, %{results: results, next: 1, total: 1001}}
+      else
+        {:ok, %{results: []}}
+      end
+    end
+  end
+
   setup do
     previous = ControlRoomStubs.put_env()
     on_exit(fn -> ControlRoomStubs.restore_env(previous) end)
 
     :ok
+  end
+
+  @tag :diagnosis_parity
+  test "both screens disclose a success-only history cut while keeping Clear", %{conn: conn} do
+    ControlRoomStubs.put_healthy_posture!()
+    Application.put_env(:scrypath_ops, :schema_allowlist, [OpsPostA])
+    Application.put_env(:scrypath_ops, :meilisearch_client, CutClient)
+    Application.put_env(:scrypath_ops, :parity_cut_status, "succeeded")
+    on_exit(fn -> Application.delete_env(:scrypath_ops, :parity_cut_status) end)
+
+    {:ok, room, room_html} = live(conn, ~p"/ops")
+    {:ok, health, health_html} = live(conn, ~p"/ops/health")
+    assert has_element?(room, "[data-testid='control-room-verdict'] [data-sync-status='clear']")
+    assert has_element?(health, "[data-testid='posture-row'] [data-sync-status='clear']")
+    assert room_html =~ "Meilisearch success history is partial."
+    assert health_html =~ "Meilisearch success history is partial."
   end
 
   @tag :diagnosis_parity
