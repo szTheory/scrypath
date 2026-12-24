@@ -2,14 +2,12 @@
 gsd_state_version: "1.0"
 milestone: v1.50
 milestone_name: Adopter-ready
-current_phase: 201
-current_phase_name: Testing guide
-status: awaiting milestone-end review
-stopped_at: "Paused at milestone-end review: awaiting the maintainer's look, then audit/complete/cleanup"
-last_updated: "2026-12-24T15:16:56.724Z"
-last_activity: 2026-12-23
-last_activity_desc: Shell quick controls moved into navigation; milestone-end review waiting on the maintainer
-state_head: 2bdb6b5900a7e7fb2ace7df139043a7135d5c323
+status: Awaiting next milestone
+stopped_at: Milestone v1.50 archived with a Phase 199 verification override
+last_updated: "2026-12-24T15:59:04.065Z"
+last_activity: 2026-12-24
+last_activity_desc: Milestone v1.50 completed and archived
+state_head: 895b3550e2945cd4ead280b790fdd97a0868f204
 progress:
   total_phases: 4
   completed_phases: 4
@@ -24,23 +22,21 @@ progress:
 See [PROJECT](PROJECT.md), updated 2026-11-25.
 
 **Core value:** Make search indexing feel native to Ecto and ergonomic for Phoenix teams without hiding the operational realities of keeping search in sync.
-**Current focus:** v1.50 Adopter-ready; Phase 199 is complete and released as 0.4.0. Phase 199.1 (correct the promotion advice, fix the backfill command) is next, for release 0.4.1 on the maintainer's yes; Phase 200 waits for it.
+**Current focus:** awaiting the next milestone. The adopted next topic is v1.51 agent diagnosis.
 
 ## Current Position
 
-Phase: 201 — Testing guide
-Plan: 201-02 executed (both plans of the phase done); phase verified passed
-Status: awaiting milestone-end review
-Last activity: 2026-12-23 — the shell's quick controls moved into navigation (PR #238); the milestone-end review waits on the maintainer
-
-Progress: [██████████] 100%
+Phase: Milestone v1.50 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-24 — Milestone v1.50 completed and archived
 
 ## Performance Metrics
 
 **v1.46 plans:** 16 across Phases 186 (3), 187 (11) and 188 (2).
 **v1.47 plans:** 8 done (188.1: 1, 189: 3, 190: 2, 191: 2).
 **v1.48 plans:** 6 done (192: 4, 193: 2).
-**v1.50 plans:** about 8 expected (199: 5, 200: 1, 201: about 2); the maintainer accepted passing the re-ask line of 7 on 2026-11-30 (D-53).
+**v1.50 plans:** 10 completed across four phases. The maintainer accepted passing the re-ask line in D-53.
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -69,11 +65,11 @@ Progress: [██████████] 100%
 
 Full decision log lives in PROJECT.md, [V1.46-PREP.md](research/brand-and-catalog/V1.46-PREP.md) and the [v1.47 prep notes](research/v1.47-prep/). Standing decisions:
 
-- v1.50 Phase 199 discuss (2026-11-30, [199-CONTEXT.md](phases/199-documented-path-works/199-CONTEXT.md)): the maintainer approved new operator result fields and errors (the plain failed-work list always errors when the Oban queue was not read), public `Scrypath.apply_settings/2`, deleting a leftover prepared index only when no newer than live, and the added fixes PATH-07 (primary key) and PATH-08 (reindex). Release point 1 is expected to be 0.4.0. Open and not fixed in 199: promoting during a running reindex puts old data live.
+- v1.50 Phase 199 discuss (2026-11-30, [199-CONTEXT.md](milestones/v1.50-phases/199-documented-path-works/199-CONTEXT.md)): the maintainer approved new operator result fields and errors (the plain failed-work list always errors when the Oban queue was not read), public `Scrypath.apply_settings/2`, deleting a leftover prepared index only when no newer than live, and the added fixes PATH-07 (primary key) and PATH-08 (reindex). Release point 1 is expected to be 0.4.0. Open and not fixed in 199: promoting during a running reindex puts old data live.
 - v1.50 Adopter-ready roadmap (2026-11-25, from the adopted [v1.50 synthesis](research/v1.50-prep/SYNTHESIS.md)): 199 Documented path works (PATH-01 to PATH-06; reproduce first), 200 Fresh-consumer walk (WALK-01, WALK-02), 201 Testing guide (TEST-01 to TEST-03, REL-01); cut line after 201. FLOW-01 to FLOW-04 are mapped to 199 and stand for every phase. REL-01 is one requirement met at two release points, each only on the maintainer's explicit yes: release point 1 after Phase 199 (the walk must use a published Hex package and its HexDocs, so a git or path dependency does not count; if 199 ships nothing the walk uses 0.3.21; a declined release holds Phase 200), and release point 2 inside Phase 201 before the failed walk tasks are rerun. No phase carries a UI hint: no ScrypathOps screen change is planned; a `scrypath_ops/` change still runs `mix verify.ops_ui`.
 - v1.48 Discovery and onboarding (opened 2026-11-21 as recommended; [v1.48 prep notes](research/v1.48-prep/), D is the tie-breaker): 192 docs truth and README, 193 HexDocs regroup plus guards, an entry-point checkpoint (record GitHub traffic referrers and hex.pm downloads; decides 194), optional 194 website content. Cut line after 193. The catalog is v1.49 (renumbered at its opening); the earlier "catalog is v1.48, Phases 192-196" wording in v1.47 notes is superseded. Hex 0.3.20 after Phase 192 needs the maintainer's explicit yes.
-- v1.49 Phase 195 (2026-11-21): storybook mounted dev/test-only and merged (PRs #171, #172). The cold `ops-ui` trigger tripped (620 s on the first main run against the 548 s line) and the maintainer chose to continue; see [GO-NO-GO.md](milestones/v1.49-milestones/v1.49-phases/195-mount-and-prove/GO-NO-GO.md). The plan's measure-then-merge order could not see the main-run cold number, so future gates should measure on the main-run cold sample after merge.
-- v1.49 Phase 196 (2026-11-22): `fixtures/scrypath_fixtures` merged (PRs #174, #175, plus review fixes): three adopters, 11 scenarios, 31 recorded Meilisearch v1.15.2 payloads, a DB-free check task with 31 invariants. Hosted cost was in the noise (warm minus control -3 s; first cold main run 469 s). Findings F3 and F4 are with the maintainer ([196-FINDINGS.md](milestones/v1.49-milestones/v1.49-phases/196-fixtures-and-three-adopters/196-FINDINGS.md)). Phase 197 planning starts with the fixtures fold evaluation (still no second consumer; the measured cost does not argue for folding).
+- v1.49 Phase 195 (2026-11-21): storybook mounted dev/test-only and merged (PRs #171, #172). The cold `ops-ui` trigger tripped (620 s on the first main run against the 548 s line) and the maintainer chose to continue; see [GO-NO-GO.md](milestones/v1.49-phases/195-mount-and-prove/GO-NO-GO.md). The plan's measure-then-merge order could not see the main-run cold number, so future gates should measure on the main-run cold sample after merge.
+- v1.49 Phase 196 (2026-11-22): `fixtures/scrypath_fixtures` merged (PRs #174, #175, plus review fixes): three adopters, 11 scenarios, 31 recorded Meilisearch v1.15.2 payloads, a DB-free check task with 31 invariants. Hosted cost was in the noise (warm minus control -3 s; first cold main run 469 s). Findings F3 and F4 are with the maintainer ([196-FINDINGS.md](milestones/v1.49-phases/196-fixtures-and-three-adopters/196-FINDINGS.md)). Phase 197 planning starts with the fixtures fold evaluation (still no second consumer; the measured cost does not argue for folding).
 - v1.47 was the small "Brand completion" milestone: 189 website, 190 wording, 191 cleanup (done).
 - GATE-02 is mapped to Phase 189 and stays a standing rule for every phase. Gate budget: 8 of 12 used at the start of v1.47; Phase 189's static contract takes row 9. `build-and-check` stays non-required (decided in the gap pass; re-open trigger in SITE-05).
 - Phase 189 merges only after `build-and-check` is green on the exact PR head (checked with `gh api`), because merging deploys the site and that job is not a required check.
@@ -116,7 +112,7 @@ Full decision log lives in PROJECT.md, [V1.46-PREP.md](research/brand-and-catalo
 - [Phase 199]: 199-04: reconcile decides cutover by index age and never recommends a reindex; ScrypathOps blocks promoting an index not newer than live and promotion while the Oban queue is unread
 - [Phase 199]: 199-04: finding N6 (not fixed, needs a scope yes, best decided before release point 1): a key limited to specific indexes cannot read a swap task, so reindex with cutover reports an error although the swap ran; guides say to use a key whose index list is *
 - [Phase 199]: 199-05: the maintainer said publish on 2026-12-01; 0.4.0 is on Hex and passed release verification and the keyed Hex smoke (release point 1 met). Starting the retained preview is unanswered, and no finding got a scope yes (N15 open)
-- [Phase 199]: 199-05: FLOW-01 to FLOW-04 stay unchecked in REQUIREMENTS.md as standing rules for every phase; the FLOW-04 milestone-end review comes after Phase 201
+- [Phase 199]: 199-05: FLOW-01 to FLOW-04 stayed unchecked until the milestone audit as standing rules for every phase; the FLOW-04 milestone-end review comes after Phase 201
 - [Phase 199]: 199-05: hexdocs.pm now redirects, so check HexDocs pages with curl -L; the HexDocs step of verify.release_publish cannot fail (finding N25, not fixed)
 - [Phase 199]: 199-05: the mounted lane is marginal against its 900 s budget; recommended 1200 s for that job in the next CI change (CI ledger finding 37), not applied
 - [Milestone-end review]: A Search health row says one status word and draws one progress line through Queue, Meilisearch and Last succeeded; counts are plain text on the steps that hold waiting updates and a step with nothing waiting has none. `ops_slash_bar` is the marker primitive (filled or hollow, never a status shape). The per-source groups and the row's sync-mode label are gone; the Help sync section and `DESIGN-TOKENS.md` explain the line
@@ -136,7 +132,7 @@ None blocking. Standing conditions (not blockers):
 - The retained UI preview (`.planning/UI-PREVIEW.json`) records pre-squash commits; refresh to current main before the first phase that needs rendered ops evidence (expected v1.48). v1.47's checks do not need it.
 - Housekeeping before v1.48 (2026-11-21): #157 fixed the axe `label-content-name-mismatch` markup (command hint and timestamp copy buttons now take their accessible name from visible text), the vacuous `operator.spec.ts` regex and two unqualified doc lines; #158 fixed the README HexDocs self-links. Dependabot #129 (axe 4.14.0, verified green locally on a merge with #157), #150 and #151 merge one at a time on green.
 - Unrelated dirty `.planning/config.json` and `.planning/state.json` edits stay out of owned commits.
-- v1.50 release points: the run stops after Phase 199 and inside Phase 201 for the maintainer's explicit yes to a Hex release; Phase 200 does not start until release point 1 is published and verified (or Phase 199 shipped nothing). Release point 1 was met on 2026-12-01: 0.4.0 is published and verified.
+- v1.50 release plan at opening: the run stops after Phase 199 and inside Phase 201 for the maintainer's explicit yes to a Hex release; Phase 200 does not start until release point 1 is published and verified (or Phase 199 shipped nothing). Release point 1 was met on 2026-12-01: 0.4.0 is published and verified.
 - `ecommerce-mounted (required)` is marginal against its 900 s budget and failed `main` once on 2026-12-01 with a passing browser proof ([CI ledger](reference/CI-EFFICIENCY.md) findings 34 and 37).
 
 ### Roadmap Evolution
@@ -160,17 +156,13 @@ Three phase-freshness overrides (182–184) were explicitly authorized for the v
 
 Four v1.49 verification overrides were chosen by the maintainer on 2026-11-25 (195 to 197 freshness, 198 not run); no audit suppression markers or report statuses were rewritten.
 
+The maintainer approved the Phase 199 override on 2026-12-24. The [audit](milestones/v1.50-MILESTONE-AUDIT.md) records nine negative checks lacking OpenGSD enforcement evidence. The report retains its human review verdict.
+
 ## Session Continuity
 
-Last session: 2026-12-24T15:16:56.500Z
-Stopped at: Paused at milestone-end review: awaiting the maintainer's look, then audit/complete/cleanup
-
-Acting next: the maintainer looks at the preview (http://127.0.0.1:4002, rebuilt from merged main) and storybook (http://127.0.0.1:4013/storybook/welcome) per .planning/research/201-milestone-end-review.md, revokes the walker token, and says whether to cut a quick 0.4.3 docs release for the config/test.exs versus config/runtime.exs stub friction (N-1) or fold it into the next milestone. Then: milestone audit, complete, cleanup. Open scope items: N15, N31, N32.
-
-Resume file: None
-
-Work location: main checkout, branch docs/milestone-end-review-progress-line (these records go to main through the planning-only pull request); no new worktrees
+Stopped at: v1.50 archived. No active phase.
 
 ## Operator Next Steps
 
-- Look at the retained preview and storybook for the milestone-end review, then say whether 0.4.3 goes out or folds into the next milestone
+- Revoke the walker token. Its local file was removed.
+- Start the adopted next milestone with `$gsd-new-milestone` when ready. Carry forward the testing guide conflict and the review findings.

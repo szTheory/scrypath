@@ -1,12 +1,12 @@
 ---
 phase: 199-documented-path-works
-verified: 2026-12-01T20:40:00Z
-status: passed
+verified: 2026-12-24T15:54:49Z
+status: human_needed
 score: 43/43 must-haves verified
 covered_files: [".planning/phases/199-documented-path-works/199-01-PLAN.md", ".planning/phases/199-documented-path-works/199-01-SUMMARY.md", ".planning/phases/199-documented-path-works/199-02-PLAN.md", ".planning/phases/199-documented-path-works/199-02-SUMMARY.md", ".planning/phases/199-documented-path-works/199-03-PLAN.md", ".planning/phases/199-documented-path-works/199-03-SUMMARY.md", ".planning/phases/199-documented-path-works/199-04-PLAN.md", ".planning/phases/199-documented-path-works/199-04-SUMMARY.md", ".planning/phases/199-documented-path-works/199-05-PLAN.md", ".planning/phases/199-documented-path-works/199-05-SUMMARY.md", "CHANGELOG.md", "README.md", "dev/mix/tasks/verify.meilisearch_smoke.ex", "dev/mix/tasks/verify.postgres.ex", "fixtures/scrypath_fixtures/lib/scrypath_fixtures/applied_settings.ex", "fixtures/scrypath_fixtures/lib/scrypath_fixtures/fake_meilisearch_client.ex", "fixtures/scrypath_fixtures/lib/scrypath_fixtures/logistify.ex", "fixtures/scrypath_fixtures/lib/scrypath_fixtures/scenarios.ex", "guides/drift-recovery.md", "guides/getting-started.md", "guides/golden-path.md", "guides/multitenancy.md", "guides/operator-mix-tasks.md", "guides/outside-adopter-intake.md", "guides/phoenix-contexts.md", "guides/phoenix-walkthrough.md", "guides/relevance-tuning.md", "guides/support-and-compatibility.md", "guides/sync-modes-and-visibility.md", "lib/mix/tasks/scrypath.failed.ex", "lib/mix/tasks/scrypath.reconcile.ex", "lib/mix/tasks/scrypath.retry.ex", "lib/mix/tasks/scrypath.settings.diff.ex", "lib/mix/tasks/scrypath.status.ex", "lib/scrypath.ex", "lib/scrypath/cli/operator_task.ex", "lib/scrypath/config.ex", "lib/scrypath/meilisearch.ex", "lib/scrypath/meilisearch/client.ex", "lib/scrypath/meilisearch/index_management.ex", "lib/scrypath/meilisearch/settings.ex", "lib/scrypath/meilisearch/tasks.ex", "lib/scrypath/oban/inspect.ex", "lib/scrypath/operator.ex", "lib/scrypath/operator/failed_sync_work_inspection.ex", "lib/scrypath/operator/failed_work.ex", "lib/scrypath/operator/failed_work/retrieval.ex", "lib/scrypath/operator/index_contract_drift.ex", "lib/scrypath/operator/reconcile.ex", "lib/scrypath/operator/status.ex", "lib/scrypath/options.ex", "lib/scrypath/reindex.ex", "scrypath_ops/lib/scrypath_ops/posture.ex", "scrypath_ops/lib/scrypath_ops/promotion_eligibility.ex", "scrypath_ops/lib/scrypath_ops_web/components/failed_sync.ex", "scrypath_ops/lib/scrypath_ops_web/components/search_health.ex", "scrypath_ops/lib/scrypath_ops_web/live/control_room_live.ex", "scrypath_ops/lib/scrypath_ops_web/live/failed_sync_live.ex", "scrypath_ops/lib/scrypath_ops_web/live/help_live.ex", "scrypath_ops/lib/scrypath_ops_web/live/sync_drift_live.ex", "test/release/guide_harness_contract_test.exs", "test/release/guide_path_contract_test.exs", "test/scrypath/guide_path_live_test.exs", "test/scrypath/live_operator_verification_test.exs", "test/scrypath/oban/inspect_postgres_test.exs", "test/scrypath/oban/inspect_test.exs", "test/scrypath/reindex_live_test.exs"]
-covered_digest: "v4:sha256:fefaaa19f49ce9280907155ecb03042cd2471778f7c51fc01280dce9a7fef856"
-verified_at_commit: 2e62c59197e4a811a385cddafd61047cece2a5b6
-reverified: 2026-12-09
+covered_digest: "v4:sha256:2de4922b15088e4e79842077b800e8fa44ef787b12e24103e9c3ea3430034c4c"
+verified_at_commit: 895b3550e2945cd4ead280b790fdd97a0868f204
+reverified: 2026-12-24
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -16,10 +16,61 @@ re_verification:
     - "199-05 preview route on merged main (ui:preflight then ui:review ran at 88f9e4c1)"
   gaps_remaining: []
   regressions: []
-human_verification: []
+human_verification:
+  - test: "Review the guide harness prohibition (PATH-02)."
+    expected: "No guide code injection beyond the closed harness list."
+    why_human: "Test-tier prohibition lacks wired enforcement evidence in its declaration."
+  - test: "Review the undeclared sortable setting prohibition (PATH-03)."
+    expected: "No sortableAttributes key when none is declared or explicitly set."
+    why_human: "Test-tier prohibition lacks wired enforcement evidence in its declaration."
+  - test: "Review the unread Oban queue prohibition (PATH-04)."
+    expected: "An unread queue is not reported as an observed empty queue or plain failed list."
+    why_human: "Test-tier prohibition lacks wired enforcement evidence in its declaration."
+  - test: "Review queue result and error privacy (PATH-04)."
+    expected: "Results and errors omit the prohibited URL, snapshot, stack and exception details."
+    why_human: "Test-tier prohibition lacks wired enforcement evidence in its declaration."
+  - test: "Review the truncated task history prohibition (PATH-05)."
+    expected: "An empty list from a cut window is named in truncated_lists."
+    why_human: "Test-tier prohibition lacks wired enforcement evidence in its declaration."
+  - test: "Review the scoped-key hidden history prohibition (PATH-05)."
+    expected: "Hidden history is not reported as empty and clear."
+    why_human: "Test-tier prohibition lacks wired enforcement evidence in its declaration."
+  - test: "Review the reindex deletion prohibition (PATH-08)."
+    expected: "Only the permitted older default leftover can be deleted, and none when live was absent."
+    why_human: "Test-tier prohibition lacks wired enforcement evidence in its declaration."
+  - test: "Review the prepared-index promotion prohibition (PATH-06)."
+    expected: "The operator screen does not offer promotion of a prepared index that is not newer."
+    why_human: "Test-tier prohibition lacks wired enforcement evidence in its declaration."
+  - test: "Review the recorded release authorization (FLOW-01)."
+    expected: "The maintainer explicitly approved the release before publication."
+    why_human: "Test-tier prohibition lacks wired enforcement evidence; the previous report cites an attestation."
 ---
 
 # Phase 199: Documented path works - Verification Report
+
+## Refresh 2026-12-24
+
+**Current status: human_needed.** The historical report below is retained as evidence of the original verification, not as the current verdict. The nine test-tier prohibitions listed in frontmatter are marked unresolved in the plans and do not carry wired enforcement evidence. Under the current fail-closed prohibition rule they are flagged `unverified-prohibition — human review recommended`; historical test results and the release attestation do not silently make the declarations green. The 43/43 score below is the historical observable-truth score, not a resolution of these nine prohibitions.
+
+Since the 2026-12-09 verification, the covered changes are the changelog; six guides; documentation in `lib/scrypath.ex`; and the posture, failed-sync, search-health and help screen files. The indexing, task history, queue inspection, reindex and reconcile implementation files in the covered set are unchanged. The guide changes add result, ordering and configuration explanations; the screen changes replace the health signal groups with a progress line and retain explicit unread-queue handling. The previous live and release evidence remains historical; no live service was run for this refresh.
+
+Focused checks were attempted for the guide search fence (`test/release/guide_path_contract_test.exs:43`), unread queue display (`scrypath_ops/test/scrypath_ops_web/live/posture_live_test.exs:428`), and partial failed-work display (`scrypath_ops/test/scrypath_ops_web/live/failed_sync_live_test.exs:109`). The first invocation could not choose an Elixir version; with an installed Elixir and OTP selected, cold dependency compilation exceeded the ten-second spot-check limit, so all three were stopped without a test result. They are not reported as passing. Existing screen tests assert the unread and partial cases, but this refresh did not execute them. No live verification was attempted.
+
+### Additional evidence from the closeout
+
+A clean build using Elixir 1.19.0 and OTP 28.5 passed 284 focused tests. The initial shared build failed to load Ecto. The isolated run covered the following negative cases.
+
+- PATH-02: `test/release/guide_harness_contract_test.exs` checks the closed list and rejects injected keys, options, calls and changesets.
+- PATH-03: `test/scrypath/meilisearch/settings_test.exs` checks omission of the undeclared sortable key.
+- PATH-04: `test/scrypath/oban/inspect_test.exs` checks absent instances, failed reads and safe args, including redaction of passwords, snapshots, stack frames and exception details.
+- PATH-05: `test/scrypath/operator/status_test.exs` checks cut pending and failed lists. `test/scrypath/meilisearch/tasks_test.exs` rejects hidden history on the first and later pages.
+- PATH-08: `test/scrypath/reindex_test.exs` checks newer, unreadable, custom and missing-live cases.
+- PATH-06: the earlier Ops evidence covers `scrypath_ops/test/scrypath_ops/promotion_eligibility_test.exs` and the disabled promotion control in `sync_drift_live_test.exs`.
+- FLOW-01: the maintainer's reply is recorded in `199-RELEASE.md` before the merge. The approval is a human attestation.
+
+The plans lack OpenGSD check descriptors and independently executed failure fixtures. These results supplement the report without changing the gate verdict.
+
+The current verdict flags the nine plan prohibitions, not a demonstrated regression. The unchanged original historical findings and limitations follow.
 
 **Phase Goal:** An adopter who follows the golden path, `getting-started.md` or `phoenix-walkthrough.md` against a keyed Meilisearch gets a working filtered and sorted search, and Scrypath's status, failed-work and reconcile calls tell the truth about the Oban queue and about long task histories.
 **Verified:** 2026-12-01T19:33:00Z

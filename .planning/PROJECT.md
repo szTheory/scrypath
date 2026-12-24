@@ -30,20 +30,9 @@ Shift verification left by default. Turn recurring user paths, seams, integratio
 
 **Discovery and onboarding direction (maintainer, 2026-11-20):** The README, website, HexDocs and guides must form one coherent journey for people meeting Scrypath for the first time, people starting to use it, and people returning to troubleshoot or dig deeper. Each surface has one job, content is owned once and linked rather than restated, link lists stay short, and onboarding the library is a product surface in its own right. The README is currently too long, especially "Choose a route"; the website is an old-identity starting point that should be refreshed goal-first (Impeccable for design, `ux-writing` for copy, brand voice, honest claims) with permanent upkeep guards. The first slice of it became the v1.48 milestone on 2026-11-21 (below); the rest stays direction, not approved scope. See `reference/DISCOVERY-AND-ONBOARDING-JOURNEY.md`, `seeds/SEED-004-website-refresh.md` and the README todo. Read it before changing any of those surfaces.
 
-## Current Milestone: v1.50 Adopter-ready
-
-**Goal:** A new adopter can follow the published docs against a secured Meilisearch and get working search, honest status and a way to test it.
-
-**Target features:**
-- The documented path works: reproduce, then fix the golden path's filtered and sorted search, `sortable:` settings, unread Oban queues and task history past 1,000 (Phase 199). Approved additions on 2026-11-30: a public `Scrypath.apply_settings/2`, new operator result fields and errors, always sending the primary key, and a managed reindex that works on a fresh install and a second time (it may delete an older leftover prepared index). Release point 1 is therefore expected to be 0.4.0.
-- A blind fresh-consumer walk from the published package and HexDocs, recorded as maintainer-side friction evidence (Phase 200).
-- A "Testing your app" guide with no new public API, plus the walk's documentation fixes; cut line (Phase 201).
-
-**Decision source:** the maintainer's "yes to all follow ur recs" on 2026-11-25 to [research/v1.50-prep/SYNTHESIS.md](research/v1.50-prep/SYNTHESIS.md): root `lib/` fixes are in scope; Hex 0.3.21 (the Meilisearch authentication fix) was released first; the AI-agent diagnosis slice (SEED-005) is v1.51 and catalog breadth moves to v1.52. About 5 to 6 plans; stop and re-ask beyond 7.
-
 ## Current State
 
-v1.50 Phase 199 **Documented path works** is merged to `main` and **not yet released**. New on `main`: `Scrypath.apply_settings/2` (creates the live index if needed, applies the schema's settings and waits), and declared `sortable:` attributes are sent. Every document write names the schema's `document_id` as primary key, so an index keyed on another field rejects writes. A first managed reindex creates the live index; a later one removes an older leftover prepared index through a short-lived claim index. Reconcile compares index creation times, never recommends a reindex, and ScrypathOps does not promote a prepared index that is not newer than live, nor promote while the Oban queue was not read. The exception is an Oban engine other than Basic and Lite: promotion stays available there, and the screen says the queue was not checked. `:oban` status and failed work read `oban_jobs` or say the queue was not observed, and the plain failed list errors then. Long task histories are read per status and flagged partial instead of failing. Not proven: a published package, Meilisearch other than 1.15, Oban engines other than Basic and Lite, how the changed screens read to a person, and promotion during a running reindex (a known open hazard: it puts old data live). A key limited to specific indexes cannot read an index swap task, so reindex with cutover and promotion need a key whose index list is `*` ([findings](phases/199-documented-path-works/199-FINDINGS.md)).
+v1.50 **Adopter-ready** shipped in Scrypath 0.4.0 through 0.4.2. The documented search path, queue inspection, partial history, reindex and backfill fixes shipped before the testing guide and the published-package rerun. The [audit](milestones/v1.50-MILESTONE-AUDIT.md) records the Phase 199 verification override and the test stub conflict.
 
 v1.49 **Catalog foundation** is on `main` and archived: Phases 195 to 197, 13 plans, 20 of 23 requirements (Phase 198 and its three scale requirements were cut by the maintainer). ScrypathOps has a dev-and-test-only phoenix_storybook, three fictional adopters in `fixtures/scrypath_fixtures`, and one job (unhealthy verdict to verified retry) covered by a mounted journey and stories that render the same components as the pages. The maintainer reviewed it and the storybook-review changes are merged: tiers named Primitives, Patterns, Areas, Screens and Flows, and code shown only for primitives. The [audit](milestones/v1.49-MILESTONE-AUDIT.md) is `tech_debt`; it records unpatched dependency advisories. Not proven: how the screens read to anyone but the maintainer, and viewport coverage of that review. No Hex release.
 
@@ -57,7 +46,7 @@ The [v1.46 audit](milestones/v1.46-MILESTONE-AUDIT.md) is `tech_debt` with no un
 
 ## Next Milestone Goals
 
-v1.50 Adopter-ready is the active milestone (above). Then v1.51 agent diagnosis (SEED-005: one read-only, versioned diagnosis report first), v1.52 catalog breadth, v1.53 announce-readiness; see `reference/ROLLING-ROADMAP.md`. Each boundary is prepared upstream before the maintainer is asked what is next.
+The adopted next milestone is v1.51 agent diagnosis (SEED-005, one read-only versioned diagnosis report), followed by v1.52 catalog breadth and v1.53 announcement readiness. See the [rolling roadmap](reference/ROLLING-ROADMAP.md).
 
 ## Archived history
 
@@ -226,9 +215,9 @@ Current planning files: **`.planning/{PROJECT,ROADMAP,STATE}.md`** (fresh `REQUI
 
 ## Release Train Posture
 
-- **Active milestone:** v1.50 Adopter-ready (opened 2026-11-25). v1.49 is closed and archived. v1.45 keeps its qualified historical verification overrides. Hex publication remains a separate maintainer yes. Older dated readiness and approval limits retain their original cutoffs.
+- **Active milestone:** awaiting the next milestone. v1.50 is archived with a Phase 199 verification override.
 - **Policy:** Keep `main` green on the lean required gates and prefer PR-first execution for serious milestone or feature-depth work.
-- **Current goals:** Make the documented adopter path work, walk it blind, and document testing. No Hex release without the maintainer's explicit yes.
+- **Current goals:** preserve the published adopter path and require explicit approval for each Hex release.
 - **Scope guard:** Autocomplete/suggestions, tenant-token helpers, public multi-backend support, vector/hybrid retrieval, new core APIs, new auth models, new product UI surfaces, and unrelated workflow expansion remain out of scope. The one recorded exception is the ScrypathOps component catalog (phoenix_storybook, a maintainer decision of 2026-10-25, ADR 0001): it is a dev and test review surface inside `scrypath_ops/`, never part of the Hex package or a production route, and it is not a new product UI surface.
 
 **v1.37 implementation outcome (2026-08-26):** runtime input and secret
@@ -240,7 +229,7 @@ measured pure hot paths did not justify speculative optimization.
 
 ## Last shipped milestone
 
-**Latest planning archive:** v1.49 Catalog foundation (2026-11-25, on `main`); see [archive](milestones/v1.49-ROADMAP.md). Not released to Hex. Before it: v1.48 Discovery and onboarding (2026-11-21), see [archive](milestones/v1.48-ROADMAP.md); Phase 192 shipped in Hex 0.3.20 and the Phase 193 regroup is unreleased. Before that: v1.47 Brand completion (2026-11-20), see [archive](milestones/v1.47-ROADMAP.md). Before that: v1.46 Brand foundation and re-skin (2026-11-19), see [archive](milestones/v1.46-ROADMAP.md). Before that: v1.45 Foundation and CI (2026-11-01), see [archive](milestones/v1.45-ROADMAP.md).
+**Latest planning archive:** [v1.50 Adopter-ready](milestones/v1.50-ROADMAP.md), 2026-12-24. See [v1.49](milestones/v1.49-ROADMAP.md) for catalog foundation.
 
 **v1.42 — ScrypathOps operator/admin UI** (2026-10-04): Phase 172, eight plans, eight OPUX requirements. Consistent shared controls/copy, accessible dialogs and schema selection, exact-work recovery and guarded promotion, 104 passing hosted browser tests and the warranted Scrypath0.3.15 release. See `milestones/v1.42-{ROADMAP,REQUIREMENTS,MILESTONE-AUDIT}.md`.
 
@@ -393,6 +382,9 @@ clause and the Multi uniqueness exception).
 
 ### Validated
 
+- ✓ Keyed search, settings, queue visibility, partial history, reindex and backfill (PATH-01 through PATH-08 and ADV-01 through ADV-03) — v1.50
+- ✓ Published-package walk, testing guide and rerun (WALK-01 and WALK-02, TEST-01 through TEST-03) — v1.50. The combined runtime configuration needs the workaround in the audit.
+
 - ✓ A dev-and-test-only storybook for ScrypathOps that cannot reach a production build or the Hex package, with its CI cost measured and decided (MOUNT-01..04) — v1.49
 - ✓ Reachable-state-only fixtures for three fictional adopters, checked before the tests run (FIX-01..04) — v1.49
 - ✓ One job from unhealthy verdict to verified retry covered by a mounted journey, shared components, a catalog contract test, a seeded storybook and the maintainer's review (PILOT-01..07) — v1.49
@@ -503,7 +495,7 @@ clause and the Multi uniqueness exception).
 
 ### Active
 
-v1.50's active requirements are in `.planning/REQUIREMENTS.md`. v1.49's requirements are archived in [the v1.49 requirements archive](milestones/v1.49-REQUIREMENTS.md) (SCALE-01 to SCALE-03 were cut, not met); v1.48's are in [the v1.48 archive](milestones/v1.48-REQUIREMENTS.md); v1.47's 18 are in [the v1.47 archive](milestones/v1.47-REQUIREMENTS.md); the next milestone defines its own. v1.45's 21 requirements remain in [the requirements archive](milestones/v1.45-REQUIREMENTS.md).
+Requirements await the next milestone. See the [v1.50 archive](milestones/v1.50-REQUIREMENTS.md).
 
 ### Out of Scope
 
@@ -520,7 +512,7 @@ The project exists to fill a gap in the Elixir ecosystem: there are low-level AP
 
 Scrypath is intended primarily for Phoenix applications using Ecto, with Ecto-first APIs and Phoenix-friendly features layered on top. The library emphasizes least surprise, operational honesty, and high-quality developer experience. Search synchronization acknowledges eventual consistency where it exists, supports Oban naturally, and documents tradeoffs clearly in README and guides so users understand who the library is for and who it is not for.
 
-The repository has locally archived planning milestones through **`v1.49`**; branch archives and published Hex versions have separate delivery evidence. Current planning truth lives in **`.planning/ROADMAP.md`**, **`.planning/PROJECT.md`**, **`.planning/MILESTONES.md`**, **`.planning/STATE.md`**, and `milestones/v*-{ROADMAP,REQUIREMENTS,MILESTONE-AUDIT}.md` for shipped arcs.
+The repository has locally archived planning milestones through **`v1.50`**; branch archives and published Hex versions have separate delivery evidence. Current planning truth lives in **`.planning/ROADMAP.md`**, **`.planning/PROJECT.md`**, **`.planning/MILESTONES.md`**, **`.planning/STATE.md`**, and `milestones/v*-{ROADMAP,REQUIREMENTS,MILESTONE-AUDIT}.md` for shipped arcs.
 
 ## Evolution
 
@@ -533,4 +525,4 @@ This document evolves at milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-25 after v1.50 milestone start.*
+*Last updated: 2026-12-24 after v1.50 closeout.*
