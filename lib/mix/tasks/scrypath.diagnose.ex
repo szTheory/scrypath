@@ -60,11 +60,16 @@ defmodule Mix.Tasks.Scrypath.Diagnose do
     catch
       _, _ -> error()
     after
-      if Process.whereis(:standard_error) == buffer, do: Process.unregister(:standard_error)
-      if is_pid(previous_stderr), do: Process.register(previous_stderr, :standard_error)
-      Process.group_leader(self(), previous_leader)
-      Mix.shell(previous_shell)
-      StringIO.close(buffer)
+      try do
+        if Process.whereis(:standard_error) == buffer, do: Process.unregister(:standard_error)
+
+        if is_pid(previous_stderr) and is_nil(Process.whereis(:standard_error)),
+          do: Process.register(previous_stderr, :standard_error)
+      after
+        Process.group_leader(self(), previous_leader)
+        Mix.shell(previous_shell)
+        StringIO.close(buffer)
+      end
     end
   end
 

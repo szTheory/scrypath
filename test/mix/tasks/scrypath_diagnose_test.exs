@@ -23,13 +23,16 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
 
     File.write!(Path.join(tmp, "config/runtime.exs"), """
     import Config
+    if System.get_env("DIAGNOSIS_BOOT_FAIL"), do: raise("DIAGNOSIS_BOOT_PRIVATE")
     if System.get_env("DIAGNOSIS_NOISY"), do: IO.warn("DIAGNOSIS_PRIVATE_SENTINEL")
     mode = if System.get_env("DIAGNOSIS_MANUAL"), do: :manual, else: :oban
+    url = System.get_env("DIAGNOSIS_HTTP_URL")
     config :scrypath, :defaults, backend: Scrypath.Meilisearch, sync_mode: mode, oban: Host.Oban, oban_queue: :search,
-      meilisearch_client: Host.Client
+      meilisearch_url: url, meilisearch_client: if(url, do: nil, else: Host.Client)
     """)
 
     File.write!(Path.join(tmp, "lib/host.ex"), """
+    IO.warn("DIAGNOSIS_COMPILER_PRIVATE")
     defmodule Host.Application do
       use Application
       def start(_, _), do: raise("HOST MUST NOT START")
@@ -60,11 +63,6 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
 
     {_, 0} = System.cmd("mix", ["deps.compile"], cd: tmp, env: env, stderr_to_stdout: true)
 
-    {compile, 0} =
-      System.cmd("mix", ["compile", "--no-deps-check"], cd: tmp, env: env, stderr_to_stdout: true)
-
-    assert is_binary(compile)
-
     stderr = Path.join(tmp, "stderr")
     {out, status} = command("mix", ["scrypath.diagnose", "Host.Post", "--json"], tmp, env, stderr)
 
@@ -75,23 +73,25 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     assert Enum.map(report["checks"], & &1["code"]) == ["inspect_failed", "inspect_queue"]
     assert File.read!(stderr) == ""
 
-    for {state, expected_status, expected_outcome} <- [
-          {"succeeded", 0, "clear"},
-          {"empty", 3, "incomplete"}
-        ] do
-      {output, status} =
-        command(
-          "mix",
-          ["scrypath.diagnose", "Host.Post", "--json"],
-          tmp,
-          [{"DIAGNOSIS_MANUAL", "1"}, {"DIAGNOSIS_STATE", state} | env],
-          stderr
-        )
+    comparisons =
+      for {state, expected_status, expected_outcome} <- [
+            {"succeeded", 0, "clear"},
+            {"empty", 3, "incomplete"}
+          ] do
+        {output, status} =
+          command(
+            "mix",
+            ["scrypath.diagnose", "Host.Post", "--json"],
+            tmp,
+            [{"DIAGNOSIS_MANUAL", "1"}, {"DIAGNOSIS_STATE", state} | env],
+            stderr
+          )
 
-      assert status == expected_status
-      assert Jason.decode!(output)["outcome"] == expected_outcome
-      assert File.read!(stderr) == ""
-    end
+        assert status == expected_status
+        assert Jason.decode!(output)["outcome"] == expected_outcome
+        assert File.read!(stderr) == ""
+        {state, Jason.decode!(output)}
+      end
 
     reads_before_invalid = File.read!(Path.join(tmp, "reads"))
 
@@ -116,6 +116,43 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
 
     assert File.read!(Path.join(tmp, "reads")) == reads_before_invalid
 
+    {failed_output, failed_status} =
+      command(
+        "mix",
+        ["scrypath.diagnose", "Host.Post", "--json"],
+        tmp,
+        [{"DIAGNOSIS_BOOT_FAIL", "1"} | env],
+        stderr
+      )
+
+    assert failed_status == 1
+
+    assert String.trim(failed_output) ==
+             ~s({"format":"0.1","outcome":"error","error":"report_unavailable"})
+
+    refute File.read!(stderr) =~ "DIAGNOSIS_BOOT_PRIVATE"
+    assert File.read!(Path.join(tmp, "reads")) == reads_before_invalid
+
+    {:ok, listener} =
+      :gen_tcp.listen(0, [:binary, active: false, reuseaddr: true, ip: {127, 0, 0, 1}])
+
+    {:ok, port} = :inet.port(listener)
+    responder = Task.async(fn -> serve_tasks(listener, 4) end)
+
+    {http_out, http_status} =
+      command(
+        "mix",
+        ["scrypath.diagnose", "Host.Post", "--json"],
+        tmp,
+        [{"DIAGNOSIS_MANUAL", "1"}, {"DIAGNOSIS_HTTP_URL", "http://127.0.0.1:#{port}"} | env],
+        stderr
+      )
+
+    assert http_status == 3, File.read!(stderr)
+    assert Jason.decode!(http_out)["outcome"] == "incomplete"
+    assert Task.await(responder, 5_000) == :ok
+    :ok = :gen_tcp.close(listener)
+
     {noisy_out, noisy_status} =
       command(
         "mix",
@@ -136,8 +173,8 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     false = Code.ensure_loaded?(Mix)
     :ok = Application.load(:scrypath)
     Application.put_all_env(Config.Reader.read!("config/runtime.exs"))
-    {:ok, timestamp, 0} = DateTime.from_iso8601(#{inspect(report["observed_at"])})
-    {:problem, json} = Scrypath.diagnose(Host.Post, observed_at: timestamp)
+    {:ok, timestamp, 0} = DateTime.from_iso8601(System.fetch_env!("DIAGNOSIS_TIME"))
+    {_, json} = Scrypath.diagnose(Host.Post, observed_at: timestamp)
     IO.puts(json)
     IO.puts("CALLER_CONTINUED")
     false = Enum.any?(Application.started_applications(), fn {app, _, _} -> app in [:host, :oban] end)
@@ -145,18 +182,68 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
 
     paths = Path.wildcard(Path.join(tmp, "build/lib/*/ebin"))
     args = Enum.flat_map(paths, &["-pa", &1]) ++ [script]
-    {caller_out, caller_status} = command("elixir", args, tmp, env, stderr)
-    assert caller_status == 0, File.read!(stderr)
-    assert [caller_json, "CALLER_CONTINUED"] = String.split(String.trim(caller_out), "\n")
-    assert Jason.decode!(caller_json) == report
-    assert File.read!(stderr) == ""
-    assert length(String.split(File.read!(Path.join(tmp, "reads")), "\n", trim: true)) == 20
+
+    for {expected, extra_env} <- [
+          {report, []}
+          | Enum.map(comparisons, fn {state, expected} ->
+              {expected, [{"DIAGNOSIS_MANUAL", "1"}, {"DIAGNOSIS_STATE", state}]}
+            end)
+        ] do
+      {caller_out, caller_status} =
+        command(
+          "elixir",
+          args,
+          tmp,
+          [{"DIAGNOSIS_TIME", expected["observed_at"]} | extra_env ++ env],
+          stderr
+        )
+
+      assert caller_status == 0, File.read!(stderr)
+      assert [caller_json, "CALLER_CONTINUED"] = String.split(String.trim(caller_out), "\n")
+      assert Jason.decode!(caller_json) == expected
+      assert File.read!(stderr) == ""
+    end
+
+    assert length(String.split(File.read!(Path.join(tmp, "reads")), "\n", trim: true)) == 28
   end
 
   defp command(command, args, cd, env, stderr) do
-    System.cmd("sh", ["-c", "exec \"$@\" 2>\"$DIAG_STDERR\"", "--", command | args],
+    script = """
+    "$@" 2>"$DIAG_STDERR" & child=$!
+    (sleep 30 & sleeper=$!; trap 'kill "$sleeper" 2>/dev/null' TERM; wait "$sleeper" && kill -TERM "$child" 2>/dev/null) & watchdog=$!
+    wait "$child"; status=$?
+    kill "$watchdog" 2>/dev/null; wait "$watchdog" 2>/dev/null
+    exit "$status"
+    """
+
+    System.cmd(
+      "sh",
+      [
+        "-c",
+        script,
+        "--",
+        command | args
+      ],
       cd: cd,
       env: [{"DIAG_STDERR", stderr} | env]
     )
+  end
+
+  defp serve_tasks(_listener, 0), do: :ok
+
+  defp serve_tasks(listener, remaining) do
+    {:ok, socket} = :gen_tcp.accept(listener, 10_000)
+    {:ok, request} = :gen_tcp.recv(socket, 0, 5_000)
+    true = String.starts_with?(request, "GET /tasks?")
+    body = ~s({"results":[]})
+
+    :ok =
+      :gen_tcp.send(
+        socket,
+        "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: #{byte_size(body)}\r\nconnection: close\r\n\r\n#{body}"
+      )
+
+    :gen_tcp.close(socket)
+    serve_tasks(listener, remaining - 1)
   end
 end

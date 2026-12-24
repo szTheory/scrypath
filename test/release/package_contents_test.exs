@@ -11,7 +11,7 @@ defmodule Scrypath.Release.PackageContentsTest do
                PackageContract.public_task_entries()
              ) == :ok
 
-      assert length(PackageContract.public_tasks()) == 8
+      assert length(PackageContract.public_tasks()) == 9
     end
 
     test "an extra top-level entry is a forbidden path" do
@@ -588,7 +588,7 @@ defmodule Scrypath.Release.PackageContentsTest do
       |> Enum.sort()
 
     assert beams == expected
-    assert length(beams) == 8
+    assert length(beams) == 9
     refute Enum.any?(beams, &String.starts_with?(&1, "Elixir.Mix.Tasks.Verify"))
   end
 

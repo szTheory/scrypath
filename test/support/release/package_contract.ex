@@ -20,6 +20,7 @@ defmodule Scrypath.Release.PackageContract do
   # Sorted by task name. Each path is where the task's source really lives, relative to
   # the package root; a drift-guard test compares this list to the repo's own lib/.
   @public_tasks [
+    {"scrypath.diagnose", Mix.Tasks.Scrypath.Diagnose, "lib/mix/tasks/scrypath.diagnose.ex"},
     {"scrypath.failed", Mix.Tasks.Scrypath.Failed, "lib/mix/tasks/scrypath.failed.ex"},
     {"scrypath.index.contract_drift", Mix.Tasks.Scrypath.Index.ContractDrift,
      "lib/mix/tasks/scrypath/index/contract_drift.ex"},

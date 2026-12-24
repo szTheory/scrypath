@@ -2,11 +2,11 @@
 
 Use the Mix tasks in this guide when you want thin terminal entrypoints over the existing operator APIs on `Scrypath.*`.
 
-The tasks do not bypass the library surface. Each one starts the app, parses task-owned argv, and delegates to the same root API you can call from code.
+The tasks delegate to the same root APIs you can call from code. The diagnosis task keeps the host application stopped; the other tasks start it.
 
 ## Shared Runtime Options
 
-The task layer accepts the same runtime options Scrypath already understands:
+The other operator tasks accept these runtime options. Diagnosis accepts no runtime flags and reads host configuration instead:
 
 - `--backend Scrypath.Meilisearch` or `--backend meilisearch`
 - `--sync-mode inline|manual|oban`
@@ -17,9 +17,28 @@ The task layer accepts the same runtime options Scrypath already understands:
 - `--oban-queue search_sync`
 - `--task-history-limit 1000` (how many Meilisearch tasks of each status to read)
 
-The tasks read the Meilisearch URL and API key from `config :scrypath, :defaults`, the same config your app uses (see [Application config](golden-path.md#application-config)). They start your application, so `config/runtime.exs` runs; if it reads `SCRYPATH_MEILISEARCH_API_KEY`, export that variable in the shell that runs the task. `--meilisearch-url` and `--meilisearch-api-key` override the config for one run. Prefer config for the key: a flag lands in your shell history and the process list.
+The tasks read the Meilisearch URL and API key from `config :scrypath, :defaults`, the same config your app uses (see [Application config](golden-path.md#application-config)). Runtime configuration runs for diagnosis too; if it reads `SCRYPATH_MEILISEARCH_API_KEY`, export that variable in the shell that runs the task. The other tasks start your application and accept `--meilisearch-url` and `--meilisearch-api-key` overrides. Prefer config for the key: a flag lands in your shell history and the process list.
 
 Keep backend-native search under `Scrypath.Meilisearch.*`. The operator tasks are for visibility and recovery, not a second search product surface.
+
+## `mix scrypath.diagnose`
+
+```bash
+mix scrypath.diagnose MyApp.Blog.Post --json
+```
+
+The command accepts exactly one schema and `--json`, and uses host configuration. It compiles and loads runtime configuration and starts the library's HTTP dependencies, without starting the host application, Repo or Oban. It owns the terminal process exit and temporarily captures the VM's standard error during boot and collection. Run it as its own terminal process, not inside a shared live VM where unrelated writers could be affected. It writes one version 0.1 JSON object to stdout; fixed diagnostics go to stderr.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Clear: required retained evidence was observed and no work needs attention. |
+| 2 | Problem: failed, retrying or pending work was observed. |
+| 3 | Incomplete: required evidence is missing or unverified. |
+| 1 | Invocation or tool error. |
+
+Errors use the fixed document `{"format":"0.1","outcome":"error","error":"report_unavailable"}`. No credentials or other arguments are accepted. Reads of the backend and queue are independent, not an atomic snapshot. The task examines bounded retained history; an empty backend history does not verify visibility, and an unstarted queue remains unread rather than being reported empty. A known problem remains visible alongside an evidence gap.
+
+Deployed hosts can call `Scrypath.diagnose(MyApp.Blog.Post, opts)` and receive `{outcome, json}` without Mix or process termination. It uses normal application, repo and explicit option precedence; `:observed_at`, `:environment` and `:format` select report metadata. The host owns its logging and credentials: output from unrelated host processes is outside the report's sanitization boundary.
 
 ## `mix scrypath.status`
 

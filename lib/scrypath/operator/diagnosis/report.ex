@@ -15,10 +15,20 @@ defmodule Scrypath.Operator.Diagnosis.Report do
   }
   @error ~s({"format":"0.1","outcome":"error","error":"report_unavailable"})
 
+  @doc false
+  def valid_invocation?(schema, opts) do
+    Keyword.keyword?(opts) and Keyword.get(opts, :format, "0.1") == "0.1" and
+      match?({:ok, _}, schema_name(schema)) and
+      match?({:ok, _}, timestamp(Keyword.get(opts, :observed_at, DateTime.utc_now())))
+  rescue
+    _ -> false
+  catch
+    _, _ -> false
+  end
+
   def encode(result, opts \\ []) do
     with {:ok, evidence} <- result,
-         true <- Keyword.keyword?(opts),
-         "0.1" <- Keyword.get(opts, :format, "0.1"),
+         true <- valid_invocation?(evidence.schema, opts),
          {:ok, schema} <- schema_name(evidence.schema),
          true <- evidence.mode in [:inline, :manual, :oban],
          {:ok, timestamp} <- timestamp(Keyword.get(opts, :observed_at, DateTime.utc_now())),
