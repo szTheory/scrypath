@@ -151,7 +151,8 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
             class="ops-verdict--hero"
             data-testid="control-room-verdict"
           >
-            <p :if={@posture.error_count > 0}>{@posture.evidence} {gap_text(@posture)}</p>
+            <p :if={@posture.error_count > 0}>{@posture.evidence}</p>
+            <p :if={gap_text(@posture) != ""}>{gap_text(@posture)}</p>
             <p :for={retained <- retained_sources(@posture)}>{retained}</p>
             <p :if={@posture.state == :degraded} data-testid="control-room-affected-scope">
               {affected_names(@posture)} · Search results may be out of date.
