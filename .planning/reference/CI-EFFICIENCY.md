@@ -68,11 +68,22 @@ Bot PR serialization (2026-11-20): four Dependabot PRs merged one at a time beca
 
 ## Findings and candidates
 
+### Phase 202 diagnosis, 2026-12-24
+
+The first PR 244 run flagged an unreachable collector branch in Dialyzer. A focused rerun and local Dialyzer took 4 and 6 seconds after removal. The replacement run cancelled the original after roughly six minutes. Run the cheap static check before pushing new return shapes. Existing dependency advisories remain separate from the diagnosis scope.
+
+The exact head passed required checks in run 51679392735. Backend took 69s, package 100s, core 469s, Ops UI 585s and repository contracts 601s. Mounted took 1067s, including 341s baking and 685s proving the runtime. The local first attempt used an isolated builder without image loading. The retry built and tested both runtimes but rejected a source change. The fixed-commit snapshot with local cache reuse passed the full focused script in 269s. Keep the hosted cold build. Use fixed snapshots for local evidence and avoid competing clone-heavy verification jobs. The local contrast test timed out in isolation under load and passed in both normal-layout suites. Measure the nested command cost before any change to the gate.
+
+
 ### 2026-12-24 — Scrypath 0.4.3 release PR 230
 
 Run 51619603660 started the required jobs within 11 seconds of each other. Backend finished in 104 seconds and package in 169 seconds. The advisory dependency audit flagged the known Cloak findings within 32 seconds of job start. At four minutes the mounted job was still baking images. The version bump, changelog and manifest triggered the full mounted build. Consider a narrower classifier only after proving package metadata cannot affect the mounted build or its checks. Keep the current gate.
 
 The required checks passed on the release head. Mounted verification took 17m03s, including 314s to bake images and 665s for the end-to-end proof. Repository contracts took 10m03s, of which the Mix step took 502s. Core took 8m43s and Ops UI took 7m57s. The mounted proof dominates wall time. Profile its individual journeys before optimizing setup. The post-merge run repeats the same tree, so compare its cold and warm timings before changing caching.
+
+Post-merge comparison for the same release tree (51622547456): mounted verification took 21m39s, including 389s for Bake and 864s for the proof. Release Please (51622547422) finished in 15s. The publish job took 225s, including 50s for workspace cleanliness, 96s for contracts, 42s for the dry run, 4s to publish and 16s to verify the live package and tag parity. Website build and deploy took 68s and 16s with 64s between jobs. The package and contract checks overlap in purpose but only the publish run checks the tagged workspace immediately before upload.
+
+PR 243 (51622667273) waited about 130s for core and 208s for repository contracts while release CI ran. The planning-only classifier skipped mounted and Ops UI. Repository contracts took 465s and finished last. The merged archive (51624611291) ran the full checks. Mounted took 928s including 279s for Bake and 599s for the proof. Core took 486s, repository contracts 601s and Ops UI 611s. All required jobs passed. Deep-quality again reported the known dependency findings. Release Please skipped publishing on the archive. The proof varied by 265s across the three full runs. Measure individual cases and runner contention before changing the build. Avoid another planning-only CI run just to commit these measurements.
 
 The archive PR uses the planning-only classifier. The local pre-push checks passed after running the workflow and namespace tests in an isolated build. The shared build lacked the compiled Ecto query module. Full service and Docker checks remain hosted.
 
