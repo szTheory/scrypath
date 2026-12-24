@@ -74,6 +74,7 @@ The first PR 244 run flagged an unreachable collector branch in Dialyzer. A focu
 
 The exact head passed required checks in run 51679392735. Backend took 69s, package 100s, core 469s, Ops UI 585s and repository contracts 601s. Mounted took 1067s, including 341s baking and 685s proving the runtime. The local first attempt used an isolated builder without image loading. The retry built and tested both runtimes but rejected a source change. The fixed-commit snapshot with local cache reuse passed the full focused script in 269s. Keep the hosted cold build. Use fixed snapshots for local evidence and avoid competing clone-heavy verification jobs. The local contrast test timed out in isolation under load and passed in both normal-layout suites. Measure the nested command cost before any change to the gate.
 
+The merged main run 51681891707 queued mounted for 12s. Required backend, package, core, Ops UI and repository contracts took 68s, 109s, 638s, 494s and 596s. Mounted took 898s, including 284s for Bake and 568s for the proof. The same dependency audit failed in the advisory lane. The mounted proof still dominates. Compare its internal setup and browser timings before changing scope or caching.
 
 ### 2026-12-24 — Scrypath 0.4.3 release PR 230
 

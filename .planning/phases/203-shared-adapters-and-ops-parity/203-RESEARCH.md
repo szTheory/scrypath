@@ -153,10 +153,10 @@ Treat schema names and flags as untrusted; never create atoms from arbitrary inp
 | A3 | Fixture shape migration can preserve screen and fleet compatibility. | Existing story and consumer behavior can regress unless checked. |
 | A4 | Local toolchain selection and Postgres availability require execution-time setup. | Canonical verification may be blocked until configured. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. Which exact dependency startup calls are needed in a fresh host Mix process without workers, and do compilation/configuration diagnostics contaminate stdout? Resolve with a controlled local subprocess, not a live service test. [ASSUMED]
-2. How should the internal Ops row carry source-local summaries and previous timestamps while preserving the rendered layout? Resolve with representative fixture and refresh tests before finalizing the adapter. [ASSUMED]
+1. [RESOLVED] Compile and load configuration with Mix app.start --no-start, then start Req and its required dependencies with Application.ensure_all_started(:req). Keep the host and optional Oban stopped. Route scoped Mix diagnostics to stderr and restore settings before emitting the document. Plan 01 verifies that sequence with a cold consumer, default client and separate stdout and stderr.
+2. [RESOLVED] Project the collector once per schema into a display row with one current verdict, independent source summaries, visibility, cuts and observation times. Preserve unavailable sources' last successful observations separately by schema and source with their original times. Plan 02 verifies both refresh paths and the unchanged progress layout using fixed fixtures. The baseline captures show a failed task beside a Clear row with empty history, and a second case with an unread queue.
 
 ## Sources
 
