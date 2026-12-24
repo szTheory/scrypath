@@ -23,6 +23,7 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
 
     File.write!(Path.join(tmp, "config/runtime.exs"), """
     import Config
+    if System.get_env("DIAGNOSIS_NOISY"), do: IO.warn("DIAGNOSIS_PRIVATE_SENTINEL")
     config :scrypath, :defaults, backend: Scrypath.Meilisearch, sync_mode: :oban, oban: Host.Oban, oban_queue: :search,
       meilisearch_client: Host.Client
     """)
@@ -72,6 +73,13 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     assert Enum.map(report["checks"], & &1["code"]) == ["inspect_failed", "inspect_queue"]
     assert File.read!(stderr) == ""
 
+    {noisy_out, noisy_status} =
+      command("mix", ["scrypath.diagnose", "Host.Post", "--json"], tmp,
+        [{"DIAGNOSIS_NOISY", "1"} | env], stderr)
+    assert noisy_status == 2
+    assert Jason.decode!(noisy_out)["outcome"] == "problem"
+    refute File.read!(stderr) =~ "DIAGNOSIS_PRIVATE_SENTINEL"
+
     script = Path.join(tmp, "caller.exs")
 
     File.write!(script, """
@@ -93,7 +101,7 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     assert [caller_json, "CALLER_CONTINUED"] = String.split(String.trim(caller_out), "\n")
     assert Jason.decode!(caller_json) == report
     assert File.read!(stderr) == ""
-    assert length(String.split(File.read!(Path.join(tmp, "reads")), "\n", trim: true)) == 8
+    assert length(String.split(File.read!(Path.join(tmp, "reads")), "\n", trim: true)) == 12
   end
 
   defp command(command, args, cd, env, stderr) do
