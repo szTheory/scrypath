@@ -420,7 +420,12 @@ defmodule ScrypathOps.Posture do
   end
 
   defp refresh_success_refs(rows, previous_refs, snapshot_at) do
-    Enum.reduce(rows, previous_refs, fn
+    retained =
+      Map.new(previous_refs, fn {schema, sources} ->
+        {schema, Map.new(sources, fn {name, ref} -> {name, Map.put(ref, :retained?, true)} end)}
+      end)
+
+    Enum.reduce(rows, retained, fn
       {schema, {:ok, row}}, refs ->
         previous = Map.get(refs, schema, %{})
 
@@ -430,12 +435,13 @@ defmodule ScrypathOps.Posture do
 
             case source.state do
               :observed ->
-                if Map.has_key?(acc, name) and
-                     (source.visibility != :verified or :failed in source.cuts) do
+                if source.visibility != :verified or
+                     (Map.has_key?(acc, name) and :failed in source.cuts) do
                   acc
                 else
                   Map.put(acc, name, %{
                     state: source.last_succeeded,
+                    retained?: false,
                     checked_at: snapshot_at,
                     failed_count: source.counts.failed,
                     failed_lower_bound: :failed in source.cuts

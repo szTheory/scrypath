@@ -74,7 +74,7 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
         mod: mod,
         status: status,
         result: result,
-        success: last_success(status, assigns.summary, mod, assigns.now),
+        success: last_success(status, assigns.now),
         queue_detail: queue_detail(status),
         backend_detail: backend_detail(status)
       )
@@ -446,17 +446,17 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   # when the backend has none, with the snapshot the source that produced it was checked at. The
   # backend was read for every row here; the queue only counts when it was read. A success whose
   # time could not be read is still a success, so `ops_time` says why it has no time.
-  defp last_success(status, summary, mod, now) do
+  defp last_success(status, now) do
     sections =
       [
         {:backend, status.backend}
         | if(status.queue.state == :observed, do: [{:queue, status.queue}], else: [])
       ]
 
-    Enum.find_value(sections, fn {source, section} ->
+    Enum.find_value(sections, fn {_source, section} ->
       case section.last_succeeded do
         %Scrypath.Operator.State{} = state ->
-          %{state: state, snapshot_at: source_ref(summary, mod, source)[:checked_at] || now}
+          %{state: state, snapshot_at: now}
 
         _none ->
           nil
@@ -488,9 +488,10 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   defp source_last_success_label(:queue), do: "Queue last succeeded"
 
   defp source_ref(%Posture{last_success_refs: refs}, schema, source) do
-    refs
-    |> Map.get(schema, %{})
-    |> Map.get(source)
+    case get_in(refs, [schema, source]) do
+      %{retained?: false} -> nil
+      ref -> ref
+    end
   end
 
   defp source_ref(_summary, _schema, _source), do: nil

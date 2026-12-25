@@ -319,7 +319,7 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
         source <- [:backend, :queue],
         retained_needed?(result, source),
         ref = get_in(refs, [schema, source]),
-        ref != nil do
+        ref != nil and Map.get(ref, :retained?, true) do
       label = if source == :backend, do: "Meilisearch", else: "Queue"
       prefix = if Map.get(ref, :failed_lower_bound, false), do: "at least ", else: ""
 
