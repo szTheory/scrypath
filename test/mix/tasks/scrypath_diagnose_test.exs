@@ -4,6 +4,26 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
   @root Path.expand("../../..", __DIR__)
   @private_markers ~w(DIAGNOSIS_BOOT_PRIVATE DIAGNOSIS_COMPILER_PRIVATE DIAGNOSIS_PRIVATE_SENTINEL PRIVATE_CREDENTIAL PRIVATE_PAYLOAD PRIVATE_BACKEND_TEXT PRIVATE_API_KEY PRIVATE_URI_USER PRIVATE_URI_PASSWORD PRIVATE_RESPONSE)
 
+  test "guide diagnosis command selects the approved schema" do
+    command =
+      Scrypath.TestSupport.Guides.fence!("guides/operator-mix-tasks.md", "mix scrypath.diagnose",
+        lang: "bash"
+      )
+
+    assert String.trim(command) == "MIX_QUIET=1 mix scrypath.diagnose MyApp.Post --json"
+
+    assert_raise ExUnit.AssertionError, fn ->
+      assert_guide_command(String.replace(command, "MyApp.Post", "MyApp.Other"))
+    end
+
+    assert_guide_command(command)
+  end
+
+  test "single document check rejects extra output" do
+    assert_raise ExUnit.AssertionError, fn -> single_document!("{}\nextra\n") end
+    assert single_document!("{}\n") == %{}
+  end
+
   test "both stream checks reject a planted leak independently" do
     for channel <- [:stdout, :stderr] do
       assert_raise ExUnit.AssertionError, fn ->
@@ -41,18 +61,44 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
       meilisearch_api_key: "PRIVATE_API_KEY", meilisearch_client: if(url, do: nil, else: Host.Client)
     """)
 
+    guide = "guides/operator-mix-tasks.md"
+    schema = Scrypath.TestSupport.Guides.fence!(guide, "defmodule MyApp.Post")
+    wrapper = Scrypath.TestSupport.Guides.fence!(guide, "defmodule MyApp.Incident")
+
+    assert String.trim(wrapper) ==
+             """
+             defmodule MyApp.Incident do
+               def run, do: Scrypath.diagnose(MyApp.Post)
+
+               def print do
+                 {_outcome, json} = run()
+                 IO.puts(json)
+                 :ok
+               end
+             end
+             """
+             |> String.trim()
+
+    guide_command =
+      Scrypath.TestSupport.Guides.fence!(guide, "mix scrypath.diagnose", lang: "bash")
+      |> String.trim()
+
+    assert guide_command == "MIX_QUIET=1 mix scrypath.diagnose MyApp.Post --json"
+
+    assert Scrypath.TestSupport.Guides.fence!(guide, "bin/my_app eval", lang: "bash")
+           |> String.trim() ==
+             "bin/my_app eval '{:ok, _} = Application.ensure_all_started(:req); MyApp.Incident.print()'"
+
+    assert Scrypath.TestSupport.Guides.fence!(guide, "bin/my_app rpc", lang: "bash")
+           |> String.trim() == "bin/my_app rpc 'MyApp.Incident.print()'"
+
+    File.write!(Path.join(tmp, "lib/incident.ex"), schema <> "\n" <> wrapper)
+
     File.write!(Path.join(tmp, "lib/host.ex"), """
     IO.warn("DIAGNOSIS_COMPILER_PRIVATE")
     defmodule Host.Application do
       use Application
       def start(_, _), do: raise("HOST MUST NOT START")
-    end
-    defmodule Host.Post do
-      use Ecto.Schema
-      use Scrypath, fields: [:title]
-      embedded_schema do
-        field :title, :string
-      end
     end
     defmodule Host.Client do
       def tasks(filters, _) do
@@ -76,10 +122,11 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     stderr = Path.join(tmp, "stderr")
     # Mix can print dependency build messages before it loads the task.
     env = [{"MIX_QUIET", "1"} | env]
-    {out, status} = command("mix", ["scrypath.diagnose", "Host.Post", "--json"], tmp, env, stderr)
+    {out, status} = command("sh", ["-c", guide_command], tmp, env, stderr)
 
     assert status == 2, out
-    report = Jason.decode!(out)
+    report = single_document!(out)
+    assert {:ok, _, 0} = DateTime.from_iso8601(report["observed_at"])
     assert report["outcome"] == "problem"
     assert report["sources"]["queue"]["state"] == "unread"
     assert Enum.map(report["checks"], & &1["code"]) == ["inspect_failed", "inspect_queue"]
@@ -93,7 +140,7 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
         {output, status} =
           command(
             "mix",
-            ["scrypath.diagnose", "Host.Post", "--json"],
+            ["scrypath.diagnose", "MyApp.Post", "--json"],
             tmp,
             [{"DIAGNOSIS_MANUAL", "1"}, {"DIAGNOSIS_STATE", state} | env],
             stderr
@@ -110,9 +157,9 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     for args <- [
           [],
           ["--json"],
-          ["Host.Post"],
-          ["Host.Post", "--json", "--json"],
-          ["Host.Post", "--json", "PRIVATE_CREDENTIAL"],
+          ["MyApp.Post"],
+          ["MyApp.Post", "--json", "--json"],
+          ["MyApp.Post", "--json", "PRIVATE_CREDENTIAL"],
           [String.duplicate("A", 256), "--json"],
           ["Host.DoesNotExistPrivate", "--json"],
           ["Host.Client", "--json"]
@@ -123,7 +170,7 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
       assert String.trim(output) ==
                ~s({"format":"0.1","outcome":"error","error":"report_unavailable"})
 
-      refute File.read!(stderr) =~ "PRIVATE_CREDENTIAL"
+      assert File.read!(stderr) == "scrypath.diagnose: report unavailable\n"
     end
 
     assert File.read!(Path.join(tmp, "reads")) == reads_before_invalid
@@ -131,7 +178,7 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     {failed_output, failed_status} =
       command(
         "mix",
-        ["scrypath.diagnose", "Host.Post", "--json"],
+        ["scrypath.diagnose", "MyApp.Post", "--json"],
         tmp,
         [{"DIAGNOSIS_BOOT_FAIL", "1"} | env],
         stderr
@@ -142,7 +189,7 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     assert String.trim(failed_output) ==
              ~s({"format":"0.1","outcome":"error","error":"report_unavailable"})
 
-    refute File.read!(stderr) =~ "DIAGNOSIS_BOOT_PRIVATE"
+    assert File.read!(stderr) == "scrypath.diagnose: report unavailable\n"
     assert File.read!(Path.join(tmp, "reads")) == reads_before_invalid
 
     {:ok, listener} =
@@ -154,7 +201,7 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     {http_out, http_status} =
       command(
         "mix",
-        ["scrypath.diagnose", "Host.Post", "--json"],
+        ["scrypath.diagnose", "MyApp.Post", "--json"],
         tmp,
         [{"DIAGNOSIS_MANUAL", "1"}, {"DIAGNOSIS_HTTP_URL", "http://127.0.0.1:#{port}"} | env],
         stderr
@@ -168,7 +215,7 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     {noisy_out, noisy_status} =
       command(
         "mix",
-        ["scrypath.diagnose", "Host.Post", "--json"],
+        ["scrypath.diagnose", "MyApp.Post", "--json"],
         tmp,
         [{"DIAGNOSIS_NOISY", "1"} | env],
         stderr
@@ -185,14 +232,16 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     false = Code.ensure_loaded?(Mix)
     :ok = Application.load(:scrypath)
     Application.put_all_env(Config.Reader.read!("config/runtime.exs"))
-    {:ok, timestamp, 0} = DateTime.from_iso8601(System.fetch_env!("DIAGNOSIS_TIME"))
-    {outcome, json} = Scrypath.diagnose(Host.Post, observed_at: timestamp)
+    {outcome, json} = MyApp.Incident.run()
     true = Atom.to_string(outcome) == Jason.decode!(json)["outcome"]
     IO.puts(json)
-    {:error, error} = Scrypath.diagnose(Host.Client, observed_at: timestamp)
+    :ok = MyApp.Incident.print()
+    {:error, error} = Scrypath.diagnose(Host.Client)
     IO.puts(error)
     IO.puts("CALLER_CONTINUED")
     false = Enum.any?(Application.started_applications(), fn {app, _, _} -> app in [:host, :oban] end)
+    nil = Process.whereis(Host.Repo)
+    nil = Process.whereis(Host.Oban)
     """)
 
     paths = Path.wildcard(Path.join(tmp, "build/lib/*/ebin"))
@@ -215,15 +264,30 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
 
       assert caller_status == 0, File.read!(stderr)
 
-      assert [caller_json, error, "CALLER_CONTINUED"] =
+      assert [caller_json, printed_json, error, "CALLER_CONTINUED"] =
                String.split(String.trim(caller_out), "\n")
 
       assert error == String.trim(failed_output)
-      assert Jason.decode!(caller_json) == expected
+
+      for json <- [caller_json, printed_json] do
+        actual = Jason.decode!(json)
+        assert {:ok, _, 0} = DateTime.from_iso8601(actual["observed_at"])
+        assert Map.delete(actual, "observed_at") == Map.delete(expected, "observed_at")
+      end
+
       assert File.read!(stderr) == ""
     end
 
-    assert length(String.split(File.read!(Path.join(tmp, "reads")), "\n", trim: true)) == 28
+    assert length(String.split(File.read!(Path.join(tmp, "reads")), "\n", trim: true)) == 40
+  end
+
+  defp assert_guide_command(command) do
+    assert String.trim(command) == "MIX_QUIET=1 mix scrypath.diagnose MyApp.Post --json"
+  end
+
+  defp single_document!(output) do
+    assert [document] = String.split(output, "\n", trim: true)
+    Jason.decode!(document)
   end
 
   defp command(command, args, cd, env, stderr) do
