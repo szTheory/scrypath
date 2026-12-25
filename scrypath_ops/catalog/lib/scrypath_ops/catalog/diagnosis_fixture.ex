@@ -15,7 +15,7 @@ defmodule ScrypathOps.Catalog.DiagnosisFixture do
     end
   end
 
-  defmodule FailedTaskClient do
+  defmodule ScrypathOps.Catalog.DiagnosisFixture.FailedTaskClient do
     def tasks(_filters, _config), do: {:error, :fictional_unavailable}
   end
 end
