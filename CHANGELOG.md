@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 Release Please manages versioned entries after this baseline.
 
+## [0.4.4](https://github.com/szTheory/scrypath/compare/scrypath-v0.4.3...scrypath-v0.4.4) (2026-12-25)
+
+
+### Features
+
+* **operator:** collect bounded diagnosis evidence and define the report contract ([#244](https://github.com/szTheory/scrypath/issues/244)) ([1b51178](https://github.com/szTheory/scrypath/commit/1b51178a22b2184c2999606d9fe020b2c38250a4))
+* **operator:** diagnose one schema from Mix or a deployed host and align Ops health ([4906310](https://github.com/szTheory/scrypath/commit/4906310ae5da443af75cca5e98f2d5b27f64f751))
+
+
+### Bug Fixes
+
+* **review:** verify the visible theme selection in compact navigation ([6c9ce7f](https://github.com/szTheory/scrypath/commit/6c9ce7faa509d518862495acb1f9d70061338d30))
+
 ## [0.4.3](https://github.com/szTheory/scrypath/compare/scrypath-v0.4.2...scrypath-v0.4.3) (2026-12-24)
 
 
