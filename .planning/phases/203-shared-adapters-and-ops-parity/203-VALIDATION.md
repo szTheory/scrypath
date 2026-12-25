@@ -79,3 +79,9 @@ The full advisory browser run timed out after 618s and reported a pre-existing o
 - [x] The phase behavior has automated checks. Delivery remains tracked separately.
 
 The final committed product snapshot passed the Docker status suite in 201s and the combined mounted gate in 402s, including both runtime dependency graphs, asset checks, five mounted cases and cleanup. Phase-local behavioral evidence is complete. Hosted delivery and retained review remain separate.
+
+## Independent rerun after the first verification
+
+The coordinator reran `mix test test/mix/tasks/scrypath_diagnose_test.exs --trace` with the project toolchain. The fresh-host process test passed in 13s, including JSON parity, worker startup and caller continuation. Within `scrypath_ops`, the isolated Postgres run of `mix test test/scrypath_ops_web/live/posture_live_test.exs:52 test/scrypath_ops_web/live/posture_live_test.exs:120 test/scrypath_ops_web/live/posture_live_test.exs:234 test/scrypath_ops_web/live/posture_live_test.exs:1011 --trace` passed all four selected tests. These cover source-local recovery, historical failures, lower bounds and retained timestamps.
+
+The first verifier treated the full browser result as a required gate. The plan's failure condition refers to required gates and affected cases. [CONTRIBUTING.md](../../../CONTRIBUTING.md) explicitly lists the scheduled full browser job as advisory. The full run remains red. Its overlay failure concerns palette, drawer and manage sheet selection, outside the changed progress details. The required mounted and affected browser cases have independent passing runs.

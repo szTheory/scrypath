@@ -1,6 +1,6 @@
 defmodule ScrypathOps.Posture do
   @moduledoc """
-  Pure fleet-posture summary over `Scrypath.sync_status/2` for allowlisted schemas.
+  Fleet posture for allowlisted schemas using the shared diagnosis collector.
 
   Shared by `ScrypathOpsWeb.PostureLive` (the deep per-schema signals table) and
   `ScrypathOpsWeb.ControlRoomLive` (the glanceable posture strip) so the headline,
@@ -51,7 +51,7 @@ defmodule ScrypathOps.Posture do
   @doc """
   Builds a posture summary by scanning the allowlist with the given Scrypath opts.
 
-  Performs one `Scrypath.sync_status/2` per schema. Returns a `%ScrypathOps.Posture{}`
+  Collects one diagnosis per schema. Returns a `%ScrypathOps.Posture{}`
   with a coarse `:state`, fleet counts, and a human headline/evidence pair.
   """
   @spec summary([module()], keyword()) :: t()
@@ -85,7 +85,7 @@ defmodule ScrypathOps.Posture do
   @type scan_result :: :unconfigured | :missing_backend | [row()]
 
   @doc """
-  Scans the allowlist: one `Scrypath.sync_status/2` per schema, bounded and run under
+  Scans the allowlist: one diagnosis per schema, bounded and run under
   `ScrypathOps.TaskSupervisor`. This is the only function in this module that does I/O, so it is
   the one thing a story or a unit test cannot call without the application running.
 
@@ -186,7 +186,7 @@ defmodule ScrypathOps.Posture do
 
   `now` is the snapshot instant stamped on the summary, and `previous_summary` (or `nil`) lets a
   refresh keep the source references a row last succeeded with when it could not be read this time.
-  A story builds its summary here from `Scrypath.sync_status/2` results, with no process running.
+  A story builds its summary here from fixture rows, with no process running.
   """
   @spec build(scan_result(), DateTime.t(), t() | nil) :: t()
   def build(:unconfigured, %DateTime{} = snapshot_at, _previous_summary) do
@@ -321,7 +321,7 @@ defmodule ScrypathOps.Posture do
   @ranks @rank_order |> Enum.with_index() |> Map.new()
 
   @doc """
-  Most urgent status of a Search health row, from the `Scrypath.sync_status/2` result.
+  Most urgent status of a Search health row, from the shared diagnosis verdict.
 
   Order: failed, retrying, pending, unverified (a `{:error, _}` row is `Not checked`; a queue
   that sync mode says should be observed but was not is `Not observed`), then clear. `:clear`
