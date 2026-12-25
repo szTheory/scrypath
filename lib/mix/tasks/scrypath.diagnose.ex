@@ -5,7 +5,10 @@ defmodule Mix.Tasks.Scrypath.Diagnose do
   @moduledoc """
   Diagnoses one schema using host configuration without starting host workers.
 
-      mix scrypath.diagnose MyApp.Post --json
+      MIX_QUIET=1 mix scrypath.diagnose MyApp.Post --json
+
+  Set `MIX_QUIET=1` for scripts so Mix suppresses build messages before
+  loading the task, including for path dependencies on Elixir 1.17.
 
   Writes one JSON document to stdout. Exit status is 0 for clear, 2 for a
   problem, 3 for incomplete evidence and 1 for an invocation or tool error.

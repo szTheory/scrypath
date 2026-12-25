@@ -64,6 +64,8 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     {_, 0} = System.cmd("mix", ["deps.compile"], cd: tmp, env: env, stderr_to_stdout: true)
 
     stderr = Path.join(tmp, "stderr")
+    # Mix can print dependency build messages before it loads the task.
+    env = [{"MIX_QUIET", "1"} | env]
     {out, status} = command("mix", ["scrypath.diagnose", "Host.Post", "--json"], tmp, env, stderr)
 
     assert status == 2, out

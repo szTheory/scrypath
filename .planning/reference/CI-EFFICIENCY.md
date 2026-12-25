@@ -68,6 +68,12 @@ Bot PR serialization (2026-11-20): four Dependabot PRs merged one at a time beca
 
 ## Findings and candidates
 
+### Phase 203 PR 246, 2026-12-24
+
+CI run 51697174089 started required jobs within 2–13s. Backend took 69s, package 110s, Ops 384s, repository contracts 593s, core 659s and mounted 885s. Mounted spent 280s baking and 559s in its runtime proof. The website check passed in 58s. Core and repository contracts overlapped the mounted path. The repository Node step took 185s after 389s of Mix checks. Measure its fixture setup separately before changing it.
+
+The dependency audit failed in 14s on existing advisories. Independent deep quality passed in 185s with zero Dialyzer errors. Three compatibility jobs passed. The Elixir 1.17.3 job took 572s and found dependency build messages before JSON. Running the process test locally on that version reproduced the failure in 5s with a warm build. The same test passed with `MIX_QUIET=1` in 10s. Run this focused check on the supported floor before pushing changes to CLI output. The maintainer approved the quiet setting for scripts.
+
 ### Phase 203 local diagnosis checks, 2026-12-24
 
 The isolated Ops mirror took 428s, with 46.6s in the actual suite. The same suite ran directly in 42s after the last CSS change. Use the direct suite and the catalog boundary probe before the isolated gate to catch broken names and stale copy early. The pre-push script took 91s, including 57s for the UI token and state-pair tests. The full advisory browser run reached its 600s execution limit and reported an older overlay assertion. Keep the scoped browser checks and investigate the overlay expectation separately.

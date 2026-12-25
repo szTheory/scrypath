@@ -24,8 +24,10 @@ Keep backend-native search under `Scrypath.Meilisearch.*`. The operator tasks ar
 ## `mix scrypath.diagnose`
 
 ```bash
-mix scrypath.diagnose MyApp.Blog.Post --json
+MIX_QUIET=1 mix scrypath.diagnose MyApp.Blog.Post --json
 ```
+
+Use `MIX_QUIET=1` when parsing stdout. Mix can print dependency build messages before it loads the task, particularly with a path dependency on Elixir 1.17. The setting suppresses those messages from the start of the Mix process.
 
 The command accepts exactly one schema and `--json`, and uses host configuration. It compiles and loads runtime configuration and starts the library's HTTP dependencies, without starting the host application, Repo or Oban. It owns the terminal process exit and temporarily captures the VM's standard error during boot and collection. Run it as its own terminal process, not inside a shared live VM where unrelated writers could be affected. It writes one version 0.1 JSON object to stdout; fixed diagnostics go to stderr.
 
