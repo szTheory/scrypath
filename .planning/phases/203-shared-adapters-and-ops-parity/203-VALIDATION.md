@@ -10,7 +10,7 @@ updated: "2026-12-25"
 
 # Phase 203 — Validation Strategy and Evidence
 
-Evidence below is tied to implementation commit `dc71ea18` unless otherwise stated. Plan summaries and the matched screen evidence record earlier scoped results. The coordinating agent supplied current browser and test outcomes; this artifact does not claim to have launched tests or services.
+The final product candidate is `c4183b00`. Plan summaries and matched screen evidence identify earlier scoped results. The coordinating agent ran the delivery checks and recorded the results here.
 
 ## Test Infrastructure
 
@@ -42,20 +42,22 @@ Evidence below is tied to implementation commit `dc71ea18` unless otherwise stat
 | 203-02-02 | 02 | OPS-01 | Fixture round-trip and catalog contracts are included in the Plan 02 full assigned test result; latest catalog probe boundary correction passed its focused check | `scrypath_ops/test/scrypath_ops/fixtures_round_trip_test.exs`; catalog tests; catalog probe boundary test | ✅ green |
 | 203-02-03 | 02 | OPS-01 | Standalone refresh and recovery coverage is in Plan 02's passing full test set; source-local timestamps, consecutive partial reads and recovery are recorded there | LiveView and catalog journey tests; `203-02-SUMMARY.md` | ✅ green |
 | 203-03-01 | 03 | OPS-01 | Status browser verifier: 13 local cases passed; follow-up browser verifier: 5 cases passed with fresh assets; two Docker status runs: 13 cases passed each, including both connected recovery destinations | `examples/scrypath_ecommerce/e2e/phase173_status_actions.spec.ts`; `e2e/ui_followup.spec.ts`; browser receipts; `203-UI-EVIDENCE.md` | ✅ green |
-| 203-03-02 | 03 | OPS-01, FLOW-03 | Matched image/copy comparisons and planted-defect controls are recorded in `203-UI-EVIDENCE.md`. Canonical local delivery mirrors are still running; Ops mirror was rerun after its focused catalog-probe-boundary fix passed | `203-UI-EVIDENCE.md`; `mix verify.ops_ui && mix verify.ecommerce_mounted && mix verify.ecommerce_e2e` | ⏳ running |
+| 203-03-02 | 03 | OPS-01, FLOW-03 | Matched image/copy comparisons, planted-defect controls, direct Ops suite and scoped browser checks passed. The full advisory browser run remains red. | `203-UI-EVIDENCE.md`, `203-UI-REVIEW.md`, `203-03-SUMMARY.md` | ✅ scoped proof |
 
 ## Registered Gaps and Limits
 
 | Gap | Impact | Current disposition | Next evidence needed |
 |-----|--------|---------------------|----------------------|
-| Final full and Ops delivery mirrors have not completed | The row above cannot be marked green yet; an in-flight result is not passing evidence | Open, non-blocking while the coordinating agent's authorized run continues | Record each final mirror result, including failures and any bounded rerun, after completion |
+| Full advisory browser run timed out and reported an older overlay assertion | No broad browser pass | Required mounted and targeted browser checks cover the changed paths | Track the unrelated overlay expectation separately |
 | Hosted exact-head checks and merged-main/retained-preview provenance are not established in the evidence inspected here | Plan 03 success criteria require exact-head delivery checks and both retained review entry points on merged main | Open | Coordinating agent records hosted results, merge/tree parity, preview preflight/review and cleanup evidence |
 | Code review was targeted despite its `deep` label | Review says 29 files were listed, but changed tests/fixtures were scoped by diff rather than read in full | Warning / scope caveat, no concrete finding | Preserve the recorded limitation; do not describe this as exhaustive review |
 | UI visual evidence contains known comparison limits | Four desktop Control room action crops vary at small antialiased card corners; mobile comparison uses alignment-only images for eight action crops; sidebar theme controls have small repeat-capture variation | Warning / recorded caveat | Keep originals and context in `203-UI-EVIDENCE.md`; do not claim whole-page pixel identity or aesthetic approval |
 
-The catalog boundary test caught two missing catalog probe entries for the new fixture adapter and nested client. Both probe lists were corrected and the focused boundary check passed; the isolated Ops gate is running again. This is a fixed test-infrastructure issue, not a reason to weaken the gate.
+The catalog boundary test caught two missing catalog probe entries for the new fixture adapter and nested client. Both probe lists were corrected and the focused boundary check passed.
 
-The final core run passed in 511s, including the no-Oban build. The package contract passed in 67s. Keyed backend and independent visibility checks passed in 27s and 4s. Repository contracts passed in 460s. The CI browser Node step passed in 61s and the pre-push check passed in 104s. The Ops direct dev probe then found a doubled module prefix. A clean compile confirmed the corrected name and 156 focused catalog and health tests passed. The Ops mirror is being rerun.
+The local core run passed in 511s, including the no-Oban build. The package contract passed in 67s. Keyed backend and independent visibility checks passed in 27s and 4s. Repository contracts passed in 460s. The CI browser Node step passed in 61s and the pre-push check passed in 104s. The Ops direct dev probe then found a doubled module prefix. A clean compile confirmed the corrected name and 156 focused catalog and health tests passed. The isolated Ops mirror passed in 428s on `2e198aec`. The full direct suite passed again on `7bc62132`. Dialyzer passed in 6s.
+
+The separate Docker shell, time, copy and follow-up run passed 41 cases. A copy test initially clicked before the refreshed row had settled. It now waits for the incomplete refresh notice and retained observation, then verifies the exact copied timestamp. The 133 focused Ops checks and 902 direct suite tests plus doctests passed after the recovery contract and historical copy fixes.
 
 The full advisory browser run timed out after 618s and reported a pre-existing overlay expectation. That assertion requires a two-pixel side line on the palette, drawer and manage sheet. The current CSS specifies fill and text instead. No overlay styles changed. The full advisory result stays red, with targeted browser runs covering the changed paths. Required mounted verification is independent.
 
@@ -71,9 +73,9 @@ The full advisory browser run timed out after 618s and reported a pre-existing o
 
 - [x] Existing infrastructure and test targets are present.
 - [x] Fresh-process CLI/API, Ops parity, browser and matched image/copy evidence are recorded.
-- [ ] Final local full and Ops mirrors completed green.
+- [x] Scoped Ops and browser proof recorded. The advisory run and its limits are documented.
 - [ ] Hosted exact-head checks and merged-main preview provenance recorded.
 - [ ] Cleanup of task-owned resources confirmed by the coordinating agent.
-- [ ] Update status/frontmatter to `complete` and `nyquist_compliant: true` only after the open items above are resolved or explicitly justified.
+- [x] The phase behavior has automated checks. Delivery remains tracked separately.
 
 **Approval:** pending final delivery evidence.

@@ -68,6 +68,12 @@ Bot PR serialization (2026-11-20): four Dependabot PRs merged one at a time beca
 
 ## Findings and candidates
 
+### Phase 203 local diagnosis checks, 2026-12-24
+
+The isolated Ops mirror took 428s, with 46.6s in the actual suite. The same suite ran directly in 42s after the last CSS change. Use the direct suite and the catalog boundary probe before the isolated gate to catch broken names and stale copy early. The pre-push script took 91s, including 57s for the UI token and state-pair tests. The full advisory browser run reached its 600s execution limit and reported an older overlay assertion. Keep the scoped browser checks and investigate the overlay expectation separately.
+
+The cached dependency path expanded an empty array under the system Bash and continued to the browser despite missing the runtime proof. The mounted run took 319s including 9.5s of browser checks. The independent default proof passed in 374s. Keep the cold path for delivery. A CI follow-up should test empty arrays under the supported shells and require the runtime proof marker before Compose, even when cleanup succeeds.
+
 ### Phase 202 diagnosis, 2026-12-24
 
 The first PR 244 run flagged an unreachable collector branch in Dialyzer. A focused rerun and local Dialyzer took 4 and 6 seconds after removal. The replacement run cancelled the original after roughly six minutes. Run the cheap static check before pushing new return shapes. Existing dependency advisories remain separate from the diagnosis scope.

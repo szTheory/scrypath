@@ -63,6 +63,8 @@ No outstanding findings in the targeted re-review.
 - **WR-01: fixed in code.** Headline counts are qualified when source windows are cut or a relevant source is unavailable, including mixed fleets.
 - Keyboard recovery now routes from the fixture screen to the real mounted recovery path, with destination and selected-schema assertions. The standalone fixture config supplies corresponding allowed schemas and a scoped test client. No additional concrete defect was established in these paths by this re-review.
 
+The final focused review through `c4183b00` found no new regressions. Both screens now prioritize the hidden-history notice over the generic connection error. Source and generated styles agree with the browser assertions for progress detail size, weight and line height.
+
 ---
 
 _Reviewer: gsd-code-reviewer_
