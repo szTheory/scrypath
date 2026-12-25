@@ -112,6 +112,21 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
   end
 
   @tag :review_regression
+  test "an unread queue does not qualify a complete backend count" do
+    failed = status(backend_failed: [:failure])
+    unread = status(mode: :oban, observed?: false)
+
+    summary =
+      Posture.build(
+        [{OpsPostA, {:ok, failed}}, {OpsPostB, {:ok, unread}}],
+        ~U[2026-10-06 17:18:42Z],
+        nil
+      )
+
+    assert summary.headline == "1 Meilisearch task failed"
+  end
+
+  @tag :review_regression
   test "unverified history preserves the verified success timestamp across a later error" do
     fixture = ScrypathOps.Phase173FixtureSource.fixture(%{"scenario" => "healthy"})
     [schema] = fixture.allowlist
