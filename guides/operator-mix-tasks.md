@@ -24,12 +24,10 @@ Keep backend-native search under `Scrypath.Meilisearch.*`. The operator tasks ar
 ## `mix scrypath.diagnose`
 
 ```bash
-MIX_QUIET=1 mix scrypath.diagnose MyApp.Blog.Post --json
+MIX_QUIET=1 mix scrypath.diagnose MyApp.Post --json
 ```
 
-Use `MIX_QUIET=1` when parsing stdout. Mix can print dependency build messages before it loads the task, particularly with a path dependency on Elixir 1.17. The setting suppresses those messages from the start of the Mix process.
-
-The command accepts exactly one schema and `--json`, and uses host configuration. It compiles and loads runtime configuration and starts the library's HTTP dependencies, without starting the host application, Repo or Oban. It owns the terminal process exit and temporarily captures the VM's standard error during boot and collection. Run it as its own terminal process, not inside a shared live VM where unrelated writers could be affected. It writes one version 0.1 JSON object to stdout; fixed diagnostics go to stderr.
+Use `MIX_QUIET=1` to suppress Mix build messages before the task loads. The command reads host configuration and starts the HTTP client dependencies, but does not start the host application, Repo or Oban. It owns its terminal process and temporarily captures VM standard error during collection; run it separately, not in a shared VM. It prints one version 0.1 JSON object to stdout and fixed diagnostics to stderr.
 
 | Exit | Meaning |
 | --- | --- |
@@ -38,9 +36,60 @@ The command accepts exactly one schema and `--json`, and uses host configuration
 | 3 | Incomplete: required evidence is missing or unverified. |
 | 1 | Invocation or tool error. |
 
-Errors use the fixed document `{"format":"0.1","outcome":"error","error":"report_unavailable"}`. No credentials or other arguments are accepted. Reads of the backend and queue are independent, not an atomic snapshot. The task examines bounded retained history; an empty backend history does not verify visibility, and an unstarted queue remains unread rather than being reported empty. A known problem remains visible alongside an evidence gap.
+Errors use the fixed document `{"format":"0.1","outcome":"error","error":"report_unavailable"}` and the fixed stderr diagnostic `scrypath.diagnose: report unavailable`. The command accepts exactly one schema and `--json`; credentials and other arguments are not accepted.
 
-Deployed hosts can call `Scrypath.diagnose(MyApp.Blog.Post, opts)` and receive `{outcome, json}` without Mix or process termination. It uses normal application, repo and explicit option precedence; `:observed_at`, `:environment` and `:format` select report metadata. The host owns its logging and credentials: output from unrelated host processes is outside the report's sanitization boundary.
+For a release, compile a searchable schema and a fixed wrapper into your application:
+
+```elixir
+defmodule MyApp.Post do
+  use Ecto.Schema
+  use Scrypath, fields: [:title]
+
+  embedded_schema do
+    field :title, :string
+  end
+end
+```
+
+```elixir
+defmodule MyApp.Incident do
+  def run, do: Scrypath.diagnose(MyApp.Post)
+
+  def print do
+    {_outcome, json} = run()
+    IO.puts(json)
+    :ok
+  end
+end
+```
+
+For a fresh evaluation, start only the client applications needed by your configured backend (the default Meilisearch client uses `Application.ensure_all_started(:req)`) before calling the wrapper. Do not start the host application or its workers just to diagnose it:
+
+```bash
+bin/my_app eval '{:ok, _} = Application.ensure_all_started(:req); MyApp.Incident.print()'
+```
+
+For an already running instance, use its existing applications and configuration:
+
+```bash
+bin/my_app rpc 'MyApp.Incident.print()'
+```
+
+Both commands call the same fixed wrapper. `run/0` returns the outcome and JSON tuple; `print/0` prints once and returns normally, including for a problem or error. It does not map outcomes to process exits. Unlike the terminal task, the wrapper does not capture host output. The host owns logging and instrumentation, and unrelated process output and configured telemetry handlers are outside the report sanitization boundary.
+
+Check that `format` is `"0.1"` and validate the report shape before using it. Reject unknown formats. For example, `outcome: problem` with an `inspect_failed` check identifies failed work. An `inspect_queue` check alongside `sources.queue.state: unread` means the queue still needs inspection. Use source-qualified IDs to distinguish a backend task from a queue job with the same numeric ID. The other investigation codes are `inspect_retrying`, `inspect_pending` and `inspect_backend`. Treat these as investigation prompts only.
+
+The backend and queue reads are independent, not an atomic snapshot. The report covers only retained history; bounded cuts make counts lower bounds. Missing or unread sources differ from an observed empty source, and an empty backend history does not establish visibility. Prepared-index work is excluded from the live-index diagnosis. A successful retained task does not establish current freshness. A known problem remains visible even when another source is unread.
+
+The report is capped at 32 KiB and includes up to 20 work references per source. Check `details_omitted` before treating those references as exhaustive. The backend reads up to 1,000 tasks per status window. Check `cuts`, `success_cuts` and each count’s `lower_bound` separately. A cut in older success history alone can coexist with a clear verdict.
+
+### Credentials and release access
+
+Use runtime secrets. The packaged check used Meilisearch 1.15 with only `tasks.get` on `scrypath_post`. A key for another index could not read the target task. The live PostgreSQL 16 check used a non-owner login with `CONNECT` on the database, `USAGE` on the `jobs` schema and `SELECT` on `jobs.oban_jobs`. Removing each grant prevented its corresponding read or connection. No sequence or write privileges were needed. Verify the effective grants in your deployment, including inherited and public access. The queue query reads job arguments, so table access can expose more than the report.
+
+The test node ran Oban with queues, plugins, staging and database leadership disabled. Worker nodes need their own operational privileges. Fresh evaluation sees no running Oban instance and reports an unread queue. The test host set `req_options: [retry: false]` to avoid client retry messages in the terminal output. Check your own logging and retry configuration before piping release output into a parser.
+
+Restrict access to the fixed wrapper separately. An account with unrestricted shell or release eval/RPC access can execute arbitrary code with that account’s authority, regardless of the wrapper allowlist. Protect runtime credentials, database read scope, host logs and instrumentation accordingly.
 
 ## `mix scrypath.status`
 

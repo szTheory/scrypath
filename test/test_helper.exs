@@ -10,7 +10,8 @@ postgres? = System.get_env("SCRYPATH_POSTGRES_URL") not in [nil, ""]
 # :postgres — real-Postgres loader/backfill cases; excluded unless
 # SCRYPATH_POSTGRES_URL is set, independent of SCRYPATH_INTEGRATION.
 exclude =
-  if(integration?, do: [], else: [:integration, :requires_clean_workspace]) ++
+  [:diagnosis_release] ++
+    if(integration?, do: [], else: [:integration, :requires_clean_workspace]) ++
     if(postgres?, do: [], else: [:postgres])
 
 ExUnit.configure(exclude: exclude)

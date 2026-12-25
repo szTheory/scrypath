@@ -46,12 +46,16 @@ Point Scrypath at Meilisearch in **`config/runtime.exs`** or **`config/dev.exs`*
 ```elixir
 import Config
 
-config :scrypath, :defaults,
-  backend: Scrypath.Meilisearch,
-  meilisearch_url: System.get_env("SCRYPATH_MEILISEARCH_URL") || "http://127.0.0.1:7700",
-  meilisearch_api_key: System.get_env("SCRYPATH_MEILISEARCH_API_KEY"),
-  repo: MyApp.Repo
+if config_env() != :test do
+  config :scrypath, :defaults,
+    backend: Scrypath.Meilisearch,
+    meilisearch_url: System.get_env("SCRYPATH_MEILISEARCH_URL") || "http://127.0.0.1:7700",
+    meilisearch_api_key: System.get_env("SCRYPATH_MEILISEARCH_API_KEY"),
+    repo: MyApp.Repo
+end
 ```
+
+Keep the guard in `config/runtime.exs`. Mix loads runtime settings after `config/test.exs`, so an unconditional block would replace the [offline test stub](testing-your-app.md#setup) with the live endpoint and credentials.
 
 Scrypath reads these defaults from its own **`:scrypath`** application key, and any option you pass to a call overrides them (see [Getting Started](getting-started.md) for the shape: **backend module** + explicit **`sync_mode`** at call sites).
 

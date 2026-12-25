@@ -297,7 +297,7 @@ defmodule Scrypath.GuidePathLiveTest do
     }
 
     source
-    |> with_system_env(variables, &Config.Reader.eval!("golden-path-config.exs", &1))
+    |> with_system_env(variables, &Config.Reader.eval!("golden-path-config.exs", &1, env: :dev))
     |> put_in([:scrypath, :defaults, :index_prefix], prefix)
     |> Application.put_all_env()
   end

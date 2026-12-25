@@ -4,7 +4,7 @@
 #
 # The harness is a closed list. Anything else the guide's code needs has to be in the guide:
 #
-#   1. the schema and the context are read from guides/golden-path.md, which the guide builds on;
+#   1. the runtime config, schema and context are read from guides/golden-path.md;
 #   2. the repo `MyApp.Repo`, the `posts` and `oban_jobs` tables are defined here, on SQLite
 #      (the guide uses `MyApp.Repo` and never says what database sits behind it);
 #   3. `MyApp.DataCase` is defined here as `mix phx.gen` writes it (an Ecto sandbox checkout);
@@ -35,8 +35,22 @@ end
 
 guide
 |> Guides.fence!("config :my_app, Oban")
-|> then(&Config.Reader.eval!("testing-guide-config.exs", &1))
+|> then(&Config.Reader.eval!("testing-guide-config.exs", &1, env: :test))
 |> Application.put_all_env()
+
+# Runtime config loads after test config. Check the stub before any request can run.
+test_defaults = Application.fetch_env!(:scrypath, :defaults)
+
+golden
+|> Guides.fence!("config :scrypath")
+|> then(&Config.Reader.eval!("runtime.exs", &1, env: :test))
+|> Application.put_all_env()
+
+defaults = Application.fetch_env!(:scrypath, :defaults)
+
+if defaults != test_defaults or defaults[:meilisearch_api_key] != nil do
+  raise "runtime config replaced the test endpoint or introduced a key"
+end
 
 {:ok, _apps} = Application.ensure_all_started([:req, :plug, :ecto_sql, :ecto_sqlite3, :oban])
 

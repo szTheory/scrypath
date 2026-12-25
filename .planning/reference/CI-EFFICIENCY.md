@@ -68,6 +68,16 @@ Bot PR serialization (2026-11-20): four Dependabot PRs merged one at a time beca
 
 ## Findings and candidates
 
+### Retained review repair on main, 2026-12-24
+
+Main run 51706999886 passed all required checks and all four compatibility combinations. Queue delays were 2–16s. Backend took 75s, package 138s, core 479s, Ops 455s, repository contracts 603s and mounted 898s. Mounted spent 286s baking and 577s proving the runtime. The audit flagged existing advisories in 13s and the separate quality step passed in 159s. Release Please took 22s and skipped publication. The retained capture took 116s. Keep the local review self-test first and preserve the complete matrix for changes to the capture path.
+
+### Phase 203 delivery and retained review, 2026-12-24
+
+PR 246 rerun 51701300438 passed the four compatibility combinations and all required checks. Queue delays were 2–10s. Backend took 112s, package 114s, Ops 456s, repository contracts 601s, core 566s and mounted 1222s. The mounted path spent 392s baking and 782s in the runtime proof. The website took 60s. On merged main, 51703967612 passed all required and compatibility checks. Queue delays were 2–16s. Backend took 67s, package 134s, Ops 408s, repository contracts 598s, core 567s and mounted 1254s. The website took 48s to build and 22s to deploy. Release Please took 25s and skipped publication.
+
+PR 247 run 51705022834 started jobs in 2–13s. Backend took 77s, package 97s, Ops 594s, repository contracts 596s, core 647s and mounted 895s. The browser path spent 283s baking and 564s proving runtime behavior. The compatibility matrix skipped on this review-only change. The local browser contract run caught an overlapping commit changing the source identity. On a fixed head all 162 passed in 106s. The 37 review self-tests completed in under a second. Run those first for changes to the review tool. The mounted build and runtime costs varied by over five minutes between runs. Collect cache and runner data before changing either proof. The three dependency audits reported existing advisories and independent Dialyzer checks reported zero errors.
+
 ### Phase 203 PR 246, 2026-12-24
 
 CI run 51697174089 started required jobs within 2–13s. Backend took 69s, package 110s, Ops 384s, repository contracts 593s, core 659s and mounted 885s. Mounted spent 280s baking and 559s in its runtime proof. The website check passed in 58s. Core and repository contracts overlapped the mounted path. The repository Node step took 185s after 389s of Mix checks. Measure its fixture setup separately before changing it.

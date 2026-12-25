@@ -81,11 +81,13 @@ Point Scrypath at Meilisearch in `config/runtime.exs`:
 ```elixir
 import Config
 
-config :scrypath, :defaults,
-  backend: Scrypath.Meilisearch,
-  meilisearch_url: System.get_env("SCRYPATH_MEILISEARCH_URL") || "http://127.0.0.1:7700",
-  meilisearch_api_key: System.get_env("SCRYPATH_MEILISEARCH_API_KEY"),
-  repo: MyApp.Repo
+if config_env() != :test do
+  config :scrypath, :defaults,
+    backend: Scrypath.Meilisearch,
+    meilisearch_url: System.get_env("SCRYPATH_MEILISEARCH_URL") || "http://127.0.0.1:7700",
+    meilisearch_api_key: System.get_env("SCRYPATH_MEILISEARCH_API_KEY"),
+    repo: MyApp.Repo
+end
 ```
 
 Filtering and sorting also need index settings: follow [apply index settings](https://hexdocs.pm/scrypath/golden-path.html#apply-index-settings) before your first filtered search.

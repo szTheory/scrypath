@@ -48,7 +48,7 @@ defmodule Scrypath.Release.GuideHarnessContractTest do
     ~S{guide |> Guides.fence!("config :scrypath") |> Guides.rename(namespace)},
     ~S{guide |> Guides.fence!(needle) |> Guides.rename(app.namespace) |> Code.eval_string()},
     ~S{guide |> Guides.fence!(@search_needle) |> Guides.rename(app.namespace) |> Code.eval_string()},
-    ~S{source |> with_system_env(variables, &Config.Reader.eval!("golden-path-config.exs", &1))}
+    ~S{source |> with_system_env(variables, &Config.Reader.eval!("golden-path-config.exs", &1, env: :dev))}
   ]
 
   @config_literals ["SCRYPATH_MEILISEARCH_URL", "SCRYPATH_MEILISEARCH_API_KEY"] |> Enum.sort()
