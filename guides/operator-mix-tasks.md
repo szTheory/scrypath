@@ -77,11 +77,19 @@ bin/my_app rpc 'MyApp.Incident.print()'
 
 Both commands call the same fixed wrapper. `run/0` returns the outcome and JSON tuple; `print/0` prints once and returns normally, including for a problem or error. It does not map outcomes to process exits. Unlike the terminal task, the wrapper does not capture host output. The host owns logging and instrumentation, and unrelated process output and configured telemetry handlers are outside the report sanitization boundary.
 
-Validate `format` and the expected report shape before consuming fields. For example, `outcome: problem` with an `inspect_failed` check identifies failed work; an `inspect_queue` check alongside `sources.queue.state: unread` means the queue still needs inspection, not that it is empty. Use source-qualified IDs to distinguish a backend task from a queue job with the same numeric ID. Check codes are closed recommendations, not commands to execute automatically.
+Check that `format` is `"0.1"` and validate the report shape before using it. Reject unknown formats. For example, `outcome: problem` with an `inspect_failed` check identifies failed work. An `inspect_queue` check alongside `sources.queue.state: unread` means the queue still needs inspection. Use source-qualified IDs to distinguish a backend task from a queue job with the same numeric ID. The other investigation codes are `inspect_retrying`, `inspect_pending` and `inspect_backend`. Treat these as investigation prompts only.
 
 The backend and queue reads are independent, not an atomic snapshot. The report covers only retained history; bounded cuts make counts lower bounds. Missing or unread sources differ from an observed empty source, and an empty backend history does not establish visibility. Prepared-index work is excluded from the live-index diagnosis. A successful retained task does not establish current freshness. A known problem remains visible even when another source is unread.
 
-Use runtime secrets and a backend key restricted to reading tasks for the target index. The database account needs read access to the queue data that diagnosis inspects; a worker node has separate operational privileges. The exact minimum effective grants depend on your deployment and should be verified against its actual reader. Restrict access to the fixed wrapper separately: an account with unrestricted shell or release eval/RPC access can execute arbitrary code with that account’s authority, regardless of the wrapper allowlist. Protect runtime credentials, database read scope, host logs and instrumentation accordingly.
+The report is capped at 32 KiB and includes up to 20 work references per source. Check `details_omitted` before treating those references as exhaustive. The backend reads up to 1,000 tasks per status window. Check `cuts`, `success_cuts` and each count’s `lower_bound` separately. A cut in older success history alone can coexist with a clear verdict.
+
+### Credentials and release access
+
+Use runtime secrets. The packaged check used Meilisearch 1.15 with only `tasks.get` on `scrypath_post`. A key for another index could not read the target task. The live PostgreSQL 16 check used a non-owner login with `CONNECT` on the database, `USAGE` on the `jobs` schema and `SELECT` on `jobs.oban_jobs`. Removing each grant prevented its corresponding read or connection. No sequence or write privileges were needed. Verify the effective grants in your deployment, including inherited and public access. The queue query reads job arguments, so table access can expose more than the report.
+
+The test node ran Oban with queues, plugins, staging and database leadership disabled. Worker nodes need their own operational privileges. Fresh evaluation sees no running Oban instance and reports an unread queue. The test host set `req_options: [retry: false]` to avoid client retry messages in the terminal output. Check your own logging and retry configuration before piping release output into a parser.
+
+Restrict access to the fixed wrapper separately. An account with unrestricted shell or release eval/RPC access can execute arbitrary code with that account’s authority, regardless of the wrapper allowlist. Protect runtime credentials, database read scope, host logs and instrumentation accordingly.
 
 ## `mix scrypath.status`
 

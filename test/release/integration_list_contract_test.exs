@@ -24,6 +24,14 @@ defmodule Scrypath.Release.IntegrationListContractTest do
           "release trees and needs no Meilisearch, so it does not belong in the backend lane.",
       revisit: "Revisit when verify.ops_ui stops running it."
     },
+    "test/release/diagnosis_release_test.exs" => %{
+      reason:
+        "Builds a packaged release and provisions its own isolated Docker services. Run " <>
+          "SCRYPATH_INTEGRATION=1 mix test --only diagnosis_release " <>
+          "test/release/diagnosis_release_test.exs with a fresh SCRYPATH_DIAGNOSIS_RECEIPT path.",
+      revisit:
+        "Revisit a recurring lane once the measured build cost and local service requirements justify it."
+    },
     "test/mix/tasks/verify_release_parity_test.exs" => %{
       reason:
         "One canary test that downloads a published release from Hex. No lane runs it: it " <>
