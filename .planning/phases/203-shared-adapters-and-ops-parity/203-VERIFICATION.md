@@ -18,8 +18,8 @@ covered_digest: "v4:sha256:7bde40773ed9ccdd018e881dcfc2bc42614db2d405ca371fcacd1
 
 # Phase 203: Shared Adapters and Ops Parity Verification Report
 
-**Phase goal:** Operators get the same diagnosis from Mix and a deployed host, and Search health agrees for the same schema.  
-**Status:** passed for phase-local behavior  
+**Phase goal:** Operators get the same diagnosis from Mix and a deployed host, and Search health agrees for the same schema.
+**Status:** passed for phase-local behavior
 **Re-verification:** Yes; after gate classification clarification and named behavioral test reruns.
 
 ## Observable truths
