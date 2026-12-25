@@ -110,6 +110,51 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
     :ok
   end
 
+  @tag :partial_reference
+  test "Control room retains newer partial failures after source and whole-row errors", %{
+    conn: conn
+  } do
+    ControlRoomStubs.put_degraded_posture!()
+    Application.put_env(:scrypath_ops, :schema_allowlist, [OpsPostA])
+    {:ok, room, _} = live(conn, ~p"/ops")
+    assigns = :sys.get_state(room.pid).socket.assigns
+    initial = assigns.posture
+    [{schema, {:ok, row}}] = initial.rows
+    t1 = initial.refreshed_at
+    t2 = DateTime.add(t1, 60)
+    cut = row |> put_in([:backend, :counts, :failed], 5) |> put_in([:backend, :cuts], [:failed])
+    partial = ScrypathOps.Posture.build([{schema, {:ok, cut}}], t2, initial)
+
+    current_html =
+      render_component(
+        &ScrypathOpsWeb.ControlRoomLive.render/1,
+        Map.put(assigns, :posture, partial)
+      )
+
+    refute current_html =~ "historical failures: at least 5"
+
+    source_error =
+      row
+      |> put_in([:backend, :state], :error)
+      |> put_in([:backend, :counts], nil)
+      |> Map.put(:verdict, {:incomplete, nil})
+
+    for rows <- [[{schema, {:ok, source_error}}], [{schema, {:error, :not_checked}}]] do
+      summary = ScrypathOps.Posture.build(rows, DateTime.add(t1, 120), partial)
+
+      html =
+        render_component(
+          &ScrypathOpsWeb.ControlRoomLive.render/1,
+          Map.put(assigns, :posture, summary)
+        )
+
+      assert html =~ "historical failures: at least 5"
+      assert html =~ DateTime.to_iso8601(t2)
+      assert html =~ "historical failures: 1"
+      refute html =~ ~s(data-sync-status="failed")
+    end
+  end
+
   @tag :review_regression
   test "a whole-row failure shows dated historical failures without a current Failed verdict", %{
     conn: conn

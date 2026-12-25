@@ -48,6 +48,58 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
     refute html =~ ~s(data-sync-status="failed")
   end
 
+  @tag :partial_reference
+  test "source-local errors retain partial evidence, while verified empty clears it" do
+    now = ~U[2026-10-06 17:18:42Z]
+    row = status(backend_failed: [:failure])
+    initial = Posture.build([{OpsPostA, {:ok, row}}], now, nil)
+    cut = row |> put_in([:backend, :counts, :failed], 5) |> put_in([:backend, :cuts], [:failed])
+    partial = Posture.build([{OpsPostA, {:ok, cut}}], DateTime.add(now, 60), initial)
+
+    first_html =
+      render_component(&SearchHealth.health_schema_row/1,
+        row: hd(partial.rows),
+        summary: partial,
+        mount_path: "/ops",
+        now: partial.refreshed_at
+      )
+
+    refute first_html =~ "Historical failures: at least 5"
+
+    unverified =
+      row
+      |> put_in([:backend, :visibility], :unverified)
+      |> put_in([:backend, :counts, :failed], 0)
+
+    gap = Posture.build([{OpsPostA, {:ok, unverified}}], DateTime.add(now, 120), partial)
+    assert gap.partial_failure_refs[OpsPostA].backend.failed_count == 5
+
+    unavailable =
+      row
+      |> put_in([:backend, :state], :error)
+      |> put_in([:backend, :counts], nil)
+      |> Map.put(:verdict, {:incomplete, nil})
+
+    error = Posture.build([{OpsPostA, {:ok, unavailable}}], DateTime.add(now, 180), gap)
+
+    html =
+      render_component(&SearchHealth.health_schema_row/1,
+        row: hd(error.rows),
+        summary: error,
+        mount_path: "/ops",
+        now: error.refreshed_at
+      )
+
+    assert html =~ "Historical failures: at least 5"
+    assert html =~ DateTime.to_iso8601(DateTime.add(now, 60))
+    refute html =~ ~s(data-sync-status="failed")
+
+    empty = row |> put_in([:backend, :counts, :failed], 0) |> Map.put(:verdict, {:clear, nil})
+    verified = Posture.build([{OpsPostA, {:ok, empty}}], DateTime.add(now, 240), error)
+    refute Map.has_key?(verified.partial_failure_refs[OpsPostA], :backend)
+    assert verified.last_success_refs[OpsPostA].backend.failed_count == 0
+  end
+
   @tag :review_regression
   test "unverified history does not overwrite a verified historical failure" do
     now = ~U[2026-10-06 17:18:42Z]
@@ -184,7 +236,7 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
     cut = status(queue: %{failed: [:job]}) |> put_in([:queue, :cuts], [:failed])
     first = Posture.build([{OpsPostA, {:ok, cut}}], now, nil)
     failed = Posture.build([{OpsPostA, {:error, :not_checked}}], DateTime.add(now, 60), first)
-    assert failed.last_success_refs[OpsPostA].queue.failed_lower_bound
+    assert failed.partial_failure_refs[OpsPostA].queue.failed_count == 1
 
     html =
       render_component(&SearchHealth.health_schema_row/1,

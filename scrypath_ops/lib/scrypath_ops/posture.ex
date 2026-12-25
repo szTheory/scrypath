@@ -29,6 +29,7 @@ defmodule ScrypathOps.Posture do
           queue_failed_count: non_neg_integer(),
           queue_observed_count: non_neg_integer(),
           last_success_refs: map(),
+          partial_failure_refs: map(),
           refreshed_at: DateTime.t() | nil,
           headline: String.t(),
           evidence: String.t()
