@@ -76,6 +76,8 @@ The exact head passed required checks in run 51679392735. Backend took 69s, pack
 
 The merged main run 51681891707 queued mounted for 12s. Required backend, package, core, Ops UI and repository contracts took 68s, 109s, 638s, 494s and 596s. Mounted took 898s, including 284s for Bake and 568s for the proof. The same dependency audit failed in the advisory lane. The mounted proof still dominates. Compare its internal setup and browser timings before changing scope or caching.
 
+Release Please run 51681891716 took 24s for the release job after a 3s queue and opened #245 without PR checks. Publishing was skipped. Keep the bot PR pending until the milestone and explicit release decision. The Phase 203 local Ops mirror spent 208s before reporting two absent catalog probe entries. The focused catalog membership assertion takes 0.1s after startup. Run that assertion before building Ops when adding catalog modules, and retain both cold probes for actual compiler separation.
+
 ### 2026-12-24 — Scrypath 0.4.3 release PR 230
 
 Run 51619603660 started the required jobs within 11 seconds of each other. Backend finished in 104 seconds and package in 169 seconds. The advisory dependency audit flagged the known Cloak findings within 32 seconds of job start. At four minutes the mounted job was still baking images. The version bump, changelog and manifest triggered the full mounted build. Consider a narrower classifier only after proving package metadata cannot affect the mounted build or its checks. Keep the current gate.

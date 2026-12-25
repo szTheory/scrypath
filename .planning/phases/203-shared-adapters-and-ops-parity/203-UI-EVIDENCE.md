@@ -1,32 +1,39 @@
 # Phase 203 matched screen evidence
 
-The baseline uses the committed phase checkout before Ops changes. The candidate uses the shared collector with the Control room success-history fix. Both captures used the same disposable standalone Ops test endpoint, frozen UTC clock (2026-04-17T18:00:00Z), Chromium, fonts, reduced motion, 960px viewport height and the existing Control room fixture with one failed backend task for OpsPostA and empty history for OpsPostB. The second fixture adds an unread Oban queue. The routes were /ops/ and /ops/health. No host data was used.
+The baseline uses the committed phase checkout before Ops changes. The candidate includes the final retention and fleet-count fixes. The first unverified observation has no historical label. A fleet count with another unverified schema reads “at least 1 Meilisearch task failed”. Both captures used the same disposable standalone Ops test endpoint, frozen UTC clock (2026-04-17T18:00:00Z), Chromium, fonts, reduced motion, 960px viewport height and the existing Control room fixture with one failed backend task for OpsPostA and empty history for OpsPostB. The second fixture adds an unread Oban queue. The routes were /ops/ and /ops/health. No host data was used.
 
 The baseline showed Clear on OpsPostB with an unused queue. The candidate shows Not observed and directs the operator to check Meilisearch access. Both versions preserve the failed task and recovery link. With an unread queue the candidate explains the gap and the absence of an earlier observation. Control room names both affected schemas. Only the verdict, progress evidence and affected scope have approved copy changes.
 
-All 16 pairs matched the expected full visible text. The comparison checked fixed heading and refresh positions, control sizes, identity and action copy, and decoded pixel crops. Of 56 crops, 52 were byte-identical. The four desktop Control room secondary-action crops matched exactly outside the antialiased top corners of the two cards. The corners differed by 8 light or 10 dark pixels per crop with at most 4 levels of channel difference after the cards moved down 64px. Repeated baseline captures also showed minor variation in the sidebar theme controls. The test covers the specified controls and text, with the surrounding page available for visual review.
+All 16 pairs matched the expected full visible text. The comparison checked fixed heading and refresh positions, control sizes, identity and action copy, and decoded pixel crops. Of 56 crops, 52 were byte-identical. The four desktop Control room secondary-action crops matched exactly outside the antialiased top corners of the two cards. The corners differed by 8 light or 10 dark pixels per crop with at most 4 levels of channel difference after the cards moved down 64px. Repeated baseline captures also showed minor variation in the sidebar theme controls. The test covers the specified controls and text, with the surrounding page available for visual review. On mobile the longer verdict displaced the recovery action by 23.39px and secondary actions by 150.39px. The original screen captures retain that displacement. A second capture aligned the main container to the baseline coordinates solely for comparison. All eight mobile action crops were byte-identical after alignment. Headings, refresh buttons and identity crops matched in the original images.
 
-Negative controls on disposable copies rejected a missing pair, an unrelated heading pixel change, an unrelated refresh label change, a hidden gap and a false Clear. The mobile dark Control room and light Search health captures show both conditions together with visible navigation. The mounted preview review follows merge.
+Negative controls on disposable copies rejected a missing pair, an unrelated heading pixel change, an unrelated refresh label change, a hidden gap and a false Clear. A second comparison also rejected altered revision, source tree, browser, bundle, interaction state, fixture and file hashes. The mobile dark Control room and light Search health captures show both conditions together with visible navigation. The mounted preview review follows merge.
 
 ## Capture identity
 
-The two digest columns identify each pair's full PNG and visible text, in that order. Captures and comparison scripts are local review evidence outside Playwright cleanup.
+Each pair binds both source revisions to the checked source tree, the Chromium executable and version, the CSS and JS bundles, UI font, browser locale, loaded font families, route, viewport, theme, fixed clock, focus and scroll position. The source-tree digest covers library and Ops code, configuration, dependencies, static files and test support. The comparator checks each image, text and geometry digest against its capture record. The full screenshots include the actual layout. The extra mobile alignment images serve only to isolate rasterization from layout movement.
 
-| Screen | Mode | Theme | Width | Baseline | Candidate |
-|---|---|---|---|---|---|---|
-| control | Unused | dark | 1280 | c8726af4a57c / 160072ebec88 | 69b9c019ddaa / 850033f65b54 |
-| control | Unused | dark | 390 | c11efa2e5519 / 6a72cf56dc51 | 45074600b2c4 / fba087945765 |
-| control | Unused | light | 1280 | d284d8f2950e / 160072ebec88 | 6464f5b4e9a2 / 850033f65b54 |
-| control | Unused | light | 390 | 660aff114dd4 / 6a72cf56dc51 | fcfbecc03436 / fba087945765 |
-| health | Unused | dark | 1280 | 22a7e66e1414 / 35cbdf54bfdd | 56fe4cfbbaf9 / 737fab37e620 |
-| health | Unused | dark | 390 | 0a1f66f901bd / ce940c9df71e | a6730a844bda / 7d7a77249b6a |
-| health | Unused | light | 1280 | 8b27c2dd6b30 / 35cbdf54bfdd | a88a0ee1f51c / 737fab37e620 |
-| health | Unused | light | 390 | 848171969575 / ce940c9df71e | 788f371e5be6 / 7d7a77249b6a |
-| control | Unread | dark | 1280 | c165fc4013bb / 160072ebec88 | 50d828e0d686 / bb90690ca1ac |
-| control | Unread | dark | 390 | c11efa2e5519 / 6a72cf56dc51 | 52371a0d1f5a / 2ab8c0c09906 |
-| control | Unread | light | 1280 | d284d8f2950e / 160072ebec88 | dae39fd654c5 / bb90690ca1ac |
-| control | Unread | light | 390 | 660aff114dd4 / 6a72cf56dc51 | 72cedb25591c / 2ab8c0c09906 |
-| health | Unread | dark | 1280 | f6591f57d981 / adbed18a8603 | 201df43b97ae / 5d183bcf999f |
-| health | Unread | dark | 390 | fc7969498627 / 0808fedb6daa | 2c7a7565ca78 / cfa9ce7c0cdb |
-| health | Unread | light | 1280 | 3fa840ba47d7 / adbed18a8603 | 91463bdcefe7 / 5d183bcf999f |
-| health | Unread | light | 390 | bccc6fc17a6d / 0808fedb6daa | d3eec403d70b / cfa9ce7c0cdb |
+- Baseline revision `cc47e842870aa7f1816ee44188369747026b52f8`, source SHA-256 `b1d378872baa1eb9a99872639ffc5890e05fc2a20619b93e3758ef3b8b0a2ee3`.
+- Candidate revision `dc71ea18bc8134b0426cb6b2fa9844da95747265`, source SHA-256 `075af76aab101ba5c1278183d03da89372b658048cb9bd07c33fef72a3a85537`.
+- Chromium 148.0.7778.96, executable SHA-256 `2447c7bdea8e8ad38b52594f1ba53e18821c05445e8a07ad1cf3b0f23931d89d`.
+- CSS, JS and font SHA-256 respectively `ca90abdff84ea83842dab61854ae53de451624a3d45f9b665a6818dc84ddd184`, `8a0082c7c66f79c980d22414a1297a9ca6aefa5b184aaf98174aaebd71f8b025`, `b9929d2465e7e4731ad39dcf88ab3e92b49f36685a2ec4add82f26ab6aa97a14`.
+
+The digest columns below identify the full PNG and visible text by their SHA-256 prefixes. The raw records and screenshots are local review evidence outside Playwright cleanup.
+
+| Screen | Queue | Theme | Width | Baseline | Candidate |
+|---|---|---|---|---|---|
+| control | Unused | dark | 1280 | c8726af4a57c / 160072ebec88 | fb921a201ee7 / 70bb780ca101 |
+| control | Unused | dark | 390 | c11efa2e5519 / 6a72cf56dc51 | 00ca132e7967 / 4959eac8c23a |
+| control | Unused | light | 1280 | d284d8f2950e / 160072ebec88 | 7f141d1d5c43 / 70bb780ca101 |
+| control | Unused | light | 390 | 660aff114dd4 / 6a72cf56dc51 | e032a9f9e958 / 4959eac8c23a |
+| health | Unused | dark | 1280 | 22a7e66e1414 / 35cbdf54bfdd | be8153349bc5 / 8eeb076a560d |
+| health | Unused | dark | 390 | 0a1f66f901bd / ce940c9df71e | 120a69db9541 / 38ea829c7fe1 |
+| health | Unused | light | 1280 | 8b27c2dd6b30 / 35cbdf54bfdd | 983cd89d01e0 / 8eeb076a560d |
+| health | Unused | light | 390 | 848171969575 / ce940c9df71e | a7302fa4b97c / 38ea829c7fe1 |
+| control | Unread | dark | 1280 | c8726af4a57c / 160072ebec88 | ef66c46dc5e9 / a324c7e1cbf9 |
+| control | Unread | dark | 390 | c11efa2e5519 / 6a72cf56dc51 | 9f1e9bf3d8c6 / 8a28a0f9c76e |
+| control | Unread | light | 1280 | d284d8f2950e / 160072ebec88 | c2b6a88b97ee / a324c7e1cbf9 |
+| control | Unread | light | 390 | 660aff114dd4 / 6a72cf56dc51 | eb9cbd7b917c / 8a28a0f9c76e |
+| health | Unread | dark | 1280 | f6591f57d981 / adbed18a8603 | b0052834fd29 / 6db700a865ae |
+| health | Unread | dark | 390 | fc7969498627 / 0808fedb6daa | 44949c90c034 / d239516b905c |
+| health | Unread | light | 1280 | 3fa840ba47d7 / adbed18a8603 | 339153a03ea0 / 6db700a865ae |
+| health | Unread | light | 390 | bccc6fc17a6d / 0808fedb6daa | 4b67b4effe83 / d239516b905c |
