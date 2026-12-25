@@ -171,5 +171,5 @@ Stopped at: Phase 203 complete, ready to plan Phase 204
 ## Operator Next Steps
 
 - Both December 9 Claude Code tokens were revoked and their removal verified. The local walker file was already gone.
-- Phase 202 merged in PR 244. Phase 203 passed local verification. Finish hosted delivery and the retained preview review before Phase 204.
+- Phase 202 merged in PR 244. Phase 203 and the retained review correction merged in PRs 246 and 247. The [delivery record](research/203-delivery.md) covers hosted checks and the retained preview. Continue Phase 204.
 - Carry forward the testing guide conflict, open promotion issue and review findings from the [v1.50 audit](milestones/v1.50-MILESTONE-AUDIT.md).
