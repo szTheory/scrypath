@@ -2,6 +2,15 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
   use ExUnit.Case, async: false
 
   @root Path.expand("../../..", __DIR__)
+  @private_markers ~w(DIAGNOSIS_BOOT_PRIVATE DIAGNOSIS_COMPILER_PRIVATE DIAGNOSIS_PRIVATE_SENTINEL PRIVATE_CREDENTIAL PRIVATE_PAYLOAD PRIVATE_BACKEND_TEXT PRIVATE_API_KEY PRIVATE_URI_USER PRIVATE_URI_PASSWORD PRIVATE_RESPONSE)
+
+  test "both stream checks reject a planted leak independently" do
+    for channel <- [:stdout, :stderr] do
+      assert_raise ExUnit.AssertionError, fn ->
+        assert_private_output(channel, "PRIVATE_PAYLOAD")
+      end
+    end
+  end
 
   @tag timeout: 120_000
   test "fresh host reports a backend failure and unread queue without starting workers" do
@@ -28,7 +37,8 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     mode = if System.get_env("DIAGNOSIS_MANUAL"), do: :manual, else: :oban
     url = System.get_env("DIAGNOSIS_HTTP_URL")
     config :scrypath, :defaults, backend: Scrypath.Meilisearch, sync_mode: mode, oban: Host.Oban, oban_queue: :search,
-      meilisearch_url: url, meilisearch_client: if(url, do: nil, else: Host.Client)
+      meilisearch_url: url || "https://PRIVATE_URI_USER:PRIVATE_URI_PASSWORD@example.test",
+      meilisearch_api_key: "PRIVATE_API_KEY", meilisearch_client: if(url, do: nil, else: Host.Client)
     """)
 
     File.write!(Path.join(tmp, "lib/host.ex"), """
@@ -48,7 +58,7 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
       def tasks(filters, _) do
         File.write!(System.fetch_env!("DIAGNOSIS_READS"), "read\\n", [:append])
         state = System.get_env("DIAGNOSIS_STATE", "failed")
-        tasks = if filters[:statuses] == state, do: [%{"uid" => 9, "status" => state, "type" => "documentDeletion", "indexUid" => "scrypath_post"}], else: []
+        tasks = if filters[:statuses] == state, do: [%{"uid" => 9, "status" => state, "type" => "documentDeletion", "indexUid" => "scrypath_post", "details" => %{"payload" => "PRIVATE_PAYLOAD"}, "error" => %{"message" => "PRIVATE_BACKEND_TEXT"}}], else: []
         {:ok, %{results: tasks, next: nil}}
       end
     end
@@ -225,17 +235,28 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     exit "$status"
     """
 
-    System.cmd(
-      "sh",
-      [
-        "-c",
-        script,
-        "--",
-        command | args
-      ],
-      cd: cd,
-      env: [{"DIAG_STDERR", stderr} | env]
-    )
+    {output, status} =
+      System.cmd(
+        "sh",
+        [
+          "-c",
+          script,
+          "--",
+          command | args
+        ],
+        cd: cd,
+        env: [{"DIAG_STDERR", stderr} | env]
+      )
+
+    assert_private_output(:stdout, output)
+    assert_private_output(:stderr, File.read!(stderr))
+    {output, status}
+  end
+
+  defp assert_private_output(channel, stream) do
+    for marker <- @private_markers do
+      refute String.contains?(stream, marker), "private sentinel found on #{channel}"
+    end
   end
 
   defp serve_tasks(_listener, 0), do: :ok
@@ -244,7 +265,8 @@ defmodule Mix.Tasks.Scrypath.DiagnoseTest do
     {:ok, socket} = :gen_tcp.accept(listener, 10_000)
     {:ok, request} = :gen_tcp.recv(socket, 0, 5_000)
     true = String.starts_with?(request, "GET /tasks?")
-    body = ~s({"results":[]})
+    true = String.contains?(String.downcase(request), "authorization: bearer private_api_key")
+    body = ~s({"results":[],"message":"PRIVATE_RESPONSE"})
 
     :ok =
       :gen_tcp.send(
