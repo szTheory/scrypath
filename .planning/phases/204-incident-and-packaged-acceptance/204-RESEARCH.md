@@ -33,8 +33,8 @@ No repair actions, new public options, authenticated agent gateway, connected CL
 | DOC-01 | Executable Mix and release guide; explain boundaries and preserve test stub across runtime config. | Extract actual fences, run combined config and negative guard control. |
 </phase_requirements>
 
-**Researched:** 2026-12-24  
-**Domain:** Elixir release acceptance, operator incidents and least-privilege evidence  
+**Researched:** 2026-12-24
+**Domain:** Elixir release acceptance, operator incidents and least-privilege evidence
 **Confidence:** HIGH for repository behavior; MEDIUM for external documented mechanics and unmeasured execution cost.
 
 ## Summary
