@@ -42,6 +42,7 @@ defmodule ScrypathOps.Posture do
             queue_failed_count: 0,
             queue_observed_count: 0,
             last_success_refs: %{},
+            partial_failure_refs: %{},
             refreshed_at: nil,
             headline: "—",
             evidence: ""
@@ -211,6 +212,7 @@ defmodule ScrypathOps.Posture do
       queue_failed_count: queue_failed,
       queue_observed_count: queue_observed_count(rows),
       last_success_refs: refresh_success_refs(rows, previous_refs, snapshot_at),
+      partial_failure_refs: refresh_partial_refs(rows, previous_summary, snapshot_at),
       refreshed_at: snapshot_at
     })
   end
@@ -435,8 +437,7 @@ defmodule ScrypathOps.Posture do
 
             case source.state do
               :observed ->
-                if source.visibility != :verified or
-                     (Map.has_key?(acc, name) and :failed in source.cuts) do
+                if source.visibility != :verified or :failed in source.cuts do
                   acc
                 else
                   Map.put(acc, name, %{
@@ -460,6 +461,47 @@ defmodule ScrypathOps.Posture do
 
       {_schema, {:error, _}}, refs ->
         refs
+    end)
+  end
+
+  defp refresh_partial_refs(rows, previous, snapshot_at) do
+    refs = if match?(%Posture{}, previous), do: previous.partial_failure_refs, else: %{}
+
+    refs =
+      Map.new(refs, fn {schema, sources} ->
+        {schema, Map.new(sources, fn {name, ref} -> {name, Map.put(ref, :retained?, true)} end)}
+      end)
+
+    Enum.reduce(rows, refs, fn
+      {schema, {:ok, row}}, acc ->
+        sources =
+          Enum.reduce([:backend, :queue], Map.get(acc, schema, %{}), fn name, prior ->
+            source = Map.fetch!(row, name)
+
+            cond do
+              source.state == :unused ->
+                Map.delete(prior, name)
+
+              source.state == :observed and source.visibility == :verified and
+                  :failed in source.cuts ->
+                Map.put(prior, name, %{
+                  checked_at: snapshot_at,
+                  failed_count: source.counts.failed,
+                  retained?: false
+                })
+
+              source.state == :observed and source.visibility == :verified ->
+                Map.delete(prior, name)
+
+              true ->
+                prior
+            end
+          end)
+
+        Map.put(acc, schema, sources)
+
+      _, acc ->
+        acc
     end)
   end
 

@@ -115,7 +115,9 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
           <.row_status_word status={Posture.row_status(@result)} />
           <.link
             :if={failed_work_present?(@status)}
-            navigate={OperatorSelection.path(@recovery_mount_path || @mount_path, "failed-sync", @mod)}
+            navigate={
+              OperatorSelection.path(@recovery_mount_path || @mount_path, "failed-sync", @mod)
+            }
             class="ops-text-action"
             data-testid="posture-failed-sync-link"
           >
@@ -215,6 +217,9 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
         <p :if={retained_failed_count(@summary, @mod, source) > 0}>
           Historical failures: {retained_count_text(@summary, @mod, source)}.
         </p>
+        <p :if={partial_failure_text(@summary, @mod, source)}>
+          {partial_failure_text(@summary, @mod, source)}
+        </p>
       </div>
       <p
         :for={source <- [:backend, :queue]}
@@ -279,6 +284,9 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
             <span :if={retained_failed_count(@summary, @mod, source) > 0}>
               Historical failures: {retained_count_text(@summary, @mod, source)}.
             </span>
+            <p :if={partial_failure_text(@summary, @mod, source)}>
+              {partial_failure_text(@summary, @mod, source)}
+            </p>
           </dd>
         </div>
       </dl>
@@ -566,6 +574,16 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
     ref = source_ref(summary, schema, source)
     prefix = if Map.get(ref, :failed_lower_bound, false), do: "at least ", else: ""
     "#{prefix}#{ref.failed_count}"
+  end
+
+  defp partial_failure_text(%Posture{partial_failure_refs: refs}, schema, source) do
+    case get_in(refs, [schema, source]) do
+      %{retained?: true, checked_at: checked_at, failed_count: count} ->
+        "Historical failures: at least #{count}, checked #{DateTime.to_iso8601(checked_at)}."
+
+      _ ->
+        nil
+    end
   end
 
   defp retained_failed_count(summary, schema, source) do

@@ -314,17 +314,35 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
     gap ++ cuts ++ success
   end
 
-  defp retained_sources(%Posture{rows: rows, last_success_refs: refs}) do
-    for {schema, result} <- rows,
-        source <- [:backend, :queue],
-        retained_needed?(result, source),
-        ref = get_in(refs, [schema, source]),
-        ref != nil and Map.get(ref, :retained?, true) do
-      label = if source == :backend, do: "Meilisearch", else: "Queue"
-      prefix = if Map.get(ref, :failed_lower_bound, false), do: "at least ", else: ""
+  defp retained_sources(%Posture{
+         rows: rows,
+         last_success_refs: refs,
+         partial_failure_refs: partial
+       }) do
+    complete =
+      for {schema, result} <- rows,
+          source <- [:backend, :queue],
+          retained_needed?(result, source),
+          ref = get_in(refs, [schema, source]),
+          ref != nil and Map.get(ref, :retained?, true) do
+        label = if source == :backend, do: "Meilisearch", else: "Queue"
+        prefix = if Map.get(ref, :failed_lower_bound, false), do: "at least ", else: ""
 
-      "#{inspect(schema)} #{label}: historical evidence checked #{DateTime.to_iso8601(ref.checked_at)}; historical failures: #{prefix}#{ref.failed_count}."
-    end
+        "#{inspect(schema)} #{label}: historical evidence checked #{DateTime.to_iso8601(ref.checked_at)}; historical failures: #{prefix}#{ref.failed_count}."
+      end
+
+    incomplete =
+      for {schema, result} <- rows,
+          source <- [:backend, :queue],
+          retained_needed?(result, source),
+          ref = get_in(partial, [schema, source]),
+          ref != nil and ref.retained? do
+        label = if source == :backend, do: "Meilisearch", else: "Queue"
+
+        "#{inspect(schema)} #{label}: historical evidence checked #{DateTime.to_iso8601(ref.checked_at)}; historical failures: at least #{ref.failed_count}."
+      end
+
+    complete ++ incomplete
   end
 
   defp retained_needed?({:error, _}, _), do: true
