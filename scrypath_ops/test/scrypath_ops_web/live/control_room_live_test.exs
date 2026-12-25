@@ -429,6 +429,8 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
 
     {:ok, lv, html} = live(conn, ~p"/ops")
     assert html =~ "Search health could not be fully checked"
+    assert html =~ "This key cannot read the index"
+    refute html =~ "Could not connect to the search backend."
     refute html =~ "No sync failures found"
 
     lv |> element("#control-room-refresh") |> render_click()

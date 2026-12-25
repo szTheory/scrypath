@@ -199,7 +199,7 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
         class="mt-ops-2 text-ops-sm"
       >
         <span :if={Map.fetch!(@status, source).state in [:error, :unread]}>
-          <.ops_condition word="Not observed" /> {source_gap(source, Map.fetch!(@status, source))}
+          <.ops_condition word="Not observed" /> {Posture.source_gap(source, Map.fetch!(@status, source))}
         </span>
         <p :if={is_nil(source_ref(@summary, @mod, source))}>No successful observation recorded.</p>
         <div :if={source_ref(@summary, @mod, source)}>
@@ -393,17 +393,6 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
   defp source_name(:backend), do: "Meilisearch"
   defp source_name(:queue), do: "Queue"
 
-  defp source_gap(:backend, %{history_hidden?: true}),
-    do: "This key cannot read the index's task history."
-
-  defp source_gap(:backend, %{state: :error}), do: "Could not connect to the search backend."
-
-  defp source_gap(:backend, _),
-    do: "Meilisearch task history could not be verified. Check access."
-
-  defp source_gap(:queue, %{state: :error}), do: "Could not read the Oban queue."
-  defp source_gap(:queue, _), do: "The Oban queue was not read."
-
   defp source_counts(source) do
     if source.counts do
       [:pending, :retrying, :failed]
@@ -434,7 +423,7 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
 
     cond do
       source.state == :error -> nil
-      source.visibility != :verified -> source_gap(:backend, source)
+      source.visibility != :verified -> Posture.source_gap(:backend, source)
       text != "" -> text
       true -> nil
     end

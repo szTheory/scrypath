@@ -154,6 +154,20 @@ defmodule ScrypathOps.Posture do
     }
   end
 
+  @doc false
+  def source_gap(:backend, %{history_hidden?: true}),
+    do: "This key cannot read the index's task history."
+
+  def source_gap(:backend, %{state: :error}), do: "Could not connect to the search backend."
+
+  def source_gap(:backend, %{state: :observed, visibility: :unverified}),
+    do: "Meilisearch task history could not be verified. Check access."
+
+  def source_gap(:queue, %{state: :error}), do: "Could not read the Oban queue."
+  def source_gap(:queue, %{state: :unread}), do: "The Oban queue was not read."
+
+  def source_gap(_, _), do: nil
+
   defp safe_success(%Scrypath.Operator.State{} = state),
     do: %{state | id: nil, reference: %{}, metadata: Map.take(state.metadata, [:source_iso])}
 

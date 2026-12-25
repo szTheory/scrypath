@@ -280,23 +280,7 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
   end
 
   defp source_notes(name, source) do
-    gap =
-      case {name, source.state, source.visibility} do
-        {:backend, :error, _} ->
-          ["Could not connect to the search backend."]
-
-        {:backend, :observed, :unverified} ->
-          ["Meilisearch task history could not be verified. Check access."]
-
-        {:queue, :error, _} ->
-          ["Could not read the Oban queue."]
-
-        {:queue, :unread, _} ->
-          ["The Oban queue was not read."]
-
-        _ ->
-          []
-      end
+    gap = List.wrap(Posture.source_gap(name, source))
 
     cuts =
       for category <- source.cuts do
