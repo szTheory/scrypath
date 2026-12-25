@@ -39,7 +39,7 @@ The [research](research/v1.51/SUMMARY.md) proposes six plans, two per phase. The
 
 - [x] **Phase 202: Evidence Model and Contract** - An operator can tell what each source observed, which work needs attention and what to inspect next. (completed 2026-12-24)
 - [x] **Phase 203: Shared Adapters and Ops Parity** - Operators get the same diagnosis from Mix and a deployed host, and Search health agrees for the same schema. (completed 2026-12-24)
-- [ ] **Phase 204: Incident and Packaged Acceptance** - An operator can follow a tested incident guide and interpret a bounded diagnosis in a clean release.
+- [x] **Phase 204: Incident and Packaged Acceptance** - An operator can follow a tested incident guide and interpret a bounded diagnosis in a clean release. (completed 2026-12-24)
 
 ## Phase Details
 
@@ -102,4 +102,4 @@ The four standing requirements map to Phase 202 for traceability and apply throu
 |-------|----------------|--------|-----------|
 | 202. Evidence Model and Contract | 2/2 | Complete    | 2026-12-24 |
 | 203. Shared Adapters and Ops Parity | 3/3 | Complete    | 2026-12-24 |
-| 204. Incident and Packaged Acceptance | 0/2 | In progress | - |
+| 204. Incident and Packaged Acceptance | 2/2 | Complete    | 2026-12-24 |

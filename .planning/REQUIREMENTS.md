@@ -26,10 +26,10 @@ The [adopted first slice](seeds/SEED-005-ai-operable-scrypath.md) gives an opera
 
 ### Acceptance and guidance
 
-- [ ] **EVAL-01**: Deterministic incident tests and held-out cases check verdicts, source states, work references and next checks. Include unread queues, pending reindex, overlapping IDs, missing history and hostile text. Model scoring remains advisory.
-- [ ] **EVAL-02**: Sentinel tests cover report data, failures, stdout, stderr, library logs and telemetry. The guide identifies host-owned logging and instrumentation limits. Tests detect unexpected mutations and calls outside the documented read path.
-- [ ] **REL-01**: A clean consumer builds a release from the package and exercises the fixed host wrapper with a keyed backend and read-only database access. Verify minimum permissions, expected output and process behavior, fresh evaluation without a running queue and a live-node invocation that leaves the node running.
-- [ ] **DOC-01**: An operator can follow a tested incident guide for Mix and releases. It explains schema allowlisting, credential scope, bounded evidence, exit behavior, missing observations and the authority of an unrestricted shell. The setup keeps the test stub from being overwritten by runtime configuration.
+- [x] **EVAL-01**: Deterministic incident tests and held-out cases check verdicts, source states, work references and next checks. Include unread queues, pending reindex, overlapping IDs, missing history and hostile text. Model scoring remains advisory.
+- [x] **EVAL-02**: Sentinel tests cover report data, failures, stdout, stderr, library logs and telemetry. The guide identifies host-owned logging and instrumentation limits. Tests detect unexpected mutations and calls outside the documented read path.
+- [x] **REL-01**: A clean consumer builds a release from the package and exercises the fixed host wrapper with a keyed backend and read-only database access. Verify minimum permissions, expected output and process behavior, fresh evaluation without a running queue and a live-node invocation that leaves the node running.
+- [x] **DOC-01**: An operator can follow a tested incident guide for Mix and releases. It explains schema allowlisting, credential scope, bounded evidence, exit behavior, missing observations and the authority of an unrestricted shell. The setup keeps the test stub from being overwritten by runtime configuration.
 
 ### Standing rules
 
@@ -67,7 +67,7 @@ The [adopted first slice](seeds/SEED-005-ai-operable-scrypath.md) gives an opera
 | CLI-01 | Phase 203 | Complete |
 | CLI-02 | Phase 203 | Complete |
 | OPS-01 | Phase 203 | Complete |
-| EVAL-01 | Phase 204 | Pending |
-| EVAL-02 | Phase 204 | Pending |
-| REL-01 | Phase 204 | Pending |
-| DOC-01 | Phase 204 | Pending |
+| EVAL-01 | Phase 204 | Complete |
+| EVAL-02 | Phase 204 | Complete |
+| REL-01 | Phase 204 | Complete |
+| DOC-01 | Phase 204 | Complete |
