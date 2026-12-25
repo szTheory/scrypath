@@ -546,7 +546,10 @@ defmodule Scrypath.ReadmeContractTest do
     File.write!(path, source)
 
     try do
-      path |> Config.Reader.read!() |> Keyword.fetch!(:scrypath) |> Keyword.fetch!(:defaults)
+      path
+      |> Config.Reader.read!(env: :dev)
+      |> Keyword.fetch!(:scrypath)
+      |> Keyword.fetch!(:defaults)
     after
       File.rm(path)
     end
