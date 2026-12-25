@@ -162,6 +162,11 @@ for (const entry of entries) {
     await expect(healthyRow.locator(".ops-progress__step")).toHaveCount(3);
     await expect(healthyRow.locator(".ops-progress__marker[data-marker='filled']")).toHaveCount(3);
     await expect(healthyRow.locator(".ops-progress__detail")).toHaveCount(1);
+    await expect(healthyRow.locator(".ops-progress__label").first()).toHaveCSS("font-size", "12px");
+    const detail = healthyRow.locator(".ops-progress__detail");
+    await expect(detail).toHaveCSS("font-size", "14px");
+    await expect(detail).toHaveCSS("line-height", "21px");
+    await expect(detail).toHaveCSS("font-weight", "400");
     await expect(page.getByTestId("posture-row").first()).toContainText(entry.schema);
 
     await chooseScenario(page, "failed");

@@ -1679,10 +1679,6 @@
     color: var(--ops-status-pending);
   }
 
-  .ops-progress__step[data-tone] .ops-progress__detail {
-    font-weight: 600;
-  }
-
   .ops-progress__text {
     display: grid;
     gap: var(--spacing-ops-1);
@@ -1697,8 +1693,9 @@
   }
 
   .ops-progress__detail {
-    font-size: var(--text-ops-sm);
-    line-height: 1.4;
+    font-size: var(--text-ops-body);
+    font-weight: 400;
+    line-height: var(--leading-ops-body);
     color: var(--ops-text-muted);
     overflow-wrap: anywhere;
   }
