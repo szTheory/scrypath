@@ -20,6 +20,18 @@ defmodule Scrypath.Release.DiagnosisServices do
   @prefix "jobs"
   @label "scrypath.diagnosis-release"
   @timeout 30_000
+  @privileges """
+  SELECT has_database_privilege('diagnosis_reader', current_database(), 'CONNECT'),
+         has_schema_privilege('diagnosis_reader', 'jobs', 'USAGE'),
+         has_table_privilege('diagnosis_reader', 'jobs.oban_jobs', 'SELECT'),
+         has_table_privilege('diagnosis_reader', 'jobs.oban_jobs', 'INSERT'),
+         has_table_privilege('diagnosis_reader', 'jobs.oban_jobs', 'UPDATE'),
+         has_table_privilege('diagnosis_reader', 'jobs.oban_jobs', 'DELETE'),
+         has_schema_privilege('diagnosis_reader', 'jobs', 'CREATE'),
+         has_database_privilege('diagnosis_reader', current_database(), 'CREATE'),
+         has_database_privilege('diagnosis_reader', current_database(), 'TEMP'),
+         has_schema_privilege('diagnosis_reader', 'public', 'CREATE')
+  """
 
   # Every container name is known before docker run. The after block therefore also
   # cleans up a container whose creation succeeded but whose command failed locally.
@@ -88,8 +100,7 @@ defmodule Scrypath.Release.DiagnosisServices do
       wait!(fn ->
         match?(
           {_, 0},
-          System.cmd(
-            "docker",
+          docker_command(
             ["exec", postgres, "pg_isready", "-h", "127.0.0.1", "-U", "postgres"],
             stderr_to_stdout: true
           )
@@ -147,10 +158,10 @@ defmodule Scrypath.Release.DiagnosisServices do
       end
     after
       Enum.each(names, fn name ->
-        System.cmd("docker", ["rm", "-fv", name], stderr_to_stdout: true)
+        docker_command(["rm", "-fv", name], stderr_to_stdout: true)
       end)
 
-      case System.cmd("docker", ["ps", "-aq", "--filter", "label=#{@label}=#{token}"],
+      case docker_command(["ps", "-aq", "--filter", "label=#{@label}=#{token}"],
              stderr_to_stdout: true
            ) do
         {"", 0} -> :ok
@@ -195,23 +206,7 @@ defmodule Scrypath.Release.DiagnosisServices do
 
       flags = Postgrex.query!(conn, sql, []).rows
 
-      privileges =
-        Postgrex.query!(
-          conn,
-          """
-          SELECT has_database_privilege(current_user, current_database(), 'CONNECT'),
-                 has_schema_privilege(current_user, 'jobs', 'USAGE'),
-                 has_table_privilege(current_user, 'jobs.oban_jobs', 'SELECT'),
-                 has_table_privilege(current_user, 'jobs.oban_jobs', 'INSERT'),
-                 has_table_privilege(current_user, 'jobs.oban_jobs', 'UPDATE'),
-                 has_table_privilege(current_user, 'jobs.oban_jobs', 'DELETE'),
-                 has_schema_privilege(current_user, 'jobs', 'CREATE'),
-                 has_database_privilege(current_user, current_database(), 'CREATE'),
-                 has_database_privilege(current_user, current_database(), 'TEMP'),
-                 has_schema_privilege(current_user, 'public', 'CREATE')
-          """,
-          []
-        ).rows
+      privileges = Postgrex.query!(conn, @privileges, []).rows
 
       memberships =
         Postgrex.query!(
@@ -300,8 +295,7 @@ defmodule Scrypath.Release.DiagnosisServices do
       |> List.last()
 
     {out, code} =
-      System.cmd(
-        "docker",
+      docker_command(
         [
           "exec",
           "-e",
@@ -335,18 +329,15 @@ defmodule Scrypath.Release.DiagnosisServices do
       Repo.transaction(fn ->
         q!("GRANT INSERT ON jobs.oban_jobs TO diagnosis_reader")
 
-        %{rows: [[granted]]} =
-          Ecto.Adapters.SQL.query!(
-            Repo,
-            "SELECT has_table_privilege('diagnosis_reader', 'jobs.oban_jobs', 'INSERT')",
-            []
-          )
-
-        Repo.rollback(granted)
+        %{rows: rows} = Ecto.Adapters.SQL.query!(Repo, @privileges, [])
+        Repo.rollback(not read_only?(rows))
       end)
 
     detected
   end
+
+  def read_only?(rows),
+    do: rows == [[true, true, true, false, false, false, false, false, false, false]]
 
   def with_revoked_grant(_s, grant, fun)
       when grant in [:connect, :schema, :select] and is_function(fun, 0) do
@@ -378,9 +369,7 @@ defmodule Scrypath.Release.DiagnosisServices do
     q!("REVOKE ALL ON DATABASE postgres FROM PUBLIC")
     q!("REVOKE CREATE ON SCHEMA public FROM PUBLIC")
 
-    q!(
-      "CREATE ROLE diagnosis_reader LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS PASSWORD '#{password}'"
-    )
+    create_reader!(password)
 
     q!("GRANT CONNECT ON DATABASE postgres TO diagnosis_reader")
     q!("CREATE SCHEMA jobs")
@@ -388,6 +377,14 @@ defmodule Scrypath.Release.DiagnosisServices do
     q!("REVOKE ALL ON SCHEMA jobs FROM PUBLIC")
     q!("GRANT USAGE ON SCHEMA jobs TO diagnosis_reader")
     q!("GRANT SELECT ON jobs.oban_jobs TO diagnosis_reader")
+  end
+
+  defp create_reader!(password) do
+    q!(
+      "CREATE ROLE diagnosis_reader LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS PASSWORD '#{password}'"
+    )
+  rescue
+    _ -> reraise "failed to provision the disposable reader", __STACKTRACE__
   end
 
   defp seed_jobs! do
@@ -499,8 +496,15 @@ defmodule Scrypath.Release.DiagnosisServices do
     end
   end
 
+  defp docker_command(args, opts) do
+    command =
+      "import subprocess,sys; sys.exit(subprocess.run(sys.argv[1:],timeout=30).returncode)"
+
+    System.cmd("python3", ["-c", command, "docker" | args], opts)
+  end
+
   defp docker!(args, env \\ []) do
-    case System.cmd("docker", args, stderr_to_stdout: true, env: env) do
+    case docker_command(args, stderr_to_stdout: true, env: env) do
       {out, 0} -> out
       {_, _} -> raise "disposable service command failed"
     end

@@ -24,7 +24,8 @@ defmodule Scrypath.Release.DiagnosisConsumer do
     root =
       Path.join(System.tmp_dir!(), "diagnosis-consumer-#{System.unique_integer([:positive])}")
 
-    File.mkdir_p!(root)
+    File.mkdir!(root)
+    File.chmod!(root, 0o700)
 
     try do
       fun.(build!(root))
@@ -71,55 +72,101 @@ defmodule Scrypath.Release.DiagnosisConsumer do
     ]
 
     node = %{consumer: consumer, env: node_env}
+    port = supervise_node(consumer, node_env)
 
-    result =
-      try do
-        success!(invoke(consumer, consumer.release, ["daemon"], node_env), "start release node")
-        wait_node!(node, 40)
-
-        ready =
-          "conf = Oban.config(Oban); {:ok, _} = Ecto.Adapters.SQL.query(MyApp.Repo, \"SELECT 1\"); true = conf.engine == Oban.Engines.Basic and conf.prefix == \"jobs\" and conf.queues == [] and conf.stager == false; IO.puts(\"DIAGNOSIS_NODE_READY\")"
-
-        case probe(node, ready) do
-          {0, output, _} ->
-            unless String.trim(output) == "DIAGNOSIS_NODE_READY",
-              do: raise("unexpected node readiness output")
-
-          _ ->
-            raise "release database or Oban instance is not ready"
-        end
-
-        {:ok, fun.(node)}
-      catch
-        kind, reason -> {:error, kind, reason, __STACKTRACE__}
-      end
-
-    cleanup =
-      try do
-        invoke(consumer, consumer.release, ["stop"], node_env)
-        wait_stopped!(node, 40)
-        :ok
-      rescue
-        error -> {:error, error, __STACKTRACE__}
-      end
-
-    case {result, cleanup} do
-      {{:error, kind, reason, stack}, _} -> :erlang.raise(kind, reason, stack)
-      {{:ok, _}, {:error, error, stack}} -> :erlang.raise(:error, error, stack)
-      {{:ok, value}, :ok} -> value
+    try do
+      assert_ready!(node, port)
+      result = fun.(node)
+      success!(invoke(consumer, consumer.release, ["stop"], node_env), "stop release node")
+      await_exit!(port)
+      result
+    after
+      cleanup_node!(port)
     end
   end
 
-  defp wait_stopped!(_node, 0), do: raise("release node survived teardown")
+  defp cleanup_node!(port) do
+    if Port.info(port) do
+      Port.command(port, "stop")
 
-  defp wait_stopped!(node, attempts) do
-    case invoke(node.consumer, node.consumer.release, ["rpc", "IO.puts(:unexpected)"], node.env) do
-      {0, _, _} ->
-        Process.sleep(250)
-        wait_stopped!(node, attempts - 1)
+      receive do
+        {^port, {:exit_status, status}} when status in [0, 247] -> :ok
+        {^port, {:exit_status, _}} -> raise "release supervisor failed during cleanup"
+      after
+        10_000 ->
+          Port.close(port)
+          raise "could not verify release cleanup"
+      end
+    end
+  end
+
+  # The supervisor owns the foreground release from launch through wait(). If the
+  # caller dies or stops waiting, EOF on its pipe forces cleanup of this group.
+  @supervisor ~S'''
+  import os, select, signal, subprocess, sys
+  with open(sys.argv[1], 'wb') as log:
+      proc = subprocess.Popen(sys.argv[2:], stdin=subprocess.DEVNULL, stdout=log,
+                              stderr=log, start_new_session=True)
+      try:
+          print(proc.pid, flush=True)
+          while proc.poll() is None:
+              if select.select([sys.stdin], [], [], 0.1)[0]:
+                  break
+      finally:
+          if proc.poll() is None:
+              os.killpg(proc.pid, signal.SIGKILL)
+          proc.wait()
+  sys.exit(proc.returncode)
+  '''
+
+  defp supervise_node(consumer, env) do
+    log = Path.join(consumer.root, "node.log")
+
+    vars =
+      for {key, value} <- child_env(env ++ consumer.env) do
+        {String.to_charlist(key), if(value, do: String.to_charlist(value), else: false)}
+      end
+
+    Port.open({:spawn_executable, System.find_executable("python3")}, [
+      :binary,
+      :exit_status,
+      {:line, 128},
+      {:cd, consumer.app},
+      {:env, vars},
+      {:args, ["-c", @supervisor, log, consumer.release, "start"]}
+    ])
+  end
+
+  defp assert_ready!(node, port) do
+    receive do
+      {^port, {:data, {:eol, pid}}} ->
+        unless wait_node!(node, 40) == pid, do: raise("unexpected release process")
+
+      {^port, {:exit_status, _}} ->
+        raise "release failed to start"
+    after
+      5_000 -> raise "release supervisor did not start"
+    end
+
+    ready =
+      "conf = Oban.config(Oban); {:ok, _} = Ecto.Adapters.SQL.query(MyApp.Repo, \"SELECT 1\"); true = conf.engine == Oban.Engines.Basic and conf.prefix == \"jobs\" and conf.queues == [] and conf.stager == false; IO.puts(\"DIAGNOSIS_NODE_READY\")"
+
+    case probe(node, ready) do
+      {0, output, _} ->
+        unless String.trim(output) == "DIAGNOSIS_NODE_READY",
+          do: raise("unexpected node readiness output")
 
       _ ->
-        :ok
+        raise "release database or Oban instance is not ready"
+    end
+  end
+
+  defp await_exit!(port) do
+    receive do
+      {^port, {:exit_status, 0}} -> :ok
+      {^port, {:exit_status, _}} -> raise "release exited abnormally"
+    after
+      10_000 -> raise "release node survived teardown"
     end
   end
 
@@ -129,9 +176,11 @@ defmodule Scrypath.Release.DiagnosisConsumer do
   defp wait_node!(_node, 0), do: raise("release node did not become ready")
 
   defp wait_node!(node, attempts) do
-    try do
-      assert_alive(node)
-    rescue
+    case probe(node, "IO.puts(System.pid())") do
+      {0, output, ""} ->
+        pid = String.trim(output)
+        if Regex.match?(~r/\A[1-9][0-9]*\z/, pid), do: pid, else: raise("invalid release PID")
+
       _ ->
         Process.sleep(250)
         wait_node!(node, attempts - 1)
@@ -155,25 +204,7 @@ defmodule Scrypath.Release.DiagnosisConsumer do
     unless PackageContract.check(artifact) == :ok,
       do: raise("packaged artifact violates package contract")
 
-    source_guide = File.read!(Path.join(repo, "guides/operator-mix-tasks.md"))
-    guide = File.read!(Path.join(artifact, "guides/operator-mix-tasks.md"))
-    unless guide == source_guide, do: raise("packaged guide differs from source")
-    schema = Guides.fence!(guide, "defmodule MyApp.Post do")
-    wrapper = Guides.fence!(guide, "defmodule MyApp.Incident do")
-
-    mix_line =
-      guide
-      |> Guides.fence!("MIX_QUIET=1 mix scrypath.diagnose MyApp.Post --json", lang: "bash")
-      |> String.trim()
-
-    eval_line = guide |> Guides.fence!("bin/my_app eval", lang: "bash") |> String.trim()
-    rpc_line = guide |> Guides.fence!("bin/my_app rpc", lang: "bash") |> String.trim()
-
-    unless mix_line == "MIX_QUIET=1 mix scrypath.diagnose MyApp.Post --json",
-      do: raise("unexpected Mix fence")
-
-    eval_args = release_args!(eval_line, "eval")
-    rpc_args = release_args!(rpc_line, "rpc")
+    {guide, schema, wrapper, eval_args, rpc_args} = guide_examples!(repo, artifact)
     tag = "v#{Scrypath.MixProject.project()[:version]}"
 
     for args <- [
@@ -255,6 +286,25 @@ defmodule Scrypath.Release.DiagnosisConsumer do
     }
   end
 
+  defp guide_examples!(repo, artifact) do
+    path = "guides/operator-mix-tasks.md"
+    guide = File.read!(Path.join(artifact, path))
+
+    unless guide == File.read!(Path.join(repo, path)),
+      do: raise("packaged guide differs from source")
+
+    schema = Guides.fence!(guide, "defmodule MyApp.Post do")
+    wrapper = Guides.fence!(guide, "defmodule MyApp.Incident do")
+    mix_line = Guides.fence!(guide, "mix scrypath.diagnose", lang: "bash") |> String.trim()
+
+    unless mix_line == "MIX_QUIET=1 mix scrypath.diagnose MyApp.Post --json",
+      do: raise("unexpected Mix fence")
+
+    eval_line = guide |> Guides.fence!("bin/my_app eval", lang: "bash") |> String.trim()
+    rpc_line = guide |> Guides.fence!("bin/my_app rpc", lang: "bash") |> String.trim()
+    {guide, schema, wrapper, release_args!(eval_line, "eval"), release_args!(rpc_line, "rpc")}
+  end
+
   defp release_args!(line, command) do
     case Regex.run(~r/\Abin\/my_app (eval|rpc) '([^'\n]+)'\z/, line) do
       [_, ^command, expression] -> [command, expression]
@@ -315,13 +365,16 @@ defmodule Scrypath.Release.DiagnosisConsumer do
   defp success!({status, _stdout, _stderr}, description),
     do: raise("#{description} failed (exit #{status}); output withheld")
 
+  defp child_env(vars) do
+    cleared = Enum.map(System.get_env(), fn {key, _} -> {key, nil} end)
+    vars ++ Enum.reject(cleared, fn {key, _} -> List.keymember?(vars, key, 0) end)
+  end
+
   defp command(root, dir, executable, args, env) do
     id = System.unique_integer([:positive])
     out = Path.join(root, "stdout-#{id}")
     err = Path.join(root, "stderr-#{id}")
     vars = Enum.uniq_by(env, &elem(&1, 0))
-    cleared = Enum.map(System.get_env(), fn {key, _} -> {key, nil} end)
-    child_env = vars ++ Enum.reject(cleared, fn {key, _} -> List.keymember?(vars, key, 0) end)
 
     try do
       {_, status} =
@@ -329,10 +382,28 @@ defmodule Scrypath.Release.DiagnosisConsumer do
           System.find_executable("python3"),
           ["-c", @python, out, err, Integer.to_string(@timeout), executable | args],
           cd: dir,
-          env: child_env
+          env: child_env(vars)
         )
 
-      {status, File.read!(out), File.read!(err)}
+      stdout = File.read!(out)
+      stderr = File.read!(err)
+
+      for {name, value} <- vars,
+          name in ["SCRYPATH_MEILISEARCH_API_KEY", "DATABASE_URL", "RELEASE_COOKIE"] do
+        markers =
+          if name == "DATABASE_URL" do
+            userinfo = URI.parse(value).userinfo
+            [value, userinfo, String.split(userinfo, ":", parts: 2) |> List.last()]
+          else
+            [value]
+          end
+
+        if Enum.any?(markers, &(String.contains?(stdout, &1) or String.contains?(stderr, &1))) do
+          raise "release emitted a private runtime value"
+        end
+      end
+
+      {status, stdout, stderr}
     after
       File.rm(out)
       File.rm(err)

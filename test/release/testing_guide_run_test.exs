@@ -17,6 +17,7 @@ defmodule Scrypath.Release.TestingGuideRunTest do
   # The planted copies are written under System.tmp_dir!/0; no shipped file is changed.
   use ExUnit.Case, async: false
 
+  @compile {:no_warn_undefined, MyApp.MeiliStub}
   alias Scrypath.TestSupport.Guides
 
   @guide "guides/testing-your-app.md"
@@ -77,7 +78,7 @@ defmodule Scrypath.Release.TestingGuideRunTest do
     assert Application.get_env(:scrypath, :unrelated_runtime) == :retained
 
     {_, _} = @guide |> Guides.fence!("defmodule MyApp.MeiliStub do") |> Guides.compile!("MyApp")
-    Req.Test.stub(MyApp.Meili, apply(MyApp.MeiliStub, :stub, []))
+    Req.Test.stub(MyApp.Meili, MyApp.MeiliStub.stub())
 
     assert Req.get!(defaults[:meilisearch_url] <> "/tasks/9", defaults[:req_options]).body["uid"] ==
              9

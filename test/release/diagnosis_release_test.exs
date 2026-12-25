@@ -43,6 +43,7 @@ defmodule Scrypath.Release.DiagnosisReleaseTest do
 
     scenarios =
       DiagnosisConsumer.with_consumer(fn consumer ->
+        assert_failed_start_cleanup!(consumer)
         IO.puts("Packaged build: #{System.monotonic_time(:millisecond) - started} ms")
 
         DiagnosisServices.with_services(fn services ->
@@ -91,6 +92,32 @@ defmodule Scrypath.Release.DiagnosisReleaseTest do
     IO.puts("Release acceptance: #{System.monotonic_time(:millisecond) - started} ms")
   end
 
+  defp assert_failed_start_cleanup!(consumer) do
+    launcher = Path.join(consumer.root, "failed-readiness")
+    pid_file = Path.join(consumer.root, "started.pid")
+
+    File.write!(launcher, """
+    #!/bin/sh
+    if [ "$1" = start ]; then
+      echo $$ > "$TMPDIR/started.pid"
+      exec sleep 30
+    fi
+    while [ ! -s "$TMPDIR/started.pid" ]; do sleep 0.1; done
+    echo invalid-pid
+    """)
+
+    File.chmod!(launcher, 0o700)
+
+    assert_raise RuntimeError, "invalid release PID", fn ->
+      DiagnosisConsumer.with_node(%{consumer | release: launcher}, [], fn _ ->
+        flunk("failed readiness reached the caller")
+      end)
+    end
+
+    pid = pid_file |> File.read!() |> String.trim()
+    assert {"", 1} = System.cmd("ps", ["-p", pid, "-o", "pid="])
+  end
+
   defp assert_guide!(guide) do
     rpc = Scrypath.TestSupport.Guides.fence!(guide, "bin/my_app rpc", lang: "bash")
     assert String.trim(rpc) == "bin/my_app rpc 'MyApp.Incident.print()'"
@@ -107,7 +134,8 @@ defmodule Scrypath.Release.DiagnosisReleaseTest do
     IO.puts("caller continued")
     """
 
-    assert {0, "caller continued\n", ""} = DiagnosisConsumer.probe(node, expression)
+    unless DiagnosisConsumer.probe(node, expression) == {0, "caller continued\n", ""},
+      do: flunk("release caller did not continue cleanly")
   end
 
   defp assert_fresh_vm(consumer, env) do
@@ -120,8 +148,9 @@ defmodule Scrypath.Release.DiagnosisReleaseTest do
     IO.puts("fresh VM continued")
     """
 
-    assert {0, "fresh VM continued\n", ""} =
-             DiagnosisConsumer.eval_probe(consumer, env, expression)
+    unless DiagnosisConsumer.eval_probe(consumer, env, expression) ==
+             {0, "fresh VM continued\n", ""},
+           do: flunk("fresh VM did not continue cleanly")
   end
 
   defp assert_permissions(services, node) do
@@ -135,7 +164,7 @@ defmodule Scrypath.Release.DiagnosisReleaseTest do
 
     db = DiagnosisServices.db_probes!(services)
     assert db.flags == [[false, false, false, false, false, false]]
-    assert db.privileges == [[true, true, true, false, false, false, false, false, false, false]]
+    assert DiagnosisServices.read_only?(db.privileges)
     assert db.memberships == [[0]]
     assert db.ownership == [[false, false]]
     assert db.sequence == [[false, false, false]]
@@ -170,10 +199,17 @@ defmodule Scrypath.Release.DiagnosisReleaseTest do
   end
 
   defp report!({status, stdout, stderr}, expected_exit) do
-    assert status == expected_exit
-    assert stderr == ""
-    assert byte_size(String.trim_trailing(stdout, "\n")) <= 32_768
-    report = Jason.decode!(stdout)
+    unless status == expected_exit and stderr == "" and
+             byte_size(String.trim_trailing(stdout, "\n")) <= 32_768 do
+      flunk("unexpected release exit or stream shape (exit #{status})")
+    end
+
+    report =
+      case Jason.decode(stdout) do
+        {:ok, report} -> report
+        {:error, _} -> flunk("release did not return a single JSON document")
+      end
+
     assert report["schema"] == "MyApp.Post"
     assert report["format"] == "0.1"
     assert report["mode"] == "oban"

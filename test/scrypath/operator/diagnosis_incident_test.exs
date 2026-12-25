@@ -48,26 +48,30 @@ defmodule Scrypath.Operator.DiagnosisIncidentTest do
       if fixture.backend_error do
         raise "exception_secret_marker"
       else
-        rows =
-          Enum.filter(fixture.tasks, fn task ->
-            task["indexUid"] in filters[:index_uids] and
-              task["status"] in String.split(filters[:statuses], ",") and
-              (is_nil(filters[:from]) or task["uid"] <= filters[:from])
-          end)
-          |> Enum.sort_by(& &1["uid"], :desc)
-
-        {page, rest} =
-          Enum.split(rows, min(filters[:limit], fixture.page_size || filters[:limit]))
-
-        next =
-          cond do
-            rest != [] -> hd(rest)["uid"]
-            filters[:statuses] in fixture.cuts and page != [] -> hd(page)["uid"]
-            true -> nil
-          end
-
-        {:ok, %{results: page, next: next}}
+        page(fixture, filters)
       end
+    end
+
+    defp page(fixture, filters) do
+      rows =
+        Enum.filter(fixture.tasks, fn task ->
+          task["indexUid"] in filters[:index_uids] and
+            task["status"] in String.split(filters[:statuses], ",") and
+            (is_nil(filters[:from]) or task["uid"] <= filters[:from])
+        end)
+        |> Enum.sort_by(& &1["uid"], :desc)
+
+      {page, rest} =
+        Enum.split(rows, min(filters[:limit], fixture.page_size || filters[:limit]))
+
+      next =
+        cond do
+          rest != [] -> hd(rest)["uid"]
+          filters[:statuses] in fixture.cuts and page != [] -> hd(page)["uid"]
+          true -> nil
+        end
+
+      {:ok, %{results: page, next: next}}
     end
   end
 
