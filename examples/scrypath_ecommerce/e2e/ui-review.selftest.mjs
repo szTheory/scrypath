@@ -6,10 +6,21 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 import { test } from "node:test";
+import { themeSelectionMatches } from "./ui-review.mjs";
 import { captureDisposableMatrix, captureSurface, checkStorybook, configureDisposableFontProfile, launchDisposableBrowser, captureStableImage, captureUiStateInPage, captureViewportImage, cleanGitEnvironment, dimensions, disposableClockErrors, displayPath, entryFixtureErrors, isCanonicalOrigin, parseCatalogMarkers, prepareCaptureStateInPage, previewSourceErrors, reviewArtifactRoot, reviewErrors, reviewTemplate, standaloneRoutes, storybookErrors, surfaces, themes, viewports } from "./ui-review.mjs";
 
 const require = createRequire(import.meta.url);
 const { domStateErrors } = require("../../../scripts/ci/ui_preservation.cjs");
+
+test("theme evidence requires one matching visible selection and the effective theme", () => {
+  const system = { requested: "system-dark", preference: "system", effective: "dark", selected: ["system"] };
+  assert.ok(themeSelectionMatches(system));
+  for (const selected of [[], ["dark"], ["system", "system"]]) {
+    assert.equal(themeSelectionMatches({ ...system, selected }), false);
+  }
+  assert.equal(themeSelectionMatches({ ...system, effective: "light" }), false);
+  assert.equal(themeSelectionMatches({ ...system, preference: "dark" }), false);
+});
 
 test("disposable captures require a valid fixed browser clock before launching Chromium", async () => {
   const utc = "2026-10-31T12:00:00.000Z";

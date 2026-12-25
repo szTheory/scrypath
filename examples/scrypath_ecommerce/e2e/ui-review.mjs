@@ -40,6 +40,12 @@ export const standaloneRoutes = {
 };
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
+export function themeSelectionMatches({ requested, preference, effective, selected }) {
+  const expected = requested === "system-dark" ? "system" : requested;
+  return preference === expected && effective === (requested === "light" ? "light" : "dark")
+    && selected.length === 1 && selected[0] === expected;
+}
+
 export function disposableClockErrors(clock) {
   if (!clock || typeof clock.utc !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(clock.utc) || !Number.isFinite(Date.parse(clock.utc)) || new Date(clock.utc).toISOString() !== clock.utc) return ["Disposable observation clock must be a canonical UTC timestamp."];
   if (clock.sha256 !== sha256(Buffer.from(`${clock.utc}\n`)) || clock.timezone !== "UTC" || clock.locale !== "en-US" || clock.browser_mode !== "fixed-date") return ["Disposable clock digest, timezone, locale or browser mode is invalid."];
@@ -672,10 +678,11 @@ export async function captureSurface(browser, surface, theme, viewport, output, 
     if (fixtureErrors.length) throw new Error(fixtureErrors.join("\n"));
     if (evidence.page_width > viewport.width + 1) capture.checks.push({ rule: "page-overflow", actual: evidence.page_width, expected: viewport.width });
     if (!evidence.headings.some(({ level }) => level === "H1")) capture.checks.push({ rule: "page-heading", message: "No visible H1." });
-    if (surface.id !== "storefront") {
-      const preference = theme === "system-dark" ? "system" : theme;
-      if (evidence.theme.preference !== preference || evidence.theme.selected.length !== 1 || evidence.theme.selected[0] !== preference || evidence.theme.effective !== (theme === "light" ? "light" : "dark")) capture.checks.push({ rule: "theme-selection", actual: evidence.theme });
-    }
+    const compactPreview = !deployment && surface.id !== "storefront" && viewport.width < 1024;
+    const checkTheme = (actual) => {
+      if (!themeSelectionMatches(actual)) capture.checks.push({ rule: "theme-selection", actual });
+    };
+    if (surface.id !== "storefront" && !compactPreview) checkTheme(evidence.theme);
     const { default: AxeBuilder } = await import("@axe-core/playwright");
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     for (const violation of axe.violations) capture.checks.push({ rule: violation.id, impact: violation.impact, description: violation.description, nodes: violation.nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) });
@@ -741,7 +748,12 @@ export async function captureSurface(browser, surface, theme, viewport, output, 
       ), { exclusive: Boolean(deployment) });
     }
     const nav = page.getByRole("button", { name: "Open navigation", exact: true });
-    if (surface.id === "control-room" && viewport.width === 390) {
+    if (compactPreview || (surface.id === "control-room" && viewport.width === 390)) {
+      // Preserve the original entry and sheet interactions before opening the drawer.
+      if (compactPreview && await sheetControl.count()) {
+        await page.keyboard.press("Escape");
+        await sheetControl.waitFor({ state: "hidden" });
+      }
       if (!await nav.isVisible()) throw new Error("Compact navigation trigger is missing.");
       await nav.click();
       await page.waitForFunction(() => {
@@ -760,6 +772,12 @@ export async function captureSurface(browser, surface, theme, viewport, output, 
       });
       if (!mobileNavigation.visible || !mobileNavigation.expanded || mobileNavigation.links.length === 0) throw new Error("Compact navigation did not open with visible links.");
       capture.mobile_navigation = mobileNavigation;
+      if (compactPreview) {
+        const selected = await page.locator("#ops-mobile-nav [data-phx-theme][aria-pressed='true']:visible")
+          .evaluateAll((buttons) => buttons.map((button) => button.dataset.phxTheme));
+        capture.mobile_navigation.selected_theme = selected;
+        checkTheme({ ...evidence.theme, selected });
+      }
       await page.mouse.move(0, 0);
       await save("navigation.png", await imageFor(
         "navigation",
