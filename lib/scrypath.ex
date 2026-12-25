@@ -636,6 +636,28 @@ defmodule Scrypath do
     with {:ok, _task} <- Scrypath.Meilisearch.Tasks.wait_for_task(task, config), do: :ok
   end
 
+  @doc """
+  Returns a read-only diagnosis as `{outcome, json}` without starting the host application.
+
+  Runtime options use the normal application and repo configuration precedence.
+  `:observed_at`, `:environment` and `:format` control report metadata. Reads are
+  independent observations of bounded retained history, not an atomic snapshot.
+  The outcome is `:clear`, `:problem`, `:incomplete`, or `:error`; failures return
+  a fixed JSON error without terminating the caller.
+  """
+  @spec diagnose(module(), keyword()) :: {:clear | :problem | :incomplete | :error, binary()}
+  def diagnose(schema, opts \\ []) do
+    if Scrypath.Operator.Diagnosis.Report.valid_invocation?(schema, opts) do
+      {report_opts, collector_opts} = Keyword.split(opts, [:observed_at, :environment, :format])
+
+      schema
+      |> Scrypath.Operator.Diagnosis.collect_schema(collector_opts)
+      |> Scrypath.Operator.Diagnosis.Report.encode(report_opts)
+    else
+      Scrypath.Operator.Diagnosis.Report.encode({:error, :invalid_invocation})
+    end
+  end
+
   @spec sync_status(module(), keyword()) ::
           {:ok, Scrypath.Operator.Status.t()} | {:error, term()}
   def sync_status(schema_module, opts \\ []) do

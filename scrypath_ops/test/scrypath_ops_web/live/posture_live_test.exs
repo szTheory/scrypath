@@ -24,6 +24,232 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
   @status_words ~w(Failed Retrying Pending Clear)
   @condition_words ["Not observed", "Not checked", "Queue not used", "Unavailable"]
 
+  @tag :partial_reference
+  test "newer partial failures survive a later failed read beside verified history" do
+    now = ~U[2026-10-06 17:18:42Z]
+    row = status(backend_failed: [:failure])
+    initial = Posture.build([{OpsPostA, {:ok, row}}], now, nil)
+    cut = row |> put_in([:backend, :counts, :failed], 5) |> put_in([:backend, :cuts], [:failed])
+    partial_at = DateTime.add(now, 60)
+    partial = Posture.build([{OpsPostA, {:ok, cut}}], partial_at, initial)
+    failed = Posture.build([{OpsPostA, {:error, :not_checked}}], DateTime.add(now, 120), partial)
+
+    html =
+      render_component(&SearchHealth.health_schema_row/1,
+        row: hd(failed.rows),
+        summary: failed,
+        mount_path: "/ops",
+        now: failed.refreshed_at
+      )
+
+    assert html =~ "Historical failures: at least 5"
+    assert html =~ DateTime.to_iso8601(partial_at)
+    assert html =~ "Historical failures: 1"
+    refute html =~ ~s(data-sync-status="failed")
+  end
+
+  @tag :partial_reference
+  test "source-local errors retain partial evidence, while verified empty clears it" do
+    now = ~U[2026-10-06 17:18:42Z]
+    row = status(backend_failed: [:failure])
+    initial = Posture.build([{OpsPostA, {:ok, row}}], now, nil)
+    cut = row |> put_in([:backend, :counts, :failed], 5) |> put_in([:backend, :cuts], [:failed])
+    partial = Posture.build([{OpsPostA, {:ok, cut}}], DateTime.add(now, 60), initial)
+
+    first_html =
+      render_component(&SearchHealth.health_schema_row/1,
+        row: hd(partial.rows),
+        summary: partial,
+        mount_path: "/ops",
+        now: partial.refreshed_at
+      )
+
+    refute first_html =~ "Historical failures: at least 5"
+
+    unverified =
+      row
+      |> put_in([:backend, :visibility], :unverified)
+      |> put_in([:backend, :counts, :failed], 0)
+
+    gap = Posture.build([{OpsPostA, {:ok, unverified}}], DateTime.add(now, 120), partial)
+    assert gap.partial_failure_refs[OpsPostA].backend.failed_count == 5
+
+    unavailable =
+      row
+      |> put_in([:backend, :state], :error)
+      |> put_in([:backend, :counts], nil)
+      |> Map.put(:verdict, {:incomplete, nil})
+
+    error = Posture.build([{OpsPostA, {:ok, unavailable}}], DateTime.add(now, 180), gap)
+
+    html =
+      render_component(&SearchHealth.health_schema_row/1,
+        row: hd(error.rows),
+        summary: error,
+        mount_path: "/ops",
+        now: error.refreshed_at
+      )
+
+    assert html =~ "Historical failures: at least 5"
+    assert html =~ DateTime.to_iso8601(DateTime.add(now, 60))
+    refute html =~ ~s(data-sync-status="failed")
+
+    empty = row |> put_in([:backend, :counts, :failed], 0) |> Map.put(:verdict, {:clear, nil})
+    verified = Posture.build([{OpsPostA, {:ok, empty}}], DateTime.add(now, 240), error)
+    refute Map.has_key?(verified.partial_failure_refs[OpsPostA], :backend)
+    assert verified.last_success_refs[OpsPostA].backend.failed_count == 0
+  end
+
+  @tag :review_regression
+  test "unverified history does not overwrite a verified historical failure" do
+    now = ~U[2026-10-06 17:18:42Z]
+    row = status(backend_failed: [:failure])
+    initial = Posture.build([{OpsPostA, {:ok, row}}], now, nil)
+
+    partial =
+      row
+      |> put_in([:backend, :visibility], :unverified)
+      |> put_in([:backend, :counts, :failed], 0)
+
+    later = Posture.build([{OpsPostA, {:ok, partial}}], DateTime.add(now, 60), initial)
+    assert later.last_success_refs[OpsPostA].backend.failed_count == 1
+    assert later.last_success_refs[OpsPostA].backend.checked_at == now
+  end
+
+  @tag :review_regression
+  test "whole-row errors retain historical failures in the health card" do
+    now = ~U[2026-10-06 17:18:42Z]
+    initial = Posture.build([{OpsPostA, {:ok, status(backend_failed: [:failure])}}], now, nil)
+    summary = Posture.build([{OpsPostA, {:error, :not_checked}}], DateTime.add(now, 60), initial)
+
+    html =
+      render_component(&SearchHealth.health_schema_row/1,
+        row: hd(summary.rows),
+        summary: summary,
+        mount_path: "/ops",
+        now: summary.refreshed_at
+      )
+
+    assert html =~ "Historical failures: 1"
+    assert html =~ "2026-10-06T17:18:42Z"
+    refute html =~ ~s(data-sync-status="failed")
+  end
+
+  @tag :review_regression
+  test "a truncated failed history qualifies the fleet headline" do
+    row = status(backend_failed: [:failure]) |> put_in([:backend, :cuts], [:failed])
+    summary = Posture.build([{OpsPostA, {:ok, row}}], ~U[2026-10-06 17:18:42Z], nil)
+    assert summary.headline =~ "at least 1 Meilisearch task"
+  end
+
+  @tag :review_regression
+  test "a cut then an error preserves the earlier verified observation" do
+    now = ~U[2026-10-06 17:18:42Z]
+    row = status(backend_failed: [:failure])
+    initial = Posture.build([{OpsPostA, {:ok, row}}], now, nil)
+    cut = put_in(row, [:backend, :cuts], [:failed])
+    partial = Posture.build([{OpsPostA, {:ok, cut}}], DateTime.add(now, 60), initial)
+    missing = Posture.build([{OpsPostA, {:error, :not_checked}}], DateTime.add(now, 120), partial)
+    assert missing.last_success_refs[OpsPostA].backend.checked_at == now
+    assert missing.last_success_refs[OpsPostA].backend.failed_count == 1
+    refute Posture.worst_status(missing.rows) == :failed
+    refute Posture.worst_status(missing.rows) == :clear
+  end
+
+  @tag :review_regression
+  test "mixed fleet headline qualifies both truncated source totals" do
+    backend = status(backend_failed: [:failure]) |> put_in([:backend, :cuts], [:failed])
+    queue = status(queue: %{failed: [:job]}) |> put_in([:queue, :cuts], [:failed])
+
+    summary =
+      Posture.build(
+        [{OpsPostA, {:ok, backend}}, {OpsPostB, {:ok, queue}}],
+        ~U[2026-10-06 17:18:42Z],
+        nil
+      )
+
+    assert summary.headline == "at least 1 sync job and at least 1 Meilisearch task failed"
+    html = render_component(&SearchHealth.health_verdict/1, summary: summary)
+    assert html =~ summary.headline
+  end
+
+  @tag :review_regression
+  test "an unchecked schema makes observed fleet failure counts lower bounds" do
+    row = status(backend_failed: [:failure], queue: %{failed: [:job]})
+
+    summary =
+      Posture.build(
+        [{OpsPostA, {:ok, row}}, {OpsPostB, {:error, :not_checked}}],
+        ~U[2026-10-06 17:18:42Z],
+        nil
+      )
+
+    assert summary.headline == "at least 1 sync job and at least 1 Meilisearch task failed"
+  end
+
+  @tag :review_regression
+  test "an unread queue does not qualify a complete backend count" do
+    failed = status(backend_failed: [:failure])
+    unread = status(mode: :oban, observed?: false)
+
+    summary =
+      Posture.build(
+        [{OpsPostA, {:ok, failed}}, {OpsPostB, {:ok, unread}}],
+        ~U[2026-10-06 17:18:42Z],
+        nil
+      )
+
+    assert summary.headline == "1 Meilisearch task failed"
+  end
+
+  @tag :review_regression
+  test "unverified history preserves the verified success timestamp across a later error" do
+    fixture = ScrypathOps.Phase173FixtureSource.fixture(%{"scenario" => "healthy"})
+    [schema] = fixture.allowlist
+    {:ok, row} = Posture.observe(schema, fixture.scrypath_opts)
+    initial = Posture.build([{schema, {:ok, row}}], fixture.snapshot_at, nil)
+    original = initial.last_success_refs[schema].backend.state.at
+    assert original != nil
+
+    empty =
+      row
+      |> put_in([:backend, :visibility], :unverified)
+      |> put_in([:backend, :last_succeeded], nil)
+
+    partial =
+      Posture.build([{schema, {:ok, empty}}], DateTime.add(fixture.snapshot_at, 60), initial)
+
+    later =
+      Posture.build(
+        [{schema, {:error, :not_checked}}],
+        DateTime.add(fixture.snapshot_at, 120),
+        partial
+      )
+
+    assert later.last_success_refs[schema].backend.state.at == original
+    assert later.last_success_refs[schema].backend.checked_at == fixture.snapshot_at
+  end
+
+  @tag :review_regression
+  test "a first observed cut retains its lower bound on subsequent errors" do
+    now = ~U[2026-10-06 17:18:42Z]
+    cut = status(queue: %{failed: [:job]}) |> put_in([:queue, :cuts], [:failed])
+    first = Posture.build([{OpsPostA, {:ok, cut}}], now, nil)
+    failed = Posture.build([{OpsPostA, {:error, :not_checked}}], DateTime.add(now, 60), first)
+    assert failed.partial_failure_refs[OpsPostA].queue.failed_count == 1
+
+    html =
+      render_component(&SearchHealth.health_schema_row/1,
+        row: hd(failed.rows),
+        summary: failed,
+        mount_path: "/ops",
+        now: failed.refreshed_at
+      )
+
+    assert html =~ "Historical failures: at least 1"
+    assert html =~ "2026-10-06T17:18:42Z"
+  end
+
   setup do
     previous = PostureStubs.put_env()
     PostureStubs.start_agent()
@@ -42,16 +268,16 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
     assert html =~ "data-testid=\"posture-row\""
 
     assert html =~
-             "Search health could not be checked: A configured search health source could not be read. Refresh health to try again."
+             "Could not connect to the search backend."
 
     refute html =~ ":boom"
 
     # The row that could not be read says so in Ink with the condition word beside it: no icon,
     # no error color, no status word.
     error_row = lv |> element("[id='posture-ScrypathOps.Test.OpsPostA']") |> render()
-    assert error_row =~ ~s(data-condition="Not checked")
+    assert error_row =~ ~s(data-condition="Not observed")
     refute error_row =~ "text-error"
-    refute error_row =~ "<svg"
+    refute error_row =~ "data-sync-status"
     refute error_row =~ "data-sync-status"
 
     assert html =~ "Queue not used"
@@ -198,8 +424,8 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
       refute clear =~ ~s(data-sync-status="failed")
 
       unreadable = row_html(lv, "Phase173PartialSchema")
-      assert unreadable =~ ~s(data-condition="Not checked")
-      assert unreadable =~ "Search health could not be checked"
+      assert unreadable =~ ~s(data-condition="Not observed")
+      assert unreadable =~ "Could not connect to the search backend."
       refute unreadable =~ "data-sync-status"
     end
 
@@ -360,7 +586,7 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
       {:ok, lv, _html} = live(conn, ~p"/ops/phase173/health?scenario=all-statuses")
       unreadable = row_html(lv, "Phase173PartialSchema")
 
-      assert condition_words(unreadable) == ["Not checked"]
+      assert "Not observed" in condition_words(unreadable)
       refute unreadable =~ "data-sync-status"
 
       {:ok, lv, _html} = live(conn, ~p"/ops/phase173/health?scenario=queue-unused")
@@ -486,8 +712,8 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
       refute "Queue not used" in words
       refute html =~ "Queue not used"
 
-      assert has_element?(lv, ".ops-verdict", "No failed Meilisearch tasks found")
-      assert html =~ "Oban jobs were not read, so failed jobs are unknown."
+      assert has_element?(lv, ".ops-verdict", "Search health could not be fully checked")
+      assert html =~ "The Oban queue was not read."
       refute html =~ "No sync failures found"
       refute html =~ "No failed jobs or Meilisearch tasks were found."
       refute has_element?(lv, ".ops-verdict [data-sync-status]")
@@ -502,7 +728,7 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
       lv |> element("#search-health-refresh") |> render_click()
       row = row_html(lv, "Test.OpsPostB")
 
-      assert row =~ ~s(data-testid="posture-row-error")
+      assert row =~ "Could not connect to the search backend."
       assert "Not observed" in condition_words(row)
       refute "Queue not used" in condition_words(row)
       refute row =~ "Queue not used"
@@ -514,7 +740,7 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
       for {reason, sentence} <- [
             {{:oban_queue_read_failed, %{exception: RuntimeError, code: nil}},
              "Could not read the Oban queue."},
-            {{:oban_queue_not_observed, :no_running_instance}, "The Oban queue was not read."}
+            {{:oban_queue_not_observed, :no_running_instance}, "Could not read the Oban queue."}
           ] do
         Application.put_env(:scrypath_ops, :posture_queue_error, {:error, reason})
 
@@ -522,8 +748,8 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
 
         assert has_element?(
                  lv,
-                 "[data-testid='posture-row-error']",
-                 "Search health could not be checked: #{sentence} Refresh health to try again."
+                 "[data-testid='posture-row']",
+                 sentence
                )
       end
     end
@@ -539,13 +765,13 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
       for short_name <- ["Test.OpsPostA", "Test.OpsPostB"] do
         row = row_html(lv, short_name)
 
-        assert "Not checked" in condition_words(row)
+        assert "Not observed" in condition_words(row)
         refute row =~ ~s(data-sync-status="clear")
 
         assert has_element?(
                  lv,
-                 "[id='posture-ScrypathOps.#{short_name}'] [data-testid='posture-row-error']",
-                 "Search health could not be checked: This key cannot read the index's task history."
+                 "[id='posture-ScrypathOps.#{short_name}']",
+                 "This key cannot read the index's task history."
                )
       end
 
@@ -565,8 +791,8 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
         )
 
       [schema] = scenario.allowlist
-      {:ok, partial} = Scrypath.sync_status(schema, scenario.scrypath_opts)
-      assert partial.backend.truncated?
+      {:ok, partial} = Posture.observe(schema, scenario.scrypath_opts)
+      assert partial.backend.success_cuts != []
 
       row_for = fn status ->
         summary = Posture.build([{schema, {:ok, status}}], scenario.now, nil)
@@ -581,12 +807,16 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
 
       html = row_for.(partial)
 
-      assert html == row_for.(put_in(partial.backend.truncated?, false))
+      refute html == row_for.(put_in(partial.backend.success_cuts, []))
       assert row_header_status(html) == "clear"
       assert condition_words(html) == []
 
       # Control: the comparison can fail. A failed task changes the row.
-      failed = put_in(partial.backend.failed, [partial.backend.last_succeeded])
+      failed =
+        partial
+        |> put_in([:backend, :counts, :failed], 1)
+        |> Map.put(:verdict, {:problem, :failed})
+
       refute html == row_for.(failed)
     end
   end
@@ -791,11 +1021,11 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
     failed_row = lv |> element(row_selector) |> render()
 
     assert failed_row =~
-             "Search health could not be checked: A configured search health source could not be read. Refresh health to try again."
+             "Could not connect to the search backend."
 
     refute failed_row =~ "phase173_backend_unavailable"
 
-    assert failed_row =~ ~s(data-condition="Not checked")
+    assert failed_row =~ ~s(data-condition="Not observed")
     refute failed_row =~ "text-error"
     refute failed_row =~ "data-sync-status"
 
@@ -804,17 +1034,46 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
     assert failed_row =~ ~s(data-ops-timestamp-copy="#{iso}")
     assert failed_row =~ "source-local evidence is retained from check 2026-10-06T17:18:42.318Z"
     assert failed_row =~ "Meilisearch last succeeded"
-    assert failed_row =~ "Queue last succeeded"
+    refute failed_row =~ "Queue last succeeded"
 
-    # Each retained label sits beside the retained time of its own source, not beside a bare or
-    # empty value (190 review WR-05; the old-label guard is the `last-succeeded` table row).
-    assert failed_row =~
-             ~r/Meilisearch last succeeded<\/dt>\s*<dd>\s*<span id="posture-time-retained-backend-[^"]+"/
-
-    assert failed_row =~
-             ~r/Queue last succeeded<\/dt>\s*<dd>\s*<span id="posture-time-retained-queue-[^"]+"/
+    assert failed_row =~ ~s(id="posture-time-partial-backend-)
 
     refute render(lv) =~ "Search health refreshed."
+  end
+
+  @tag :diagnosis_parity
+  test "consecutive partial reads keep each source's own check time" do
+    fixture = ScrypathOps.Phase173FixtureSource.fixture(%{"scenario" => "failed"})
+    [schema] = fixture.allowlist
+    t1 = fixture.snapshot_at
+    t2 = DateTime.add(t1, 60, :second)
+    t3 = DateTime.add(t1, 120, :second)
+
+    {:ok, first} = Posture.observe(schema, fixture.scrypath_opts)
+    initial = Posture.build([{schema, {:ok, first}}], t1, nil)
+    assert initial.last_success_refs[schema].backend.failed_count == 1
+    assert initial.last_success_refs[schema].queue.failed_count == 1
+
+    backend_down = ScrypathOps.Phase173FixtureSource.fail_refresh(fixture.scrypath_opts)
+    {:ok, second} = Posture.observe(schema, backend_down)
+    partial = Posture.build([{schema, {:ok, second}}], t2, initial)
+    assert Posture.row_status({:ok, second}) == :failed
+    assert partial.last_success_refs[schema].backend.checked_at == t1
+    assert partial.last_success_refs[schema].queue.checked_at == t2
+
+    queue_down =
+      Keyword.put(
+        fixture.scrypath_opts,
+        :oban_inspector,
+        ScrypathOps.Phase173FixtureSource.FailedJobReader
+      )
+
+    {:ok, third} = Posture.observe(schema, queue_down)
+    again = Posture.build([{schema, {:ok, third}}], t3, partial)
+    assert Posture.row_status({:ok, third}) == :failed
+    assert again.last_success_refs[schema].backend.checked_at == t3
+    assert again.last_success_refs[schema].queue.checked_at == t2
+    assert again.last_success_refs[schema].queue.failed_count == 1
   end
 
   test "preserves schema identity and retained evidence when a scan task exits", %{conn: conn} do
@@ -835,7 +1094,7 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
     failed_row = lv |> element(row_selector) |> render()
 
     assert failed_row =~
-             "Search health could not be checked: A configured search health source could not be read. Refresh health to try again."
+             "Could not connect to the search backend."
 
     refute failed_row =~ "posture_backend_exit"
     assert failed_row =~ iso
@@ -958,7 +1217,7 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
     {:ok, lv, _html} = live(conn, ~p"/ops/health")
     row = lv |> element("[id='posture-ScrypathOps.Test.OpsPostA']") |> render()
 
-    assert row =~ "The search backend returned HTTP 503."
+    assert row =~ "Could not connect to the search backend."
     assert row =~ "No successful observation recorded."
     refute row =~ secret
 
@@ -1279,29 +1538,60 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
 
   # A status the way `Scrypath.sync_status/2` returns it, with only the fields a row reads.
   defp status(opts) do
-    queue =
-      Map.merge(
-        %{
-          observed?: Keyword.get(opts, :observed?, true),
-          pending: [],
-          retrying: [],
-          failed: [],
-          last_succeeded: nil
-        },
-        Keyword.get(opts, :queue, %{})
-      )
+    mode = Keyword.get(opts, :mode, :oban)
+    queue_opts = Keyword.get(opts, :queue, %{})
 
-    Scrypath.Operator.Status.new(
-      schema: OpsPostA,
-      mode: Keyword.get(opts, :mode, :oban),
-      index: "ranking_ops_post_a",
-      backend: %{
-        pending: Keyword.get(opts, :backend_pending, []),
+    queue_state =
+      cond do
+        Keyword.get(opts, :observed?, true) -> :observed
+        mode in [:inline, :manual, "inline", "manual"] -> :unused
+        true -> :unread
+      end
+
+    make_source = fn state, lists ->
+      summary =
+        Map.new([:failed, :retrying, :pending], fn key -> {key, Map.get(lists, key, [])} end)
+
+      %{
+        state: state,
+        visibility: if(state == :observed, do: :verified, else: :unverified),
+        cuts: [],
+        success_cuts: [],
+        summary: summary
+      }
+    end
+
+    backend =
+      make_source.(:observed, %{
         failed: Keyword.get(opts, :backend_failed, []),
+        pending: Keyword.get(opts, :backend_pending, [])
+      })
+
+    queue = make_source.(queue_state, queue_opts)
+    verdict = Scrypath.Operator.Diagnosis.verdict(%{backend: backend, queue: queue})
+
+    project = fn source ->
+      %{
+        state: source.state,
+        visibility: source.visibility,
+        cuts: [],
+        success_cuts: [],
+        counts:
+          if(source.state == :observed,
+            do: Map.new(source.summary, fn {k, v} -> {k, length(v)} end),
+            else: nil
+          ),
         last_succeeded: nil
-      },
-      queue: queue
-    )
+      }
+    end
+
+    %{
+      mode: mode,
+      index: "ranking_ops_post_a",
+      verdict: verdict,
+      backend: project.(backend),
+      queue: project.(queue)
+    }
   end
 
   defp put_live_assigns(view, assigns) do

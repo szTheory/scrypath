@@ -82,8 +82,13 @@ for (const entry of entries) {
     await expect(page.locator("[data-step='queue']")).toContainText("Queue not used");
     for (const scenario of ["unknown", "unavailable"]) {
       await visit(page, entry, scenario);
-      await expect(page.getByTestId("posture-row").first()).toContainText("No successful observation recorded.");
-      await expect(page.getByTestId("posture-row").locator("[data-ops-timestamp-copy]")).toHaveCount(0);
+      const row = page.getByTestId("posture-row").first();
+      await expect(row).toContainText("No successful observation recorded.");
+      const expected = scenario === "unknown" ? sourceIso : "2026-10-05T11:12:13.456-04:00";
+      await expect(row.locator("[data-ops-timestamp-copy]")).toHaveCount(1);
+      await expect(row.locator("[data-ops-timestamp-copy]")).toHaveAttribute("data-ops-timestamp-copy", expected);
+      const missing = scenario === "unknown" ? "queue" : "meilisearch";
+      await expect(row.locator(`[data-step='${missing}'] [data-ops-timestamp-copy]`)).toHaveCount(0);
     }
     await visit(page, entry, "refresh-failure");
     await page.locator("#search-health-refresh").click();

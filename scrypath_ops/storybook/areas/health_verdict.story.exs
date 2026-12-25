@@ -2,7 +2,7 @@ defmodule ScrypathOps.Catalog.Stories.Areas.HealthVerdict do
   # The verdict at the top of Search health, over the same function component the page renders.
   #
   # `variations/0` runs when the storybook backend compiles, with no application started, so it only
-  # calls pure code: `Scrypath.sync_status/2` over each scenario's own options, then
+  # calls pure code: `Posture.observe/2` over each scenario's own options, then
   # `ScrypathOps.Posture.build/3`. Never `Posture.summary` or `Posture.scan` here: they need
   # `ScrypathOps.TaskSupervisor` and the compile would fail.
   use PhoenixStorybook.Story, :component
@@ -57,7 +57,7 @@ defmodule ScrypathOps.Catalog.Stories.Areas.HealthVerdict do
   end
 
   # The same three-way input `Posture.summary/4` hands to `Posture.build/3`, with the scan replaced
-  # by direct `Scrypath.sync_status/2` calls (one allowlisted schema per scenario, so no sort).
+  # by direct `Posture.observe/2` calls (one allowlisted schema per scenario, so no sort).
   defp posture(scenario, now) do
     input =
       cond do
@@ -69,7 +69,12 @@ defmodule ScrypathOps.Catalog.Stories.Areas.HealthVerdict do
 
         true ->
           for mod <- scenario.allowlist,
-              do: {mod, Scrypath.sync_status(mod, scenario.scrypath_opts)}
+              do:
+                {mod,
+                 Posture.observe(
+                   mod,
+                   ScrypathOps.Catalog.DiagnosisFixture.options(scenario.scrypath_opts)
+                 )}
       end
 
     Posture.build(input, now, nil)

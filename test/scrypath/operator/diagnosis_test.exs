@@ -52,6 +52,37 @@ defmodule Scrypath.Operator.DiagnosisTest do
       "indexUid" => "tenant_searchable_post"
     }
 
+  test "public diagnosis closes invalid invocations without stopping the caller" do
+    fixed = ~s({"format":"0.1","outcome":"error","error":"report_unavailable"})
+
+    for opts <- [
+          :bad,
+          [not_a_keyword: true, invalid: :sentinel],
+          [format: "9.9"],
+          [backend: :invalid]
+        ] do
+      assert {:error, ^fixed} = Scrypath.diagnose(SearchablePost, opts)
+    end
+
+    assert {:error, ^fixed} = Scrypath.diagnose(nil, backend: Scrypath.Meilisearch)
+    assert Process.alive?(self())
+  end
+
+  test "invalid report metadata is rejected before reading either source" do
+    fixed = ~s({"format":"0.1","outcome":"error","error":"report_unavailable"})
+    opts = [backend: Scrypath.Meilisearch, meilisearch_client: Client, oban_inspector: Inspector]
+
+    for invalid <- [[observed_at: :invalid], [format: "unsupported"]] do
+      assert {:error, ^fixed} = Scrypath.diagnose(SearchablePost, invalid ++ opts)
+      refute_received {:tasks, _}
+      refute_received :queue_read
+    end
+
+    assert {:error, ^fixed} = Scrypath.diagnose(nil, opts)
+    refute_received {:tasks, _}
+    refute_received :queue_read
+  end
+
   test "legacy readers return the first error and skip the queue on a backend failure" do
     for reader <- [Scrypath.Operator.Status, Scrypath.Operator.FailedWork] do
       assert {:error, :backend_down} = reader.fetch(SearchablePost, config(:error, :error), [])

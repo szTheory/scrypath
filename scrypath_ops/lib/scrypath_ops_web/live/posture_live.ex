@@ -1,6 +1,6 @@
 defmodule ScrypathOpsWeb.PostureLive do
   @moduledoc """
-  Read-only fleet posture over `Scrypath.sync_status/2` for allowlisted schemas.
+  Read-only fleet posture over `Scrypath.Operator.Diagnosis.collect_schema/2` for allowlisted schemas.
 
   Uses bounded `Task.async_stream/3` per refresh. **Manual refresh** is primary;
   optional auto-refresh is reserved (assign defaults to `false`; see README).
@@ -75,7 +75,7 @@ defmodule ScrypathOpsWeb.PostureLive do
       if refresh_succeeded? do
         put_flash(socket, :info, "Search health refreshed.")
       else
-        socket
+        put_flash(socket, :error, "Search health refresh incomplete.")
       end
 
     {:noreply, socket}
@@ -214,6 +214,7 @@ defmodule ScrypathOpsWeb.PostureLive do
     ~H"""
     <SearchHealth.screen
       mount_path={@mount_path}
+      recovery_mount_path={if @phase173_fixture?, do: String.replace_suffix(@mount_path, "/phase173", ""), else: @mount_path}
       flash={@flash}
       shell={@shell}
       page_title={@page_title}

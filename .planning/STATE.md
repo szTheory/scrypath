@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.51
 milestone_name: Agent diagnosis
-current_phase: 203
-current_phase_name: Shared Adapters and Ops Parity
+current_phase: 204
+current_phase_name: Incident and Packaged Acceptance
 status: planning
-stopped_at: Phase 202 complete, ready to plan Phase 203
-last_updated: "2026-12-24T22:35:11.966Z"
+stopped_at: Phase 203 complete, ready to plan Phase 204
+last_updated: "2026-12-25T00:51:40.073Z"
 last_activity: 2026-12-24
-last_activity_desc: Phase 202 complete, transitioned to Phase 203
-state_head: e9bed3eb57a14497b887b7e17a8b0309c59ba287
+last_activity_desc: Phase 203 complete, transitioned to Phase 204
+state_head: b9a954fd100ba5cea5fc72bad5f0caf00a665f69
 progress:
   total_phases: 3
-  completed_phases: 1
-  total_plans: 2
-  completed_plans: 2
-  percent: 33
+  completed_phases: 2
+  total_plans: 7
+  completed_plans: 5
+  percent: 67
 ---
 
 # Project State
@@ -29,10 +29,10 @@ See [PROJECT](PROJECT.md), updated 2026-12-24.
 
 ## Current Position
 
-Phase: 203 — Shared Adapters and Ops Parity
+Phase: 204 — Incident and Packaged Acceptance
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-24 — Phase 202 complete, transitioned to Phase 203
+Last activity: 2026-12-24 — Phase 203 complete, transitioned to Phase 204
 
 
 ## Performance Metrics
@@ -166,10 +166,10 @@ The maintainer approved the Phase 199 override on 2026-12-24. The [audit](milest
 
 ## Session Continuity
 
-Stopped at: Phase 202 complete, ready to plan Phase 203
+Stopped at: Phase 203 complete, ready to plan Phase 204
 
 ## Operator Next Steps
 
 - Both December 9 Claude Code tokens were revoked and their removal verified. The local walker file was already gone.
-- Finish delivery checks and merge Phase 202 before discussing Phase 203.
+- Phase 202 merged in PR 244. Phase 203 passed local verification. Finish hosted delivery and the retained preview review before Phase 204.
 - Carry forward the testing guide conflict, open promotion issue and review findings from the [v1.50 audit](milestones/v1.50-MILESTONE-AUDIT.md).

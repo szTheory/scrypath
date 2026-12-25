@@ -24,6 +24,8 @@ services:
       PORT: "4003"
       SCRYPATH_OPS_PORT: "4003"
       SCRYPATH_OPS_TEST_DATABASE: scrypath_ops_phase173_test
+      SCRYPATH_OPS_SCHEMAS: ScrypathOps.Phase173FixtureSchema,ScrypathOps.Phase173PartialSchema
+      SCRYPATH_PHASE173_RECOVERY_FIXTURE: "true"
       PGHOST: postgres
       PGPORT: "5432"
       PGUSER: postgres

@@ -89,6 +89,8 @@ for (const entry of entries) {
     await expect(page.getByTestId("posture-row").locator("[data-ops-timestamp-copy]")).toHaveCount(0);
     await visit(page, entry, "refresh-failure");
     await page.locator("#search-health-refresh").click();
+    await expect(page.getByText("Search health refresh incomplete.", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("posture-row").first()).toContainText("source-local evidence is retained");
     await expect(stamp(page)).toHaveAttribute("data-ops-timestamp-copy", sourceIso);
     await installClipboard(page); await stamp(page).click();
     await expect.poll(() => calls(page)).toEqual([{ text: sourceIso, active: true }]);

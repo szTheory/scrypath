@@ -2,7 +2,7 @@
 
 ## Milestones
 
-- 🚧 **v1.51 Agent diagnosis** — Phases 202–204 (six estimated plans, approved 2026-12-24)
+- 🚧 **v1.51 Agent diagnosis** — Phases 202–204 (seven estimated plans, approved 2026-12-24)
 - ✅ **v1.50 Adopter-ready** — Phases 199, 199.1, 200 and 201 (10 plans, 22 requirements, Hex 0.4.0 through 0.4.2, 2026-12-24, verification override) — [archive](milestones/v1.50-ROADMAP.md)
 - ✅ **v1.49 Catalog foundation** — Phases 195–197 (3 phases, 13 plans, 20 of 23 requirements; Phase 198 and SCALE-01 to SCALE-03 cut by the maintainer; shipped to `main` via PRs #171, #174, #177 and review PRs #180 to #186 plus the closeout; `tech_debt`; not released to Hex) — [archive](milestones/v1.49-ROADMAP.md)
 - ✅ **v1.48 Discovery and onboarding** — Phases 192–193 (2 phases, 6 plans, 13 of 16 requirements; Phase 194 and SITE-07 to SITE-09 cut at the entry-point checkpoint; shipped to `main` 2026-11-21 via PRs #160, #163, #164; `tech_debt`; Hex 0.3.20 carries Phase 192, the Phase 193 regroup waits for the next release) — [archive](milestones/v1.48-ROADMAP.md)
@@ -38,7 +38,7 @@ v1.48 Discovery and onboarding is archived ([audit](milestones/v1.48-MILESTONE-A
 The [research](research/v1.51/SUMMARY.md) proposes six plans, two per phase. The evidence contract comes first so both entry points and Search health can use the same verdict rules. The final phase tests the packaged release and the incident guide together.
 
 - [x] **Phase 202: Evidence Model and Contract** - An operator can tell what each source observed, which work needs attention and what to inspect next. (completed 2026-12-24)
-- [ ] **Phase 203: Shared Adapters and Ops Parity** - Operators get the same diagnosis from Mix and a deployed host, and Search health agrees for the same schema.
+- [x] **Phase 203: Shared Adapters and Ops Parity** - Operators get the same diagnosis from Mix and a deployed host, and Search health agrees for the same schema. (completed 2026-12-24)
 - [ ] **Phase 204: Incident and Packaged Acceptance** - An operator can follow a tested incident guide and interpret a bounded diagnosis in a clean release.
 
 ## Phase Details
@@ -78,7 +78,7 @@ The four standing requirements map to Phase 202 for traceability and apply throu
 2. With identical evidence and clock, the Mix task and the Mix-free library function produce equivalent reports. The function returns normally without starting the host application or workers or halting the node.
 3. Automated checks compare Search health with the report on affected screens, including partial history. Fleet and recovery regression tests pass alongside `mix verify.ops_ui`.
 
-**Plans**: 2 estimated
+**Plans**: 3
 **UI hint**: yes
 
 ### Phase 204: Incident and Packaged Acceptance
@@ -101,5 +101,5 @@ The four standing requirements map to Phase 202 for traceability and apply throu
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 202. Evidence Model and Contract | 2/2 | Complete    | 2026-12-24 |
-| 203. Shared Adapters and Ops Parity | 0/2 | Not started | - |
+| 203. Shared Adapters and Ops Parity | 3/3 | Complete    | 2026-12-24 |
 | 204. Incident and Packaged Acceptance | 0/2 | Not started | - |

@@ -377,7 +377,7 @@ test("mounted and standalone fixture routes keep their shell usable through erro
   await scenario.selectOption("partial");
   await expect(page.getByTestId("posture-row")).toHaveCount(2);
   await expect(
-    page.getByTestId("posture-row").filter({ hasText: "Search health could not be checked" })
+    page.getByTestId("posture-row").filter({ hasText: "Could not connect to the search backend." })
   ).toHaveCount(1);
 
   await scenario.selectOption("long");

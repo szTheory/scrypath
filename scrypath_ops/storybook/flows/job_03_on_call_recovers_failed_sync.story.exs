@@ -134,7 +134,7 @@ defmodule ScrypathOps.Catalog.Stories.Flows.Job03OnCallRecoversFailedSync do
   end
 
   # The same three-way input `Posture.summary/4` hands to `Posture.build/3`, with the scan replaced
-  # by direct `Scrypath.sync_status/2` calls.
+  # by direct `Posture.observe/2` calls.
   defp posture(scenario, now) do
     input =
       cond do
@@ -146,7 +146,12 @@ defmodule ScrypathOps.Catalog.Stories.Flows.Job03OnCallRecoversFailedSync do
 
         true ->
           for mod <- scenario.allowlist,
-              do: {mod, Scrypath.sync_status(mod, scenario.scrypath_opts)}
+              do:
+                {mod,
+                 Posture.observe(
+                   mod,
+                   ScrypathOps.Catalog.DiagnosisFixture.options(scenario.scrypath_opts)
+                 )}
       end
 
     Posture.build(input, now, nil)

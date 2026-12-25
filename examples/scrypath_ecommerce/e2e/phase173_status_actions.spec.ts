@@ -76,7 +76,67 @@ async function setTheme(page: Page, preference: "light" | "dark"): Promise<void>
   await expect(page.locator("html")).toHaveAttribute("data-theme-effective", preference);
 }
 
+test("mounted empty backend history is unverified and a cut is a lower bound", async ({ page }) => {
+  const entry = entries[0];
+  await visit(page, entry, "empty-history");
+  const row = page.getByTestId("posture-row").first();
+  await expect(row).toContainText("Meilisearch task history could not be verified. Check access.");
+  await expect(row.locator("[data-step='meilisearch'] svg")).toHaveAttribute("data-marker", "hollow");
+  await expect(row.locator("[data-sync-status='clear']")).toHaveCount(0);
+
+  await visit(page, entry, "cut-history");
+  await expect(row).toContainText("at least 1 failed");
+  await expect(row.locator("[data-sync-status='failed']")).toHaveText("Failed");
+  await expect(row.getByTestId("posture-failed-sync-link")).toBeVisible();
+  await expect(row.locator("[data-sync-status='clear']")).toHaveCount(0);
+});
+
 for (const entry of entries) {
+  for (const scenario of ["unavailable", "unknown"] as const) {
+    test(`${entry.name} preserves the readable sibling when ${scenario} source fails`, async ({ page }) => {
+      await visit(page, entry, scenario);
+      const row = page.getByTestId("posture-row").first();
+      const missing = scenario === "unavailable" ? "meilisearch" : "queue";
+      const readable = scenario === "unavailable" ? "queue" : "meilisearch";
+
+      await expect(row.locator(".ops-progress__step")).toHaveCount(3);
+      await expect(row.locator(`[data-step='${missing}'] svg`)).toHaveAttribute("data-marker", "hollow");
+      await expect(row.locator(`[data-step='${readable}'] svg`)).toHaveAttribute("data-marker", "filled");
+      await expect(row).toContainText(
+        scenario === "unavailable" ? "Could not connect to the search backend." : "Could not read the Oban queue."
+      );
+      await expect(row).toContainText("No successful observation recorded.");
+      await expect(row.locator("[data-sync-status='clear']")).toHaveCount(0);
+    });
+  }
+
+  test(`${entry.name} failed work remains keyboard reachable at both sizes and themes`, async ({ page }) => {
+    await visit(page, entry, "failed");
+    for (const theme of ["light", "dark"] as const) {
+      await setTheme(page, theme);
+      for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        const row = page.getByTestId("posture-row").first();
+        const link = row.getByTestId("posture-failed-sync-link");
+        await expect(row).toContainText("Failed");
+        await expect(link).toBeVisible();
+        await link.focus();
+        await expect(link).toBeFocused();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+    }
+    const link = page.getByTestId("posture-failed-sync-link").first();
+    const href = await link.getAttribute("href");
+    const destination = new URL(href!, page.url());
+    expect(destination.pathname).toBe(entry.name === "mounted" ? "/admin/search/failed-sync" : "/ops/failed-sync");
+    expect(destination.searchParams.get("schema")).toBe(entry.schema);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`failed-sync\\?schema=${encodeURIComponent(entry.schema)}$`));
+    await waitForLiveConnected(page);
+    await expect(page.getByRole("heading", { name: "Failed sync work", exact: true })).toBeVisible();
+    await expect(page.locator(`#failed-sync-filters input[name='schema[]'][value='${entry.schema}']`)).toBeChecked();
+  });
+
   test(`${entry.name} Search health keeps status local and distinguishes unknown, unused, and empty`, async ({ page }) => {
     test.info().annotations.push({ type: "source-sha", description: process.env.SCRYPATH_SOURCE_SHA || "unknown" });
     await visit(page, entry);
@@ -102,6 +162,11 @@ for (const entry of entries) {
     await expect(healthyRow.locator(".ops-progress__step")).toHaveCount(3);
     await expect(healthyRow.locator(".ops-progress__marker[data-marker='filled']")).toHaveCount(3);
     await expect(healthyRow.locator(".ops-progress__detail")).toHaveCount(1);
+    await expect(healthyRow.locator(".ops-progress__label").first()).toHaveCSS("font-size", "12px");
+    const detail = healthyRow.locator(".ops-progress__detail");
+    await expect(detail).toHaveCSS("font-size", "14px");
+    await expect(detail).toHaveCSS("line-height", "21px");
+    await expect(detail).toHaveCSS("font-weight", "400");
     await expect(page.getByTestId("posture-row").first()).toContainText(entry.schema);
 
     await chooseScenario(page, "failed");
@@ -127,36 +192,13 @@ for (const entry of entries) {
 
     await chooseScenario(page, "unavailable");
     const unavailable = page.getByTestId("posture-row").first();
-    const unavailableReason =
-      "Search health could not be checked: A configured search health source could not be read. Refresh health to try again.";
-    await expect(unavailable).toContainText(unavailableReason);
-    await expect(unavailable).toContainText("Refresh health to try again");
-    await expect(unavailable).not.toContainText("Meilisearch tasks failed");
-    await expect(unavailable.locator(".ops-condition")).toHaveText("Not checked");
-    await expect(unavailable.locator("[data-sync-status]")).toHaveCount(0);
+    await expect(unavailable).toContainText("Could not connect to the search backend.");
     await expect(unavailable).not.toContainText("phase173_backend_unavailable");
-    await expect(page.locator(".ops-verdict")).toContainText("could not be fully checked");
-    await expect(
-      unavailable.locator("p").filter({ hasText: unavailableReason })
-    ).toHaveCSS("font-size", "14px");
-
-    const retainedEvidence = unavailable.locator(".ops-signal-metrics--retained");
-    const desktopRetainedColumns = await retainedEvidence.evaluate((grid) =>
-      getComputedStyle(grid).gridTemplateColumns.split(" ").length
-    );
-    expect(desktopRetainedColumns, "desktop retains backend and queue evidence side by side").toBe(2);
+    await expect(unavailable.locator("[data-step='queue'] svg")).toHaveAttribute("data-marker", "filled");
+    await expect(unavailable.locator("[data-step='meilisearch'] svg")).toHaveAttribute("data-marker", "hollow");
+    await expect(page.locator(".ops-verdict")).not.toContainText("Clear");
 
     await page.setViewportSize({ width: 390, height: 844 });
-    const mobileRetainedColumns = await retainedEvidence.evaluate((grid) =>
-      getComputedStyle(grid).gridTemplateColumns.split(" ").length
-    );
-    expect(mobileRetainedColumns, "mobile retained evidence should give each source a full reading width").toBe(1);
-    const retainedCopy = retainedEvidence.locator(".ops-time__retained").first();
-    const bodyFont = await page.locator("body").evaluate((element) => getComputedStyle(element).fontFamily);
-    await expect(retainedCopy, "retained explanation uses the body font, not timestamp monospace").toHaveCSS(
-      "font-family",
-      bodyFont
-    );
     await mkdir(screenshotDir, { recursive: true });
     await page.screenshot({
       path: join(screenshotDir, `${entry.name}-unavailable-mobile-390.png`),
@@ -165,12 +207,11 @@ for (const entry of entries) {
 
     await chooseScenario(page, "unknown");
     const unknownQueue = page.getByTestId("posture-row").first();
-    await expect(unknownQueue).toContainText(
-      "Search health could not be checked: A configured search health source could not be read."
-    );
+    await expect(unknownQueue).toContainText("Could not read the Oban queue.");
     await expect(unknownQueue).not.toContainText("phase173_queue_unavailable");
-    // A row that could not be checked has no progress line: nothing was observed to draw one.
-    await expect(unknownQueue.locator(".ops-progress")).toHaveCount(0);
+    await expect(unknownQueue.locator(".ops-progress__step")).toHaveCount(3);
+    await expect(unknownQueue.locator("[data-step='queue'] svg")).toHaveAttribute("data-marker", "hollow");
+    await expect(unknownQueue.locator("[data-step='meilisearch'] svg")).toHaveAttribute("data-marker", "filled");
     await expect(unknownQueue).not.toContainText("Sync jobs failed");
 
     await chooseScenario(page, "queue-unused");
@@ -195,7 +236,7 @@ for (const entry of entries) {
     await chooseScenario(page, "partial");
     await expect(page.getByTestId("posture-row")).toHaveCount(2);
     await expect(
-      page.getByTestId("posture-row").filter({ hasText: "Search health could not be checked" })
+      page.getByTestId("posture-row").filter({ hasText: "Could not connect to the search backend." })
     ).toHaveCount(1);
     await expect(page.getByTestId("posture-row").filter({ hasText: entry.schema })).toHaveCount(1);
 
@@ -370,9 +411,13 @@ for (const entry of entries) {
 
     await chooseScenario(page, "refresh-failure");
     await refresh.click();
-    await expect(page.getByTestId("posture-row").first()).toContainText("Search health could not be checked");
-    await expect(page.getByTestId("posture-row").first().locator("time").first()).toHaveAttribute("datetime", "2026-10-04T13:02:05.123456-04:00");
-    await expect(page.getByTestId("posture-row").first()).toContainText("Refresh health to try again");
+    const refreshedRow = page.getByTestId("posture-row").first();
+    await expect(page.getByText("Search health refresh incomplete.", { exact: true })).toBeVisible();
+    await expect(refreshedRow).toContainText("Could not connect to the search backend.");
+    await expect(refreshedRow).toContainText("source-local evidence is retained from check");
+    await expect(refreshedRow.locator("time[datetime='2026-10-04T13:02:05.123456-04:00']")).toHaveCount(1);
+    await expect(refreshedRow.locator("[data-step='queue'] svg")).toHaveAttribute("data-marker", "filled");
+    await expect(refreshedRow.locator("[data-sync-status='clear']")).toHaveCount(0);
     await expect(page.getByText("Search health refreshed.", { exact: true })).toHaveCount(0);
   });
 }

@@ -168,7 +168,7 @@ defmodule Scrypath.Release.ConsumerSmokeTest do
 
   test "the installed package exposes only the public operator tasks", ctx do
     public_tasks = PackageContract.public_tasks()
-    assert length(public_tasks) == 8
+    assert length(public_tasks) == 9
 
     for consumer <- ctx.consumers do
       %{app_dir: app_dir, isolated_env: isolated_env} = consumer
