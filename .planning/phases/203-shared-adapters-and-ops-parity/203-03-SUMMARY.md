@@ -34,4 +34,6 @@ The UI review identified a 12px detail role where the specification calls for 14
 
 The optional cached dependency path hit an empty-array error under the system Bash. The five mounted cases passed in 319s on `7bc62132`. The independent default cold runtime proof passed both test and production in 374s. The final combined rerun uses the default path on the corrected CSS.
 
+The final default cold gate passed in 402s including both dependency graphs, four assets per target, five mounted cases and cleanup. The separate Docker status verifier passed all 13 cases in 201s on the same source.
+
 Hosted checks, merge, retained preview provenance and cleanup remain open.
