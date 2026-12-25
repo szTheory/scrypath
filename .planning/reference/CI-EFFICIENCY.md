@@ -68,6 +68,31 @@ Bot PR serialization (2026-11-20): four Dependabot PRs merged one at a time beca
 
 ## Findings and candidates
 
+### Phase 204 local diagnosis acceptance, 2026-12-24
+
+The isolated release check took 31.5s with a 21.2s clean build and 2.5s service setup. Under concurrent gates it took 86.4s with a 61.7s build and 4.7s setup. The build accounted for 67–71% of the run. One shared build exercised the two lifecycles and all grant controls. Keep this check explicit for changes to diagnosis, the consumer or the guide. Revisit a recurring job after measuring hosted cold setup or if these paths regress.
+
+Concurrent local mirrors took 224s for package, 26s for backend, 10s for live visibility, 541s for Ops and 708s for repository contracts. The Node step took 610s. The owned network and volume leak fixture took 69s and individual browser partition controls took 35–37s each. The pre-push script took 150s, including 88s for the UI Node step. The first sandboxed pre-push run denied Hex registry persistence. A run with the required access passed all checks. The initial core gate caught the missing README guard and missing config environment, both fixed in the focused contract suite. The first core run also lacked Git fetch access. The corrected run with Git access passed in 629s. The mounted browser proof took 949s, with independent test and production builds, five browser cases and verified cleanup. The browser inputs matched the merged tree.
+
+For the next CI change, measure the lifecycle fixtures separately from the Elixir gates before changing their setup. Compare repeated subprocess startup with the time spent validating each failure. Keep the individual failure and cleanup assertions. The concurrent timings alone cannot establish a hosted savings estimate.
+
+### Phase 204 PR 248 and merged main, 2026-12-24
+
+PR run 51716397387 and main run 51719133602 passed all six required checks and the four compatibility combinations. Queue delays were 2–16s on the PR and 2–18s on main. The merged tree matched the PR. Timings below are in seconds.
+
+| Job | PR | Main |
+|---|---:|---:|
+| Backend | 62 | 62 |
+| Package | 91 | 111 |
+| Core | 503 | 544 |
+| Ops | 617 | 575 |
+| Repository contracts | 598 | 597 |
+| Mounted | 1268 | 1170 |
+
+The mounted job set the wall time. Baking took 406s and 373s, followed by 827s and 734s for the mounted proof. The local browser cases took 9.5s after image setup. Measure the independent dependency builds, image transfers and service startup separately in the next CI change. The proof includes required boundary checks. Keep those checks and compare their timings before changing any setup. Repository contracts spent 358s and 355s on Mix and 210s and 215s on browser contracts. The local lifecycle timings reflect concurrent load.
+
+The advisory audit flagged existing dependencies on both runs. Independent Dialyzer checks finished with zero errors. Website checks took 42s on the PR and 68s on main, followed by a 26s deploy. Release Please finished in 17s and skipped publication. Release PR 245 was behind main and had no checks at the review boundary. The refreshed storybook and preview passed preflight on the merged tree with the local playbook preserved.
+
 ### Retained review repair on main, 2026-12-24
 
 Main run 51706999886 passed all required checks and all four compatibility combinations. Queue delays were 2–16s. Backend took 75s, package 138s, core 479s, Ops 455s, repository contracts 603s and mounted 898s. Mounted spent 286s baking and 577s proving the runtime. The audit flagged existing advisories in 13s and the separate quality step passed in 159s. Release Please took 22s and skipped publication. The retained capture took 116s. Keep the local review self-test first and preserve the complete matrix for changes to the capture path.
