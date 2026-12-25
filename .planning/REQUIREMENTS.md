@@ -20,9 +20,9 @@ The [adopted first slice](seeds/SEED-005-ai-operable-scrypath.md) gives an opera
 
 ### Entry points and operator parity
 
-- [ ] **CLI-01**: A Mix caller can request one schema’s diagnosis as a single JSON document on stdout. Process tests check documented exit outcomes for clear, problem, incomplete and tool error, including diagnostic output on stderr.
-- [ ] **CLI-02**: A deployed host can call the same diagnosis function without Mix. It returns normally, starts no host application or workers and never halts a node. Given the same source evidence and clock, both entry points produce equivalent reports.
-- [ ] **OPS-01**: Search health and the report agree on the per-schema verdict for matching evidence, including partial history. Automated checks cover the affected screens and preserve fleet and recovery behavior.
+- [x] **CLI-01**: A Mix caller can request one schema’s diagnosis as a single JSON document on stdout. Process tests check documented exit outcomes for clear, problem, incomplete and tool error, including diagnostic output on stderr.
+- [x] **CLI-02**: A deployed host can call the same diagnosis function without Mix. It returns normally, starts no host application or workers and never halts a node. Given the same source evidence and clock, both entry points produce equivalent reports.
+- [x] **OPS-01**: Search health and the report agree on the per-schema verdict for matching evidence, including partial history. Automated checks cover the affected screens and preserve fleet and recovery behavior.
 
 ### Acceptance and guidance
 
@@ -64,9 +64,9 @@ The [adopted first slice](seeds/SEED-005-ai-operable-scrypath.md) gives an opera
 | FLOW-02 | Phase 202 | Pending |
 | FLOW-03 | Phase 202 | Pending |
 | FLOW-04 | Phase 202 | Pending |
-| CLI-01 | Phase 203 | Pending |
-| CLI-02 | Phase 203 | Pending |
-| OPS-01 | Phase 203 | Pending |
+| CLI-01 | Phase 203 | Complete |
+| CLI-02 | Phase 203 | Complete |
+| OPS-01 | Phase 203 | Complete |
 | EVAL-01 | Phase 204 | Pending |
 | EVAL-02 | Phase 204 | Pending |
 | REL-01 | Phase 204 | Pending |
