@@ -147,7 +147,9 @@ defmodule ScrypathOpsWeb.OperatorIaContractTest do
   end
 
   test "incident handoffs use exact allowlisted schema identity and expose triage first" do
-    assert @search_health =~ "OperatorSelection.path(@mount_path, \"failed-sync\", @mod)"
+    assert @search_health =~
+             "OperatorSelection.path(@recovery_mount_path || @mount_path, \"failed-sync\", @mod)"
+
     assert @failed_sync_live =~ "def handle_params(params, uri, socket)"
 
     assert @failed_sync_components =~

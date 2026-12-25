@@ -328,7 +328,16 @@ defmodule ScrypathOpsWeb.ControlRoomLive do
         label = if source == :backend, do: "Meilisearch", else: "Queue"
         prefix = if Map.get(ref, :failed_lower_bound, false), do: "at least ", else: ""
 
-        "#{inspect(schema)} #{label}: historical evidence checked #{DateTime.to_iso8601(ref.checked_at)}; historical failures: #{prefix}#{ref.failed_count}."
+        succeeded =
+          case ref.state do
+            %Scrypath.Operator.State{at: %DateTime{} = at} ->
+              " Last succeeded: #{DateTime.to_iso8601(at)}."
+
+            _ ->
+              ""
+          end
+
+        "#{inspect(schema)} #{label}: historical evidence checked #{DateTime.to_iso8601(ref.checked_at)}; historical failures: #{prefix}#{ref.failed_count}.#{succeeded}"
       end
 
     incomplete =

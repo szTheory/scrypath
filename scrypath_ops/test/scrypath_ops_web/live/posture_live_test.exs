@@ -771,7 +771,7 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
         assert has_element?(
                  lv,
                  "[id='posture-ScrypathOps.#{short_name}']",
-                 "Could not connect to the search backend."
+                 "This key cannot read the index's task history."
                )
       end
 

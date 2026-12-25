@@ -392,6 +392,10 @@ defmodule ScrypathOpsWeb.Components.SearchHealth do
 
   defp source_name(:backend), do: "Meilisearch"
   defp source_name(:queue), do: "Queue"
+
+  defp source_gap(:backend, %{history_hidden?: true}),
+    do: "This key cannot read the index's task history."
+
   defp source_gap(:backend, %{state: :error}), do: "Could not connect to the search backend."
 
   defp source_gap(:backend, _),

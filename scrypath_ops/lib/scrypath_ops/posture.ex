@@ -145,6 +145,7 @@ defmodule ScrypathOps.Posture do
 
     %{
       state: source.state,
+      history_hidden?: match?({:task_history_not_visible, _}, source.reason),
       visibility: source.visibility,
       cuts: source.cuts,
       success_cuts: source.success_cuts,

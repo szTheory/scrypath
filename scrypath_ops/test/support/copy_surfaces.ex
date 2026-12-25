@@ -30,7 +30,7 @@ defmodule ScrypathOps.Test.CopySurfaces do
     "control_room.refresh_no_prior" => "Incomplete observation checked:",
     "control_room.refresh_retained" => "Search health refresh incomplete.",
     "control_room.refresh_retained_degraded" => "Search health refresh incomplete.",
-    "control_room.unread_oban_queue" => "Oban jobs were not read",
+    "control_room.unread_oban_queue" => "The Oban queue was not read.",
     "failed_sync.after_retry" => "Oban job #991",
     "failed_sync.delete_confirmation" => "Confirm delete sync work",
     "failed_sync.scoped_load_error" => "Failed sync work could not load",
@@ -104,11 +104,21 @@ defmodule ScrypathOps.Test.CopySurfaces do
     end)
   end
 
-  # /ops after a first check that found failed work, when a refresh fails: the earlier
-  # observation stays on screen and keeps its Failed word (only Clear is dropped beside it).
+  # Earlier failed work is labeled historical and does not become a current verdict.
   def render("control_room.refresh_retained_degraded", %{conn: conn}) do
     ControlRoomStubs.with_env(fn ->
       ControlRoomStubs.put_degraded_posture!()
+      tasks = Application.fetch_env!(:scrypath_ops, :meilisearch_tasks)
+
+      success = %{
+        "uid" => 400,
+        "status" => "succeeded",
+        "type" => "documentAdditionOrUpdate",
+        "indexUid" => "ctrl_ops_post_a",
+        "finishedAt" => "2026-04-16T18:00:00Z"
+      }
+
+      Application.put_env(:scrypath_ops, :meilisearch_tasks, [success | tasks])
       {:ok, lv, _html} = live(conn, "/ops")
       Application.put_env(:scrypath_ops, :control_room_client_state, :unavailable)
       lv |> element("#control-room-refresh") |> render_click()

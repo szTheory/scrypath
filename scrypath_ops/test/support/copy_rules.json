@@ -302,11 +302,13 @@
     },
     {
       "id": "clear-needs-observation--failed-word-kept",
-      "rule": "A failed refresh drops only the Clear word: an earlier observation that found failed work still reads Failed beside it.",
+      "rule": "A failed refresh labels earlier failures as historical and never claims a current Failed verdict.",
       "glossary": "Clear",
-      "forbidden": [],
-      "required": [
+      "forbidden": [
         {"text": "ops-sync-status__word\">\\s*Failed\\s*</span>", "match": "regex", "case": "sensitive"}
+      ],
+      "required": [
+        {"text": "historical failures: [1-9][0-9]*", "match": "regex", "case": "insensitive"}
       ],
       "allowed_in": [],
       "source_scope": [],

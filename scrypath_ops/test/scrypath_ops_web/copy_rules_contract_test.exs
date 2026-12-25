@@ -22,6 +22,14 @@ defmodule ScrypathOpsWeb.CopyRulesContractTest do
   end
 
   describe "the real table" do
+    test "retained success reports its actual time and failures stay historical", %{conn: conn} do
+      html = CopySurfaces.render("control_room.refresh_retained_degraded", %{conn: conn})
+      assert html =~ "Last succeeded: 2026-04-16T18:00:00Z"
+      assert html =~ "historical failures: 1"
+      refute html =~ ~s(data-sync-status="failed")
+      refute html =~ ~s(data-sync-status="clear")
+    end
+
     test "validates against the glossary and the registered surfaces", %{root: root, rules: rules} do
       assert_valid(rules, root)
     end
@@ -126,36 +134,23 @@ defmodule ScrypathOpsWeb.CopyRulesContractTest do
       assert CopyRules.evaluate_surface(clear, "x", "<span>Cleared</span> no status word") == []
     end
 
-    test "a retained degraded observation must keep its Failed word and must not read Clear", %{
-      rules: rules
-    } do
+    test "retained failures are historical and never a current status", %{rules: rules} do
       clear = row!(rules, "clear-needs-observation")
       kept = row!(rules, "clear-needs-observation--failed-word-kept")
       surface = "control_room.refresh_retained_degraded"
-
-      word = fn text -> ~s(<span class="ops-sync-status__word">#{text}</span>) end
-
-      # The nav link reads "Failed sync work": the bare word is on every page, so the row must
-      # key on the status word's own element.
       nav = ~s(<a href="/ops/failed-sync">Failed sync work</a>)
+      historical = "<p>historical failures: 1</p>"
+      failed = ~s(<span class="ops-sync-status__word">Failed</span>)
+      clear_word = ~s(<span class="ops-sync-status__word">Clear</span>)
+      assert CopyRules.evaluate_surface(kept, surface, nav <> historical) == []
+      assert [%{kind: :required_missing}] = CopyRules.evaluate_surface(kept, surface, nav)
 
-      assert CopyRules.evaluate_surface(kept, surface, nav <> word.("Failed")) == []
-      assert CopyRules.evaluate_surface(clear, surface, nav <> word.("Failed")) == []
+      assert [%{kind: :forbidden}] =
+               CopyRules.evaluate_surface(kept, surface, historical <> failed)
 
-      assert [%{kind: :required_missing, row: "clear-needs-observation--failed-word-kept"}] =
-               CopyRules.evaluate_surface(
-                 kept,
-                 surface,
-                 nav <> "<p>1 Meilisearch task failed</p>"
-               )
+      assert [%{kind: :forbidden}] =
+               CopyRules.evaluate_surface(clear, surface, historical <> clear_word)
 
-      assert [%{kind: :required_missing}] =
-               CopyRules.evaluate_surface(kept, surface, nav <> word.("Clear"))
-
-      assert [%{kind: :forbidden, row: "clear-needs-observation", text: "Clear"}] =
-               CopyRules.evaluate_surface(clear, surface, nav <> word.("Clear"))
-
-      # Through the surface check: the anchor alone, with no Failed word, fails the row.
       anchor = CopySurfaces.anchor(surface)
 
       violated =
