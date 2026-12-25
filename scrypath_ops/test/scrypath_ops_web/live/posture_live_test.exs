@@ -24,6 +24,30 @@ defmodule ScrypathOpsWeb.PostureLiveTest do
   @status_words ~w(Failed Retrying Pending Clear)
   @condition_words ["Not observed", "Not checked", "Queue not used", "Unavailable"]
 
+  @tag :partial_reference
+  test "newer partial failures survive a later failed read beside verified history" do
+    now = ~U[2026-10-06 17:18:42Z]
+    row = status(backend_failed: [:failure])
+    initial = Posture.build([{OpsPostA, {:ok, row}}], now, nil)
+    cut = row |> put_in([:backend, :counts, :failed], 5) |> put_in([:backend, :cuts], [:failed])
+    partial_at = DateTime.add(now, 60)
+    partial = Posture.build([{OpsPostA, {:ok, cut}}], partial_at, initial)
+    failed = Posture.build([{OpsPostA, {:error, :not_checked}}], DateTime.add(now, 120), partial)
+
+    html =
+      render_component(&SearchHealth.health_schema_row/1,
+        row: hd(failed.rows),
+        summary: failed,
+        mount_path: "/ops",
+        now: failed.refreshed_at
+      )
+
+    assert html =~ "Historical failures: at least 5"
+    assert html =~ DateTime.to_iso8601(partial_at)
+    assert html =~ "Historical failures: 1"
+    refute html =~ ~s(data-sync-status="failed")
+  end
+
   @tag :review_regression
   test "unverified history does not overwrite a verified historical failure" do
     now = ~U[2026-10-06 17:18:42Z]
