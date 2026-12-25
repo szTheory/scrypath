@@ -94,7 +94,7 @@ The four standing requirements map to Phase 202 for traceability and apply throu
 4. Fresh release evaluation without a running queue reports the actual evidence available. A live-node invocation returns and the node remains running.
 5. Executable guide examples exercise Mix and the release wrapper with the test stub intact after runtime configuration. The guide covers schema allowlisting, credential scope, evidence limits, missing observations, exits, host logging and instrumentation limits, and unrestricted shell authority.
 
-**Plans**: 2 estimated
+**Plans**: 2
 
 ## Progress
 
@@ -102,4 +102,4 @@ The four standing requirements map to Phase 202 for traceability and apply throu
 |-------|----------------|--------|-----------|
 | 202. Evidence Model and Contract | 2/2 | Complete    | 2026-12-24 |
 | 203. Shared Adapters and Ops Parity | 3/3 | Complete    | 2026-12-24 |
-| 204. Incident and Packaged Acceptance | 0/2 | Not started | - |
+| 204. Incident and Packaged Acceptance | 0/2 | In progress | - |
