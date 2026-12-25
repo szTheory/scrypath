@@ -37,6 +37,80 @@ defmodule Scrypath.Release.TestingGuideRunTest do
     "oban error path"
   ]
 
+  test "runtime config keeps the test guide offline" do
+    testing = Guides.fence!(@guide, "config :my_app, Oban")
+    golden = Guides.fence!("guides/golden-path.md", "config :scrypath")
+    assert_offline_defaults(testing, golden)
+
+    unguarded =
+      golden
+      |> String.replace("if config_env() != :test do\n", "")
+      |> String.replace_suffix("end\n", "")
+
+    refute unguarded == golden
+    assert_raise ExUnit.AssertionError, fn -> assert_offline_defaults(testing, unguarded) end
+  end
+
+  defp assert_offline_defaults(testing, golden) do
+    previous = Application.get_all_env(:scrypath)
+    previous_my_app = Application.get_all_env(:my_app)
+
+    on_exit(fn ->
+      for {key, _} <- Application.get_all_env(:scrypath),
+          do: Application.delete_env(:scrypath, key)
+
+      Application.put_all_env(scrypath: previous)
+      for {key, _} <- Application.get_all_env(:my_app), do: Application.delete_env(:my_app, key)
+      Application.put_all_env(my_app: previous_my_app)
+    end)
+
+    Application.put_env(:scrypath, :unrelated_runtime, :retained)
+    testing |> then(&Config.Reader.eval!("test.exs", &1, env: :test)) |> Application.put_all_env()
+
+    golden
+    |> then(&Config.Reader.eval!("runtime.exs", &1, env: :test))
+    |> Application.put_all_env()
+
+    defaults = Application.fetch_env!(:scrypath, :defaults)
+    assert defaults[:meilisearch_url] == "http://meili.test:7700"
+    assert defaults[:req_options] == [plug: {Req.Test, MyApp.Meili}, retry: false]
+    assert Application.get_env(:scrypath, :unrelated_runtime) == :retained
+
+    {_, _} = @guide |> Guides.fence!("defmodule MyApp.MeiliStub do") |> Guides.compile!("MyApp")
+    Req.Test.stub(MyApp.Meili, apply(MyApp.MeiliStub, :stub, []))
+
+    assert Req.get!(defaults[:meilisearch_url] <> "/tasks/9", defaults[:req_options]).body["uid"] ==
+             9
+
+    assert_raise RuntimeError, ~r/unstubbed Meilisearch call/, fn ->
+      Req.get!(defaults[:meilisearch_url] <> "/unknown", defaults[:req_options])
+    end
+  end
+
+  test "runtime guide loads settings for development and production" do
+    golden = Guides.fence!("guides/golden-path.md", "config :scrypath")
+    variables = ["SCRYPATH_MEILISEARCH_URL", "SCRYPATH_MEILISEARCH_API_KEY"]
+    previous = Map.new(variables, &{&1, System.get_env(&1)})
+
+    on_exit(fn ->
+      for {key, value} <- previous do
+        if value, do: System.put_env(key, value), else: System.delete_env(key)
+      end
+    end)
+
+    System.put_env("SCRYPATH_MEILISEARCH_URL", "https://example.test")
+    System.put_env("SCRYPATH_MEILISEARCH_API_KEY", "synthetic-key")
+
+    for env <- [:dev, :prod] do
+      config = Config.Reader.eval!("runtime.exs", golden, env: env)
+      defaults = get_in(config, [:scrypath, :defaults])
+      assert defaults[:backend] == Scrypath.Meilisearch
+      assert defaults[:repo] == MyApp.Repo
+      assert defaults[:meilisearch_url] == "https://example.test"
+      assert defaults[:meilisearch_api_key] == "synthetic-key"
+    end
+  end
+
   describe "the guide's tests run offline" do
     @tag timeout: 120_000
     test "a green run exits 0 with the exact count and every named behavior" do
@@ -168,7 +242,12 @@ defmodule Scrypath.Release.TestingGuideRunTest do
 
   defp run_guide(path) do
     System.cmd("mix", ["run", "--no-start", @script],
-      env: [{"MIX_ENV", "test"}, {"TESTING_GUIDE_PATH", path}],
+      env: [
+        {"MIX_ENV", "test"},
+        {"TESTING_GUIDE_PATH", path},
+        {"SCRYPATH_MEILISEARCH_URL", "http://127.0.0.1:1"},
+        {"SCRYPATH_MEILISEARCH_API_KEY", "synthetic-key"}
+      ],
       stderr_to_stdout: true
     )
   end

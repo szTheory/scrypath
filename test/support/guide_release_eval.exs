@@ -24,7 +24,7 @@ end
 guide
 |> Guides.fence!("config :scrypath")
 |> Guides.rename(namespace)
-|> then(&Config.Reader.eval!("golden-path-config.exs", &1))
+|> then(&Config.Reader.eval!("golden-path-config.exs", &1, env: :prod))
 |> put_in([:scrypath, :defaults, :index_prefix], prefix)
 |> Application.put_all_env()
 
