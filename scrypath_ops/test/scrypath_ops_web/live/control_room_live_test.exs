@@ -181,8 +181,10 @@ defmodule ScrypathOpsWeb.ControlRoomLiveTest do
     {:ok, room, room_html} = live(conn, ~p"/ops")
     {:ok, health, health_html} = live(conn, ~p"/ops/health")
 
-    for html <- [room_html, health_html],
-        do: assert(html =~ "Meilisearch task history could not be verified. Check access.")
+    for html <- [room_html, health_html] do
+      assert html =~ "Meilisearch task history could not be verified. Check access."
+      refute html =~ "historical"
+    end
 
     refute has_element?(room, "[data-testid='control-room-verdict'] [data-sync-status='clear']")
     refute has_element?(health, "[data-testid='posture-row'] [data-sync-status='clear']")
