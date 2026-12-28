@@ -1,0 +1,78 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-28T19:05:32.538Z",
+  "session_id": "01a2a8bf-b5a3-7bb3-9db7-c4f8201af3da",
+  "role": null,
+  "role_id": null,
+  "phase": "204",
+  "phase_name": "incident-and-packaged-acceptance",
+  "phase_dir": ".planning/phases/204-incident-and-packaged-acceptance",
+  "plan": 2,
+  "task": 3,
+  "total_tasks": 3,
+  "status": "paused",
+  "completed_tasks": [
+    {
+      "id": 1,
+      "name": "Run the exact incident guide command and fixed wrapper in a child",
+      "status": "done",
+      "commit": "cc44c6cc"
+    },
+    {
+      "id": 2,
+      "name": "Run a clean packaged production release with fresh evaluation",
+      "status": "done",
+      "commit": "cc44c6cc"
+    },
+    {
+      "id": 3,
+      "name": "Prove live-node continuation and minimum effective permissions",
+      "status": "done",
+      "commit": "cc44c6cc"
+    }
+  ],
+  "remaining_tasks": [],
+  "async_jobs": [],
+  "uncommitted_files": [
+    " M .planning/config.json",
+    " M .planning/state.json"
+  ],
+  "blockers": [
+    {
+      "description": "Milestone review feedback pending before audit and archival",
+      "type": "human_action",
+      "workaround": "Record feedback or a request to proceed."
+    },
+    {
+      "description": "Release PR 245 is behind main and has no checks",
+      "type": "external",
+      "workaround": "Refresh and verify the release candidate before requesting approval."
+    }
+  ],
+  "human_actions_pending": [
+    {
+      "action": "Give UI feedback or proceed",
+      "context": "Required milestone review before audit",
+      "blocking": true
+    },
+    {
+      "action": "Explicitly approve release PR 245 and Hex 0.4.4 if desired",
+      "context": "Publication is a separate decision",
+      "blocking": true
+    }
+  ],
+  "decisions": [
+    {
+      "phase": "203",
+      "decision": "Use the shared verdict and show gaps beside failures",
+      "rationale": "An incomplete read cannot establish Clear."
+    },
+    {
+      "phase": "204",
+      "decision": "Keep packaged acceptance opt-in with a fresh receipt",
+      "rationale": "The isolated consumer and two services require a clean build and verified teardown."
+    }
+  ],
+  "next_action": "Resume on gsd/v1.51-closeout. Obtain and record milestone review feedback before auditing v1.51.",
+  "context_notes": "All seven plans passed. PRs 244, 246, 247 and 248 merged. Main cc44c6cc passed required checks. Website deployed. Advisory dependency audit flagged existing packages. Dialyzer passed. See the phase handoff and CI ledger. Preserve local config and state edits and the preview playbook."
+}
