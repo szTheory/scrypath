@@ -2,6 +2,33 @@
 
 Living notes across planning milestones. Append new sections at the top.
 
+## Milestone: v1.51 — Agent diagnosis
+
+**Shipped:** 2026-12-28 | **Phases:** 3 (202–204) | **Plans:** 7 | **Requirements:** 16 of 17 satisfied; FLOW-04 partial (review deferred) | **PRs:** #244, #246, #247, #248
+
+### What Was Built
+- One read-only, versioned diagnosis shared by `Scrypath.diagnose/2`, the Mix task and the Ops screens, which resolve to the same collector, verdict and encoder.
+- A bounded report contract with per-source observation, complete-vs-truncated evidence, closed next checks and no raw, private or executable content.
+- Deterministic incident tests, sentinels over logs and telemetry, a packaged-release acceptance, and a tested incident guide whose fences are re-extracted from the shipped artifact.
+
+### What Worked
+- The integration check found 7/7 connections and 4/4 flows, with no drift after the later phases changed shared files.
+- Re-running the verifiers for the two stale phases produced current evidence cheaply, and the keyed Meilisearch case passed against a disposable server.
+- Byte-checked guide fences keep the documentation from drifting away from the shipped task and function.
+
+### What Was Inefficient
+- Phase 204's shared-file changes re-staled the Phase 202 and 203 reports, costing two verifier reruns at closeout. Run the verifier once at the milestone end, or keep shared-file changes inside the phase that owns them.
+- The CLI default-lane test's fixed timing windows time out on slower machines (196–231 s against a 120 s tag) even though every pre-HTTP assertion passes.
+- The advisory browser lane was red for seven of eight nightlies without anyone noticing.
+
+### Patterns Established
+- One shared collector and verdict behind every entry point, with the report contract pinned once.
+- Guide fences re-extracted from the packaged artifact as a contract.
+
+### Key Lessons
+- A stale verification is a real evidence gap, not a formality; re-run it rather than override it.
+- A browser lane nobody reads is worse than no lane; fix or delete it before adding another.
+
 ## Milestone: v1.50 — Adopter-ready
 
 The published walk caught issues that isolated guide tests missed. The rerun revealed that runtime configuration can overwrite the stub. Exercise the guides together when revisiting this setup.
@@ -859,6 +886,8 @@ No paid visual judge or added CI lane. Focused local runs invalidated only affec
 
 ## Cross-Milestone Trends
 
+- v1.51: re-verify a stale phase report instead of overriding it, and check the shared collector behind every entry point before calling the milestone done.
+
 - v1.49: check a review tool in the reviewer's own conditions (a dark OS, the story page and not only the iframe route), and run each required lane's own command before pushing.
 
 - v1.48: prove each guard both ways (real files pass, planted failures fail) and inventory every pin before changing it; let a recorded checkpoint decide optional scope; follow redirects before recording a "live" fact.
@@ -873,6 +902,7 @@ No paid visual judge or added CI lane. Focused local runs invalidated only affec
 
 | Milestone | Phases | Dominant theme |
 |-----------|--------|------------------|
+| v1.51 | 202-204 | One shared diagnosis and bounded report across Mix, releases and Ops; incident, sentinel, packaged and guide proof |
 | v1.49 | 195-197 | Dev-only storybook on fictional adopters, one job end to end, maintainer review in the catalog |
 | v1.48 | 192-193 | Docs truth, single-job README, HexDocs regroup by job, drift guards with planted failures, evidence-based cut of the website phase |
 | v1.47 | 188.1, 189-191 | Website in the new identity, copy guarded by one data table, old identity deleted, path classifier |

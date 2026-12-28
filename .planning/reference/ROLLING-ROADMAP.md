@@ -6,6 +6,14 @@ The maintainer approved this order and these working rules after a research fan-
 
 The adopted next milestone remains v1.51 agent diagnosis. Keep the first report read-only and versioned. The [audit](../milestones/v1.50-MILESTONE-AUDIT.md) carries forward the stub conflict, promotion risks and the review findings. The testing guide needs a guard around the runtime configuration when the adopter uses the test stub.
 
+### Adopted 2026-12-28: the v1.52 slot is the UI quality ratchet
+
+The maintainer accepted the [automated UI ratchet synthesis](../research/ui-automation-ratchet/SYNTHESIS.md) after a grill-with-docs session: the v1.52 "catalog breadth" slot becomes a UI quality ratchet. The mechanism is recorded in [ADR 0003](../adr/0003-ui-quality-ratchets-not-generator.md): deterministic checks with a shrink-only baseline and a planted failure each, stories authored rather than generated, no LLM critic and no pixel baselines.
+
+Shape: copy owner and domain-language ratchet; coverage ledger and proof seam; the four missing screen stories (Control room, Sync and index, Search with saved searches, Help) in job order; an optional advisory browser sweep. A pre-work PR triages the browser lane that failed 7 of 8 nightlies. Acceptance is numeric (all six screens storied with required states, zero uncited screen stories, zero unjustified render-only proofs, zero in-scope copy hits, ceilings at target, sweep green on a recorded run count).
+
+Maintainer's guardrail: the copy owner and coverage ratchet must earn real value; if either becomes red tape, shrink or drop it and record why.
+
 ## v1.50 proposal (2026-11-25, prepared upstream; ADOPTED 2026-11-25: "yes to all follow ur recs"; v1.50 closed 2026-12-24)
 
 **Order now adopted:** v1.50 Adopter-ready (archived), v1.51 agent diagnosis (SEED-005 first slice: one read-only, versioned diagnosis report), v1.52 catalog breadth, v1.53 announce-ready. This replaces the earlier order in the tables below. 0.3.21 (the authentication fix) was released the same day.

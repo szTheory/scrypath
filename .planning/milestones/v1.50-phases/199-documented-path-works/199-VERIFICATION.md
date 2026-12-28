@@ -44,6 +44,10 @@ human_verification:
   - test: "Review the recorded release authorization (FLOW-01)."
     expected: "The maintainer explicitly approved the release before publication."
     why_human: "Test-tier prohibition lacks wired enforcement evidence; the previous report cites an attestation."
+audit_acknowledged:
+  milestone: v1.51
+  at: 2026-12-28
+  status: human_needed
 ---
 
 # Phase 199: Documented path works - Verification Report

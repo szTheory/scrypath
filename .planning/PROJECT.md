@@ -30,17 +30,17 @@ Shift verification left by default. Turn recurring user paths, seams, integratio
 
 **Discovery and onboarding direction (maintainer, 2026-11-20):** The README, website, HexDocs and guides must form one coherent journey for people meeting Scrypath for the first time, people starting to use it, and people returning to troubleshoot or dig deeper. Each surface has one job, content is owned once and linked rather than restated, link lists stay short, and onboarding the library is a product surface in its own right. The README is currently too long, especially "Choose a route"; the website is an old-identity starting point that should be refreshed goal-first (Impeccable for design, `ux-writing` for copy, brand voice, honest claims) with permanent upkeep guards. The first slice of it became the v1.48 milestone on 2026-11-21 (below); the rest stays direction, not approved scope. See `reference/DISCOVERY-AND-ONBOARDING-JOURNEY.md`, `seeds/SEED-004-website-refresh.md` and the README todo. Read it before changing any of those surfaces.
 
-## Current Milestone: v1.51 Agent diagnosis
+## Next Milestone: v1.52 UI quality ratchet
 
-**Goal:** Give an on-call engineer or agent one read-only, versioned diagnosis of a schema’s search health from Mix or a deployed release.
+**Goal:** Make the ScrypathOps catalog complete and honest with deterministic ratchets, then fill in the missing screens.
 
-- Distinguish observed failures from missing or partial evidence and explain the next safe check.
-- Expose the same bounded report through a Mix task and a release-callable function.
-- Verify the report against fixture incidents, hostile input and a packaged release.
-
-The [adopted first slice](seeds/SEED-005-ai-operable-scrypath.md) authorizes this public command, function and JSON contract. The host controls credentials and schema access. Repairs, connected CLI authentication, MCP and per-schema sync configuration remain outside this milestone.
+- A copy owner and a domain-language scan over rendered text; a coverage ledger with a shrink-only baseline; a proof seam keyed by scenario; the four missing screen stories in job order.
+- [ADR 0003](adr/0003-ui-quality-ratchets-not-generator.md): ratchets, not a generator or a scored critic.
+- Shape, evidence and decisions in the [research synthesis](research/ui-automation-ratchet/SYNTHESIS.md). The maintainer's guardrail: the copy owner and coverage ratchet must earn real value or be shrunk or dropped with the reason recorded.
 
 ## Current State
+
+v1.51 **Agent diagnosis** shipped on `main` (PRs #244, #246, #247, #248; main `cc44c6cc`) and is archived: Phases 202–204, 7 plans, all requirements satisfied except the milestone-end review, which the maintainer deferred to the post-build check-in. One read-only, versioned diagnosis now reaches an operator through `Scrypath.diagnose/2`, the `mix scrypath.diagnose` task and the Ops screens, which share the same collector and verdict. The report is bounded, omits private and executable content, and is covered by deterministic incident tests, sentinels over logs and telemetry, a packaged-release acceptance and a tested incident guide whose fences are re-extracted from the shipped artifact. The [audit](milestones/v1.51-MILESTONE-AUDIT.md) is `tech_debt`: no blockers; a newly dead `Posture.queue_unused?/1`, older dead helpers, a fixed-timing CLI test that times out on slow machines, an opt-in packaged proof and release PR 245 awaiting an explicit yes.
 
 v1.50 **Adopter-ready** shipped in Scrypath 0.4.0 through 0.4.2. The documented search path, queue inspection, partial history, reindex and backfill fixes shipped before the testing guide and the published-package rerun. The [audit](milestones/v1.50-MILESTONE-AUDIT.md) records the Phase 199 verification override and the test stub conflict.
 
@@ -56,7 +56,7 @@ The [v1.46 audit](milestones/v1.46-MILESTONE-AUDIT.md) is `tech_debt` with no un
 
 ## Next Milestone Goals
 
-After v1.51, the adopted order is v1.52 catalog breadth and v1.53 announcement readiness. See the [rolling roadmap](reference/ROLLING-ROADMAP.md).
+After v1.51, the adopted order is v1.52 UI quality ratchet (the former catalog-breadth slot) and v1.53 announcement readiness. See the [rolling roadmap](reference/ROLLING-ROADMAP.md).
 
 ## Archived history
 
@@ -285,6 +285,9 @@ measured pure hot paths did not justify speculative optimization.
 
 | Decision | Outcome |
 |----------|---------|
+| Share one diagnosis collector and verdict across `Scrypath.diagnose/2`, the Mix task and the Ops screens; keep the report read-only, bounded and versioned. | ✓ v1.51 — integration check found 7/7 connections and 4/4 flows; the guide's command and wrapper fences are re-extracted from the packaged artifact. |
+| Enforce UI quality with deterministic ratchets and a shrink-only baseline, not a story generator or a scored critic. | Maintainer, 2026-12-28, [ADR 0003](adr/0003-ui-quality-ratchets-not-generator.md); redefines the v1.52 slot. |
+| Offer the v1.51 milestone-end review before audit and record the feedback; the maintainer deferred the look to the post-build check-in. | Maintainer, 2026-12-28; FLOW-04 recorded as partial, not skipped. |
 | Lead v1.50 Adopter-ready with fixing the documented path, including root `lib/` changes. | Maintainer, 2026-11-25. Highlight, crop and a paging guard are not built without a grilling session. |
 | Make the read-only AI-agent diagnosis slice v1.51, ahead of catalog breadth. | Maintainer, 2026-11-25; supersedes the earlier order. Its scope-guard wording is written when v1.51 opens. |
 | Keep phoenix_storybook after the cold CI cost trigger tripped. | v1.49 Phase 195: maintainer's choice against a tripped sample, recorded in ADR 0001, not a pass. |
@@ -394,6 +397,7 @@ clause and the Multi uniqueness exception).
 
 ### Validated
 
+- ✓ One read-only, versioned diagnosis shared by Mix, a release-callable function and the Ops screens: per-source observation, complete-vs-truncated evidence, a verdict that needs sufficient evidence, bounded work references and next checks, a contract with no raw or private content, deterministic incidents and sentinels, a packaged-release acceptance and a tested incident guide (OBS-01..04, RPT-01..02, CLI-01..02, OPS-01, EVAL-01..02, REL-01, DOC-01) — v1.51. The milestone-end review was deferred by the maintainer to the post-build check-in.
 - ✓ Keyed search, settings, queue visibility, partial history, reindex and backfill (PATH-01 through PATH-08 and ADV-01 through ADV-03) — v1.50
 - ✓ Published-package walk, testing guide and rerun (WALK-01 and WALK-02, TEST-01 through TEST-03) — v1.50. The combined runtime configuration needs the workaround in the audit.
 
@@ -507,7 +511,7 @@ clause and the Multi uniqueness exception).
 
 ### Active
 
-The [v1.51 requirements](REQUIREMENTS.md) cover the read-only diagnosis report. See the [v1.50 archive](milestones/v1.50-REQUIREMENTS.md).
+The [v1.52 milestone](reference/ROLLING-ROADMAP.md) covers the UI quality ratchet. Its requirements are written when the milestone opens. See the [v1.51 archive](milestones/v1.51-REQUIREMENTS.md).
 
 ### Out of Scope
 
@@ -524,11 +528,13 @@ The project exists to fill a gap in the Elixir ecosystem: there are low-level AP
 
 Scrypath is intended primarily for Phoenix applications using Ecto, with Ecto-first APIs and Phoenix-friendly features layered on top. The library emphasizes least surprise, operational honesty, and high-quality developer experience. Search synchronization acknowledges eventual consistency where it exists, supports Oban naturally, and documents tradeoffs clearly in README and guides so users understand who the library is for and who it is not for.
 
-The repository has locally archived planning milestones through **`v1.50`**; branch archives and published Hex versions have separate delivery evidence. Current planning truth lives in **`.planning/ROADMAP.md`**, **`.planning/PROJECT.md`**, **`.planning/MILESTONES.md`**, **`.planning/STATE.md`**, and `milestones/v*-{ROADMAP,REQUIREMENTS,MILESTONE-AUDIT}.md` for shipped arcs.
+The repository has locally archived planning milestones through **`v1.51`**; branch archives and published Hex versions have separate delivery evidence. Current planning truth lives in **`.planning/ROADMAP.md`**, **`.planning/PROJECT.md`**, **`.planning/MILESTONES.md`**, **`.planning/STATE.md`**, and `milestones/v*-{ROADMAP,REQUIREMENTS,MILESTONE-AUDIT}.md` for shipped arcs.
 
 ## Evolution
 
 This document evolves at milestone boundaries.
+
+*Last updated: 2026-12-28 after v1.51 milestone.*
 
 **After each milestone** (via `$gsd-complete-milestone`):
 1. Full review of all sections
