@@ -1,20 +1,16 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.51
-milestone_name: Agent diagnosis
-status: completed
-stopped_at: "Milestone v1.51 archived; next is v1.52 UI quality ratchet"
-last_updated: "2026-12-28T20:55:28.555Z"
+milestone: v1.52
+milestone_name: UI quality ratchet
+status: planning
+last_updated: "2026-12-28T20:58:11.185Z"
 last_activity: 2026-12-28
-last_activity_desc: Milestone v1.51 completed and archived
-state_head: d91d3fdfae1c12f36eaf91d7339bd18ae59a6f92
 progress:
-  total_phases: 3
-  completed_phases: 3
-  total_plans: 7
-  completed_plans: 7
-  percent: 100
-current_phase: 204
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -28,10 +24,11 @@ See [PROJECT](PROJECT.md), updated 2026-12-28.
 
 ## Current Position
 
-Phase: Milestone v1.51 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-12-28 — Milestone v1.51 completed and archived
+Status: Defining requirements
+Last activity: 2026-12-28 — Milestone v1.52 started
+
 
 ## Performance Metrics
 
