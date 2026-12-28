@@ -71,15 +71,40 @@ Source: the [research synthesis](research/ui-automation-ratchet/SYNTHESIS.md), [
 
 ## Traceability
 
-Filled by the roadmap.
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| COPY-01 | Phase 205 | Pending |
+| COPY-02 | Phase 205 | Pending |
+| COPY-03 | Phase 205 | Pending |
+| COPY-04 | Phase 205 | Pending |
+| COVER-01 | Phase 206 | Pending |
+| COVER-02 | Phase 206 | Pending |
+| COVER-03 | Phase 206 | Pending |
+| COVER-04 | Phase 206 | Pending |
+| COVER-05 | Phase 206 | Pending |
+| PROOF-01 | Phase 206 | Pending |
+| PROOF-02 | Phase 206 | Pending |
+| PROOF-03 | Phase 206 | Pending |
+| PROOF-04 | Phase 206 | Pending |
+| STORY-01 | Phase 206 | Pending |
+| STORY-02 | Phase 206 | Pending |
+| STORY-03 | Phase 207 | Pending |
+| STORY-04 | Phase 206 | Pending |
+| VIEW-01 | Phase 207 | Pending |
+| VIEW-02 | Phase 207 | Pending |
+| SWEEP-01 | Phase 208 | Pending |
+| SWEEP-02 | Phase 208 | Pending |
+| GATE-01 | Phase 205 | Pending |
+| GATE-02 | Phase 205 | Pending |
+| GATE-03 | Phase 205 | Pending |
+| GATE-04 | Phase 205 | Pending |
+
+GATE-01 to GATE-04 map to Phase 205 for traceability and are standing rules for every phase of the milestone (the pattern v1.51 used for its FLOW rules).
 
 **Coverage:**
 - v1 requirements: 25 total
-- Mapped to phases: 0
-- Unmapped: 25 ⚠️
+- Mapped to phases: 25
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-12-28*
