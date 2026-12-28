@@ -71,7 +71,7 @@ The four GATE requirements map to Phase 205 for traceability and apply throughou
 4. All in-scope copy defects the scan finds are fixed, the baseline records zero in-scope hits at close, and the owner's vocabulary comes from the words the product already uses rather than a new taxonomy.
 5. Each new check fails on a planted break through the same code path as the gate and carries a recorded deletion condition; the local mirrors of the required lanes pass before the push and the hosted checks are green on the PR head.
 
-**Plans**: TBD
+**Plans**: 5
 **UI hint**: yes
 
 ### Phase 206: Coverage Ledger and Proof Seam
