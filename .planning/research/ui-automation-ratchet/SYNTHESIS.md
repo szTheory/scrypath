@@ -211,6 +211,7 @@ Effort estimates from the inventory (medium confidence): 2–3 days to extend th
 18. **Automated critique:** a non-gating adversarial review step (four feedback clusters, four user lenses, findings to the inbox), no score, no rollup, no gate.
 19. **Pre-work:** a small PR triages the browser lane that failed 7 of 8 nightlies and removes the vacuous assertion in `harness.spec.ts`.
 20. **Done criteria:** all six screens storied with required states; zero uncited screen stories; zero unjustified `render only` on screens and flows; zero in-scope copy hits; ledger ceilings at target; sweep green on a recorded run count.
+21. **Catalog thumbnail view (maintainer, 2026-12-28; clarified across three messages):** jobs stack one after another down the page; job sections are never side by side in columns. Within a job, its flow steps are laid out in rows that wrap, and each step carries its step name with a mini thumbnail and a very brief description below it. The step names are the organizing point of the view, not decoration. Thumbnails are small live renders of the story variations (not pixel baselines), so the view stays deterministic and needs no screenshot store.
 
 Maintainer's guardrail (2026-12-28): the Copy owner and coverage ratchet must earn real value; if either turns into red tape or over-engineering, shrink or drop it quickly and record why. The copy owner starts from the words the product already uses, not a new taxonomy.
 
