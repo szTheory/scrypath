@@ -1,5 +1,14 @@
 # Milestones
 
+## v1.51 Agent diagnosis (Shipped: 2026-12-28)
+
+**Phases completed:** 3 phases, 7 plans, 0 tasks
+
+**Key accomplishments:**
+- (none recorded)
+
+---
+
 ## v1.50 Adopter-ready (Shipped: 2026-12-24)
 
 **Phases completed:** 4 phases, 10 plans, 18 tasks

@@ -2,37 +2,36 @@
 gsd_state_version: "1.0"
 milestone: v1.51
 milestone_name: Agent diagnosis
-current_phase: 204
 status: completed
-stopped_at: "Paused at 3/3: Phase 204 complete, awaiting v1.51 UI feedback before audit"
-last_updated: "2026-12-28T19:05:55.840Z"
-last_activity: 2026-12-24
-last_activity_desc: Phase 204 complete
-state_head: 0e079349293d3f594c52ed95724a690672d241bf
+stopped_at: "Milestone v1.51 archived; next is v1.52 UI quality ratchet"
+last_updated: "2026-12-28T20:55:28.555Z"
+last_activity: 2026-12-28
+last_activity_desc: Milestone v1.51 completed and archived
+state_head: d91d3fdfae1c12f36eaf91d7339bd18ae59a6f92
 progress:
   total_phases: 3
   completed_phases: 3
   total_plans: 7
   completed_plans: 7
   percent: 100
+current_phase: 204
 ---
 
 # Project State
 
 ## Project Reference
 
-See [PROJECT](PROJECT.md), updated 2026-12-24.
+See [PROJECT](PROJECT.md), updated 2026-12-28.
 
 **Core value:** Make search indexing feel native to Ecto and ergonomic for Phoenix teams without hiding the operational realities of keeping search in sync.
-**Current focus:** v1.51 Agent diagnosis. One versioned read-only report for Mix and releases.
+**Current focus:** v1.52 UI quality ratchet (adopted 2026-12-28).
 
 ## Current Position
 
-Phase: 204
-Plan: 2/2 complete
-Status: Phase 204 verified. Delivery and milestone-end review pending.
-Last activity: 2026-12-24 — Phase 204 complete
-
+Phase: Milestone v1.51 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-28 — Milestone v1.51 completed and archived
 
 ## Performance Metrics
 
@@ -156,6 +155,7 @@ No new artifact acknowledgment was made. Two prior v1.44 acknowledgments remain 
 |----------|------|--------|-------------|-----------|
 | verification_gaps | Archived Phase 124 owner gate | human_needed; prior acknowledgment retained | 2026-10-26 | v1.44 |
 | deferred_items | Archived Phase 173 shell-contract note | deferred; prior acknowledgment retained | 2026-10-26 | v1.44 |
+| verification_gaps | Archived Phase 199 human_needed | human_needed; prior maintainer-approved override retained | 2026-12-28 | v1.51 |
 
 Three phase-freshness overrides (182–184) were explicitly authorized for the v1.45 closeout; no audit suppression markers or original report statuses were rewritten.
 
@@ -170,6 +170,5 @@ Stopped at: Paused at 3/3: Phase 204 complete, awaiting v1.51 UI feedback before
 
 ## Operator Next Steps
 
-- Both December 9 Claude Code tokens were revoked and their removal verified. The local walker file was already gone.
-- Phase 202 merged in PR 244. Phase 203 and the retained review correction merged in PRs 246 and 247. The [delivery record](research/203-delivery.md) covers hosted checks and the retained preview. Phase 204 passed [local verification](phases/204-incident-and-packaged-acceptance/204-VERIFICATION.md). Finish delivery and offer the refreshed storybook review before audit and archival. Publication requires explicit approval.
-- Carry forward the testing guide conflict, open promotion issue and review findings from the [v1.50 audit](milestones/v1.50-MILESTONE-AUDIT.md).
+
+- Start the next milestone with $gsd-new-milestone
