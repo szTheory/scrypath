@@ -36,6 +36,8 @@ created: "2026-12-28"
 
 ## Per-Task Verification Map
 
+> The plan's `<verify>` block is authoritative; this map is the sampling subset. Where they differ, run the plan's command.
+
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
 | 205-01-01 | 01 | 1 | COPY-01 | — | N/A | unit | `cd scrypath_ops && mix test test/scrypath_ops/copy_test.exs` | ❌ W0 | ⬜ pending |
@@ -47,7 +49,7 @@ created: "2026-12-28"
 | 205-03-02 | 03 | 3 | COPY-02, GATE-02 | — | N/A | contract | `cd scrypath_ops && mix test test/scrypath_ops_web/copy_rules_contract_test.exs test/scrypath_ops_web/catalog_contract_test.exs` | ❌ W0 | ⬜ pending |
 | 205-04-01 | 04 | 4 | COPY-04 | — | N/A | contract | `cd scrypath_ops && mix test test/scrypath_ops_web/copy_rules_contract_test.exs` | ❌ W0 | ⬜ pending |
 | 205-04-02 | 04 | 4 | COPY-04 | — | N/A | unit + contract | `cd scrypath_ops && mix test test/scrypath_ops_web/copy_rules_contract_test.exs test/scrypath_ops_web/live/sync_drift_live_test.exs` | ❌ W0 | ⬜ pending |
-| 205-04-03 | 04 | 4 | COPY-04, GATE-02 | — | N/A | contract | `cd scrypath_ops && mix test test/scrypath_ops_web/copy_rules_contract_test.exs test/scrypath_ops_web/catalog_contract_test.exs` | ❌ W0 | ⬜ pending |
+| 205-04-03 | 04 | 4 | COPY-04, GATE-01, GATE-02 | — | N/A | contract | `mix verify.ops_ui` | ❌ W0 | ⬜ pending |
 | 205-05-01 | 05 | 5 | GATE-02, GATE-03 | — | N/A | process + unit | `mix test test/mix/tasks/workflow_wiring_test.exs` | ✅ existing | ⬜ pending |
 | 205-05-02 | 05 | 5 | GATE-03, GATE-04 | — | N/A | process + CI | `scripts/ci/pre_push.sh` then hosted `ops-ui` | ✅ existing | ⬜ pending |
 
